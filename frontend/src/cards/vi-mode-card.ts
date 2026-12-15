@@ -172,7 +172,7 @@ export interface ModeCardConfig extends LovelaceCardConfig, StatusConfig, Device
   sizes?: Partial<Record<"dial" | "dial_slider" | "slider", string | number>>;
   elements?: Partial<
     Record<
-      "more_button" | "power_button" | "dial" | "presets" | "slider" | "values" | "graph" | "stepper" | "modes" | "mute" | "sources" | "playback" | "zones" | "players" | "favorites" | "fullscreen" | "cells",
+      "more_button" | "power_button" | "dial" | "presets" | "slider" | "values" | "graph" | "stepper" | "modes" | "mute" | "sources" | "playback" | "zones" | "players" | "favorites" | "fullscreen" | "cells" | "clock" | "weather" | "image",
       boolean
     >
   >;
@@ -259,8 +259,8 @@ const iconSizeOf = (r: { iconSize?: string | number }): string | undefined => {
 };
 
 /** Části karty pod záhlavím, jejichž pořadí jde měnit. */
-export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "cells" | "waste";
-export const CARD_SECTIONS: readonly CardSection[] = ["values", "dial", "presets", "slider", "effects", "members", "modes", "fan", "schedule", "graph", "more", "zones", "playback", "volume", "device", "eq", "volpresets", "group", "tv", "viz", "covers", "auto", "water", "chem", "devices", "camera", "rooms", "map", "progress", "wear", "photo", "hourly", "daily", "minutes", "range", "charge", "tires", "topview", "stats", "picture", "players", "favorites", "cells", "waste"];
+export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "cells" | "waste" | "clock";
+export const CARD_SECTIONS: readonly CardSection[] = ["values", "dial", "presets", "slider", "effects", "members", "modes", "fan", "schedule", "graph", "more", "zones", "playback", "volume", "device", "eq", "volpresets", "group", "tv", "viz", "covers", "auto", "water", "chem", "devices", "camera", "rooms", "map", "progress", "wear", "photo", "hourly", "daily", "minutes", "range", "charge", "tires", "topview", "stats", "picture", "players", "favorites", "cells", "waste", "clock"];
 
 /** Výchozí pořadí: kruhový ovladač a předvolby nahoře; klasický posuvník ovladače pod předvolbami, svislý vlevo. */
 export function defaultOrder(classicDial: boolean, verticalDial: boolean): CardSection[] {

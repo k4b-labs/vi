@@ -147,11 +147,11 @@ export class ViApplianceCard extends ViModeCard {
     return (this.config ?? {}) as ApplianceCardConfig;
   }
 
-  private found(): ApplianceFound {
+  protected found(): ApplianceFound {
     return this.ac.auto_find === false ? { buttons: [] } : applianceFind(this.hass, this.ac.entity);
   }
 
-  private pick(k: Exclude<keyof ApplianceFound, "buttons">): string | undefined {
+  protected pick(k: Exclude<keyof ApplianceFound, "buttons">): string | undefined {
     const c = this.ac;
     const own = { status: c.status_entity, program: c.program_entity, remaining: c.remaining_entity, progress: c.progress_entity, door: c.door_entity, power: c.power_entity }[k];
     return own || this.found()[k];
@@ -188,7 +188,7 @@ export class ViApplianceCard extends ViModeCard {
     return RUNNING.has(this.phase() ?? "");
   }
 
-  private left(): number | undefined {
+  protected left(): number | undefined {
     if (!this.running()) return undefined;
     return remainingSec(this.stateOf(this.pick("remaining")));
   }
@@ -253,7 +253,7 @@ export class ViApplianceCard extends ViModeCard {
     return ["progress", "values", "presets"];
   }
 
-  private phaseText(): string {
+  protected phaseText(): string {
     const p = this.phase();
     const k = p ? `appliance.ph_${p === "running" ? `running_${this.kind()}` : p}` : "";
     if (k) {
@@ -264,13 +264,13 @@ export class ViApplianceCard extends ViModeCard {
     return st ? entityStateText(st, this.hass) : this.t("card.off");
   }
 
-  private programText(): string {
+  protected programText(): string {
     const st = this.stateOf(this.pick("program"));
     if (!st || ["unknown", "unavailable", "none", ""].includes(st.state)) return "";
     return entityStateText(st, this.hass).replace(/_/g, " ");
   }
 
-  private finishAt(left: number): string {
+  protected finishAt(left: number): string {
     const d = new Date(Date.now() + left * 1000);
     return d.toLocaleTimeString(this.hass?.locale?.language ?? this.hass?.language, { hour: "2-digit", minute: "2-digit" });
   }

@@ -1,0 +1,27 @@
+# Hlavička nástěnného tabletu: pozdrav se jménem, datum, velký čas a teplota z počasí.
+type: custom:vi-clock-card
+weather_entity: weather.home
+---
+# Hlavička s hodnotami a scénami.
+type: custom:vi-clock-card
+weather_entity: weather.home
+values:
+  - entity: sensor.living_room_temperature
+  - entity: alarm_control_panel.home
+presets:
+  - entity: scene.morning
+  - entity: scene.leaving
+  - entity: scene.night
+---
+# Druhé hodiny: Londýn, 12 h, krátké datum.
+type: custom:vi-clock-card
+name: London
+time_zone: Europe/London
+hour_format: "12"
+date: short
+---
+# Malé hodiny se sekundami bez pozdravu; zjednodušená podoba.
+type: custom:vi-clock-card
+greeting: false
+seconds: true
+layout: compact

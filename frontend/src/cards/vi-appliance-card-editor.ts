@@ -44,7 +44,7 @@ export class ViApplianceCardEditor extends ViModeCardEditor {
     for (const k of ["layout", "order", "elements", "width"]) this.set(k, undefined);
   }
 
-  private sensor(label: string, value: string | undefined, found: string | undefined, domains: string[], onChange: (v: string | undefined) => void): TemplateResult {
+  protected sensor(label: string, value: string | undefined, found: string | undefined, domains: string[], onChange: (v: string | undefined) => void): TemplateResult {
     return html`${entityField({ hass: this.hass, label, value, domains, onChange: (v) => onChange(v || undefined) })}${!value && found ? html`<span class="hint">${this.t("vent.ed_found", { name: entityName(this.hass?.states?.[found], found) })}</span>` : nothing}`;
   }
 

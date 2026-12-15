@@ -34,6 +34,8 @@ export const VI_CARDS: { type: string; key: string; icon: string }[] = [
   { type: "vi-person-card", key: "person", icon: "mdi:account-group" },
   { type: "vi-irrigation-card", key: "irrigation", icon: "mdi:sprinkler-variant" },
   { type: "vi-template-card", key: "template", icon: "mdi:code-braces" },
+  { type: "vi-clock-card", key: "clock", icon: "mdi:clock-outline" },
+  { type: "vi-printer-card", key: "printer", icon: "mdi:printer-3d" },
   { type: "vi-cover-card", key: "cover", icon: "mdi:window-shutter" },
   { type: "vi-lock-card", key: "lock", icon: "mdi:lock" },
   { type: "vi-alarm-card", key: "alarm", icon: "mdi:shield-home" },

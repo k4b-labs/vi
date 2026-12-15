@@ -99,6 +99,21 @@ export const SENSORS: IconDef[] = [
     `,
   },
   {
+    // Nástěnné hodiny: kovový rámeček, skleněný ciferník s rysky, ručičky na 10:10 a střed (karta Hodiny).
+    id: "clock",
+    group: "sensors",
+    mdi: "mdi:clock-outline",
+    aliases: ["mdi:clock", "mdi:clock-outline", "mdi:clock-time-four", "mdi:clock-time-four-outline", "mdi:clock-digital", "mdi:wall-clock"],
+    draw: () => svg`
+      <circle cx="24" cy="24" r="21" fill="url(#m)" />
+      <circle cx="24" cy="24" r="18" fill="url(#g)" />
+      ${Array.from({ length: 12 }, (_, i) => svg`<rect x="23.4" y="7.5" width="1.2" height="${i % 3 === 0 ? 4 : 2.4}" rx="0.6" style="fill: var(--_ink)" transform="rotate(${i * 30} 24 24)" />`)}
+      <rect x="22.9" y="12.5" width="2.2" height="13" rx="1.1" style="fill: var(--_ink)" transform="rotate(-60 24 24)" />
+      <rect x="23.2" y="9.5" width="1.6" height="16" rx="0.8" style="fill: var(--_ink)" transform="rotate(60 24 24)" />
+      <circle cx="24" cy="24" r="2.4" fill="url(#m)" />
+    `,
+  },
+  {
     // Pohybový senzor (PIR): zaoblené tělo s kopulí čočky; zapnutý = detekován pohyb (vlny).
     id: "motion-sensor",
     group: "sensors",

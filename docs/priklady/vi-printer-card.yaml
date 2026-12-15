@@ -1,0 +1,22 @@
+# 3D tiskárna: stačí čidlo stavu tisku, ostatní se najde u zařízení.
+type: custom:vi-printer-card
+entity: sensor.x1c_print_status
+---
+# Kamera místo obrázku modelu.
+type: custom:vi-printer-card
+entity: sensor.x1c_print_status
+view: camera
+---
+# Vlastní výběr čidel (bez hledání u zařízení).
+type: custom:vi-printer-card
+entity: sensor.octoprint_current_state
+auto_find: false
+progress_entity: sensor.octoprint_job_percentage
+remaining_entity: sensor.octoprint_estimated_finish_time
+nozzle_entity: sensor.octoprint_actual_tool0_temp
+bed_entity: sensor.octoprint_actual_bed_temp
+---
+# Zjednodušená.
+type: custom:vi-printer-card
+entity: sensor.x1c_print_status
+layout: compact

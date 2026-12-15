@@ -13,7 +13,7 @@
 
 # Vi – glass design system for Home Assistant
 
-**Vi** turns Home Assistant into one consistent, dark glass interface: 40 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
+**Vi** turns Home Assistant into one consistent, dark glass interface: 42 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
 
 *[Česky ↓](#cesky)*
 
@@ -108,6 +108,8 @@
 | --- | --- |
 | <a href="docs/snimky/okno-380.png"><img src="docs/snimky/okno-380.png" width="200" alt="Settings window"></a> | **[Settings window](docs/cards/settings.md)**<br>Settings rows: switches, values, selects, modes, schedules and a graph |
 | <a href="docs/snimky/univerzalni-380.png"><img src="docs/snimky/univerzalni-380.png" width="200" alt="Universal"></a> | **[Universal](docs/cards/template.md)**<br>Your own card from HA templates: primary and secondary text, icon, icon colour and highlight from a template, plus values, presets and a slider. |
+| <a href="docs/snimky/hodiny-380.png"><img src="docs/snimky/hodiny-380.png" width="200" alt="Clock"></a> | **[Clock](docs/cards/clock.md)**<br>Wall-tablet header: big time, date, greeting with your name and the weather; second clock in another time zone. |
+| <a href="docs/snimky/tiskarna-380.png"><img src="docs/snimky/tiskarna-380.png" width="200" alt="3D printer"></a> | **[3D printer](docs/cards/printer.md)**<br>Bambu Lab, OctoPrint, Klipper and PrusaLink: time left, progress, temperatures, layers, model picture or camera, pause and stop. |
 | <a href="docs/snimky/skupiny.png"><img src="docs/snimky/skupiny.png" width="200" alt="Vertical / Horizontal"></a> | **[Vertical / Horizontal](docs/cards/stacks.md)**<br>One glass card with cards side by side (Vi or any). |
 | <a href="docs/snimky/popup-380.png"><img src="docs/snimky/popup-380.png" width="200" alt="Popup"></a> | **[Popup](docs/cards/popup.md)**<br>A pop-up window with cards (Vi and others). Opens with a “Navigate” action to its address, e.g. #kitchen. |
 <!-- cards:end -->
@@ -171,7 +173,7 @@ Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issu
 
 # Vi – skleněný designový systém pro Home Assistant
 
-**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 40 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
+**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 42 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
 
 *[English ↑](#readme)*
 
@@ -266,6 +268,8 @@ Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issu
 | --- | --- |
 | <a href="docs/snimky/okno-380.png"><img src="docs/snimky/okno-380.png" width="200" alt="Okno nastavení"></a> | **[Okno nastavení](docs/cards/settings.md#cesky)**<br>Řádky nastavení: vypínače, hodnoty, výběry, režimy, rozvrhy a graf |
 | <a href="docs/snimky/univerzalni-380.png"><img src="docs/snimky/univerzalni-380.png" width="200" alt="Univerzální"></a> | **[Univerzální](docs/cards/template.md#cesky)**<br>Vlastní karta ze šablon HA: hlavní a vedlejší text, ikona, barva ikony a zvýraznění podle šablony, k tomu hodnoty, předvolby a posuvník. |
+| <a href="docs/snimky/hodiny-380.png"><img src="docs/snimky/hodiny-380.png" width="200" alt="Hodiny"></a> | **[Hodiny](docs/cards/clock.md#cesky)**<br>Hlavička nástěnného tabletu: velký čas, datum, pozdrav se jménem a počasí; druhé hodiny v jiném pásmu. |
+| <a href="docs/snimky/tiskarna-380.png"><img src="docs/snimky/tiskarna-380.png" width="200" alt="3D tiskárna"></a> | **[3D tiskárna](docs/cards/printer.md#cesky)**<br>Bambu Lab, OctoPrint, Klipper a PrusaLink: zbývající čas, průběh, teploty, vrstvy, obrázek modelu nebo kamera, pauza a stop. |
 | <a href="docs/snimky/skupiny.png"><img src="docs/snimky/skupiny.png" width="200" alt="Vertical / Horizontal"></a> | **[Vertical / Horizontal](docs/cards/stacks.md#cesky)**<br>Jedna skleněná karta, uvnitř karty vedle sebe (Vi i jiné). |
 | <a href="docs/snimky/popup-380.png"><img src="docs/snimky/popup-380.png" width="200" alt="Popup"></a> | **[Popup](docs/cards/popup.md#cesky)**<br>Vyskakovací okno s kartami (Vi i jinými). Otevře se akcí „Přejít na“ s jeho adresou, např. #kuchyn. |
 <!-- cards:end -->

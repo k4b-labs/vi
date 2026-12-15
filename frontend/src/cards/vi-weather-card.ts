@@ -17,6 +17,7 @@ import { press } from "../parts/press";
 import { snapshotUrl } from "../parts/camera-view";
 import { MinuteLoader, WeatherLoader, WEATHER_VALUES, customIcon, dayKey, defaultWeatherValues, iconFolder, isCondition, nextHourRain, sampleHours, weatherDays, weatherIcon, windFrom, type WeatherDay, type WeatherPoint } from "../core/weather";
 import { stateText as colorText, tv } from "../tokens/tokens";
+import { clockDate, clockTime, hour12 } from "../core/clock";
 
 export const WEATHER_CARD_TYPE = "vi-weather-card";
 export const WEATHER_CARD_EDITOR = "vi-weather-card-editor";
@@ -342,12 +343,12 @@ export class ViWeatherCard extends ViModeCard {
   }
 
   protected cardTitle(): string {
-    if (this.wc.header_clock) return new Date().toLocaleTimeString(this.locale(), { hour: "numeric", minute: "2-digit" });
+    if (this.wc.header_clock) return clockTime(new Date(), this.locale(), { h12: hour12(this.hass, "auto") });
     return this.wc.name || (this.wc.entity ? super.cardTitle() : this.t("weather.title"));
   }
 
   protected headerSubtitle(text: string): string {
-    return this.wc.header_clock ? new Date().toLocaleDateString(this.locale(), { weekday: "long", day: "numeric", month: "long" }) : text;
+    return this.wc.header_clock ? clockDate(new Date(), this.locale()) : text;
   }
 
   /** Vlastní obrázek stavu v dlaždici záhlaví. */
