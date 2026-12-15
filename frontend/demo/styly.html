@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – přehled stylů</title>
+    <style>
+      /* Přehled všech stylů posuvníku, ovladače a knoflíků na jedné stránce (22. 11. 2026). */
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        color: #f4f5f8;
+        background: radial-gradient(120% 80% at 10% 0%, #3a2a4a 0%, #1b2430 45%, #0f1a1e 100%) fixed;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 600;
+        opacity: 0.8;
+        margin: 20px 0 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .item {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        align-items: end;
+        grid-column: span 2;
+      }
+      .swbox {
+        display: grid;
+        gap: 6px;
+        padding: 10px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        font-size: 13px;
+      }
+      .swv {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 8px;
+        opacity: 0.95;
+      }
+      .prow {
+        display: grid;
+        grid-template-columns: 150px repeat(8, 1fr);
+        gap: 4px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .prow vi-control-preview {
+        max-width: 110px;
+      }
+      .item b {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Styly posuvníku a kruhového ovladače</h2>
+    <div class="grid" id="styles"></div>
+    <h2>Svislé posuvníky (všechny styly)</h2>
+    <div class="grid" id="vertical"></div>
+    <h2>Knoflíky ve středu ovladače</h2>
+    <div class="grid" id="knobs"></div>
+    <h2>Ukazatele na knoflících (každý knoflík × každý ukazatel)</h2>
+    <div id="pointers"></div>
+    <h2>Přepínač zapnutí (v každém náhledu vlevo vypnuto, vpravo zapnuto)</h2>
+    <div class="grid" id="switches"></div>
+    <script type="module" src="./styly.ts"></script>
+  </body>
+</html>

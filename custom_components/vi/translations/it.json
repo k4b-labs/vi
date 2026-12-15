@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Aggiunge l'aspetto in vetro Vi: schede e impostazioni Vi (voce Vi nella barra laterale)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Ricordami di sostenere il progetto (una volta al mese)"
+        },
+        "data_description": {
+          "support_reminder": "Una notifica con un link a GitHub Sponsors, al massimo una volta ogni 30 giorni."
+        }
+      }
+    }
+  }
+}

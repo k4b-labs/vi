@@ -1,0 +1,19 @@
+# Karta Spotřebič. Stačí čidlo stavu programu – program, zbývající čas, průběh, dveře a tlačítka téhož
+# zařízení (Home Connect, SmartThings, LG ThinQ, Miele…) karta najde sama.
+type: custom:vi-appliance-card
+entity: sensor.pracka_operation_state
+---
+# Pračka v chytré zásuvce: běží, když příkon přesáhne 10 W.
+type: custom:vi-appliance-card
+entity: switch.pracka_zasuvka
+kind: washer
+power_entity: sensor.pracka_zasuvka_power
+power_threshold: 10
+---
+# Myčka s ručně zvolenými čidly, zjednodušená podoba.
+type: custom:vi-appliance-card
+entity: sensor.mycka_stav
+kind: dishwasher
+remaining_entity: sensor.mycka_zbyva
+door_entity: binary_sensor.mycka_dvere
+layout: compact

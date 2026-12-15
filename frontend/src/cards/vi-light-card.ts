@@ -1,0 +1,830 @@
+// Karta Světlo (vi-light-card): jas na kruhovém ovladači, teplota barvy nebo barva na posuvníku,
+// předvolby, barva stavu podle světla. Staví na kartě Režim a jejích sdílených dílech (22. 11. 2026,
+// průzkum docs/vyzkum/svetlo.md, předloha „Reference 2“ v DESIGN.md).
+// Navíc: Bílá | Barva, čip „Doporučeno teď“, minimum jasu, přechod, skrytí ovládání při vypnutí
+// a dvě světla v jedné kartě (např. Hue Resonate: horní a dolní) s výběrem Horní | Dolní | Obě.
+import { LIGHT_MS } from "../parts/live";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { ViModeCard, type CardSection, type ModeCardConfig } from "./vi-mode-card";
+import { POPUP_ACTION, type HaAction } from "../core/actions";
+import { openPopup } from "../parts/popup";
+import { press } from "../parts/press";
+import { renderPresets } from "../parts/presets";
+import { renderSlider } from "../parts/slider";
+import { lightHs, renderColorWheel, wheelButton } from "../parts/color-wheel";
+import { closeFloat, floatSupported, renderFloat, toggleFloat } from "../parts/floating";
+import type { ActionItem } from "../core/entity-actions";
+import type { TextStyle } from "../core/text-styles";
+import { pickRule, ruleStyle, type AnimRule } from "../core/anim-rules";
+import type { HomeAssistant } from "../core/types";
+import { kindsFor, type ValueKind } from "../core/value-source";
+import { lightLook } from "../core/light-look";
+import { viIconFor } from "../icons/catalog";
+import { cssVar, TOKEN_DEFAULTS, tv } from "../tokens/tokens";
+import { withPower } from "./vi-switch-card";
+import type { EntityStatus } from "../core/card-base";
+
+export const LIGHT_CARD_TYPE = "vi-light-card";
+export const LIGHT_CARD_EDITOR = "vi-light-card-editor";
+
+/** Výchozí předvolby světla: jas na kruhovém ovladači. */
+export function lightPresets(t: (key: string) => string): ActionItem[] {
+  return [
+    { type: "dial", name: t("light.preset_night"), value: 10 },
+    { type: "dial", name: t("light.preset_evening"), value: 40 },
+    { type: "dial", name: t("light.preset_bright"), value: 100 },
+  ];
+}
+
+/** Další světlo v seznamu světel; linked = ovládá se spolu s hlavní entitou (23. 11. 2026). */
+export interface LightLink {
+  entity: string;
+  linked?: boolean;
+}
+
+/** Další světla ze zápisu `lights:` (řetězec nebo { entity, linked }), bez prázdných. */
+export function extraLights(c: Pick<LightCardConfig, "lights"> | undefined): LightLink[] {
+  if (!Array.isArray(c?.lights)) return [];
+  return c.lights
+    .map((x) => (typeof x === "string" ? { entity: x } : x && typeof x === "object" ? x : undefined))
+    .filter((x): x is LightLink => !!x && typeof x.entity === "string" && x.entity.length > 0);
+}
+
+/** Světla seznamu: světla skupiny (hlavní entita je skupina) a za nimi další světla, bez opakování. */
+export function memberIds(groupMembers: unknown, c: Pick<LightCardConfig, "lights" | "entity"> | undefined): string[] {
+  const g = Array.isArray(groupMembers) ? groupMembers.map(String) : [];
+  const ids = [...g, ...extraLights(c).map((x) => x.entity)].filter((x) => x !== c?.entity);
+  return [...new Set(ids)];
+}
+
+export interface LightCardConfig extends ModeCardConfig {
+  /** Barva (návrh 34, bod 15): posuvník odstínu (výchozí), kolo v okně, kolo na kartě místo posuvníku, kolo pod kartou. */
+  color_wheel?: "slider" | "popup" | "card" | "below";
+  /** Druhé světlo stejného svítidla (např. dolní světlo Resonate). */
+  entity_2?: string;
+  /** Další světla v seznamu světel (jen zobrazení; s linked: true se ovládají s hlavní entitou). */
+  lights?: (string | LightLink)[];
+  /** Názvy obou světel ve výběru (jinak „Horní“ a „Dolní“). */
+  entity_names?: [string?, string?];
+  /** Nejnižší jas v % – ovladač ani posuvník světlo na nule nevypnou. */
+  min_brightness?: number;
+  /** Příkon (W) světla nebo chytré zásuvky (návrh 30, bod 2); co ukázat ve stavu: state (výchozí), power, both. */
+  power_entity?: string;
+  state_show?: "power" | "state" | "both";
+  /** Přechod změn v sekundách (light.turn_on transition). */
+  transition?: number;
+  /** Skrýt ovladač, posuvník a předvolby, když je světlo vypnuté. */
+  hide_when_off?: boolean;
+  elements?: ModeCardConfig["elements"] & { recommendation?: boolean; effects?: boolean; members?: boolean };
+  /** Souhrn v záhlaví se seznamem světel „Svítí 2 z 5“ (návrh 35, bod 3; ze Zámku). Výchozí vypnuto. */
+  members_summary?: boolean;
+  /** Podoba výběru efektu: menu (rozbalovací), chips (tlačítka), list (seznam). */
+  effect_style?: "menu" | "chips" | "list";
+  /** Ťuknutí a podržení světla ve skupině (výchozí: přepnout / podrobnosti). */
+  member_tap_action?: HaAction;
+  member_hold_action?: HaAction;
+  /** Značka světla ve skupině: dot (tečka), square, rounded, icon (ikona světla), none. */
+  member_marker?: "dot" | "square" | "rounded" | "icon" | "none";
+  /** Ťuknutí a podržení jednotlivého světla seznamu (přednost před member_tap_action / member_hold_action). */
+  member_actions?: Record<string, { tap_action?: HaAction; hold_action?: HaAction }>;
+  /** Světla seznamu v minimalistické podobě (název, ikona a posuvník jasu) – entity (23. 11. 2026). */
+  member_minimal?: string[];
+  /** Velikost značky v px (4–32). */
+  member_marker_size?: number;
+  /** Hodnota vpravo: brightness (jas, jinak stav), state, none. */
+  member_value?: "brightness" | "state" | "none";
+  /**
+   * Volby jednotlivých světel seznamu (sekce Seznam světel, 24. 11. 2026): název, ikona, hodnota
+   * vpravo, písmo a animace podle stavu – stejně jako u předvoleb. Klíč = entita světla.
+   */
+  member_items?: Record<string, MemberItem>;
+}
+
+export interface MemberItem {
+  name?: string;
+  show_name?: boolean;
+  icon?: string;
+  hide_icon?: boolean;
+  icon_size?: number;
+  value?: "brightness" | "state" | "none";
+  fonts?: { name?: TextStyle; value?: TextStyle };
+  animation_rules?: AnimRule[];
+  animation_rules_off?: boolean;
+}
+
+type Target = 0 | 1 | 2;
+
+/** Doporučená teplota bílé podle denní doby (předloha: „Doporučeno teď · Teplá · 3000 K“). */
+export function recommendedKelvin(hour: number): { key: string; kelvin: number } {
+  if (hour >= 5 && hour < 9) return { key: "neutral", kelvin: 3500 };
+  if (hour >= 9 && hour < 17) return { key: "daylight", kelvin: 5000 };
+  if (hour >= 17 && hour < 21) return { key: "warm", kelvin: 3000 };
+  return { key: "very_warm", kelvin: 2200 };
+}
+
+/** Slovní popis teploty bílé. */
+export function kelvinName(k: number): string {
+  return k < 2600 ? "very_warm" : k < 3300 ? "warm" : k < 4200 ? "neutral" : k < 5500 ? "daylight" : "cool";
+}
+
+export class ViLightCard extends ViModeCard {
+  private lc?: LightCardConfig;
+  /** Co ovládá posuvník: teplota bílé, nebo barva (Bílá | Barva). */
+  private colorMode?: "color_temp" | "hue";
+  /** Které světlo ovládá ovladač a posuvník u dvou světel: horní, dolní, obě. */
+  private target: Target = 2;
+  /** Barevné kolo rozbalené pod posuvníkem (podoba „below“). */
+  private wheelOpen = false;
+  /** Rozbalené menu efektů (podoba „menu“). */
+  private effectsOpen = false;
+  /** Jas světla v seznamu během tažení posuvníku (minimalistická podoba). */
+  private memberPreview = new Map<string, number>();
+
+  static getConfigElement(): HTMLElement {
+    return document.createElement(LIGHT_CARD_EDITOR);
+  }
+
+  static getStubConfig(hass?: HomeAssistant): Record<string, unknown> {
+    const id = Object.keys(hass?.states ?? {}).find((x) => x.startsWith("light.")) ?? "";
+    return { entity: id };
+  }
+
+  setConfig(config: LightCardConfig): void {
+    this.lc = { ...(config ?? ({} as LightCardConfig)) };
+    super.setConfig(this.mapped());
+  }
+
+  /** Konfigurace karty Režim pro aktuální výběr (světlo, Bílá | Barva). */
+  private mapped(): ModeCardConfig {
+    const c = this.lc ?? ({} as LightCardConfig);
+    const ids = [c.entity, c.entity_2];
+    const id = c.entity_2 && this.target === 1 ? c.entity_2 : c.entity;
+    const kinds = id ? kindsFor(this.hass, id) : [];
+    const slider = this.sliderKind(id, kinds);
+    const defaults = lightPresets((k) => this.t(k));
+    return {
+      ...c,
+      entity: ids[0],
+      dial_entity: c.dial_entity ?? id,
+      dial_attribute: c.dial_attribute ?? "brightness",
+      slider_entity: c.slider_entity ?? (slider ? id : undefined),
+      slider_attribute: c.slider_attribute ?? slider,
+      presets: c.presets ?? defaults,
+      dial_name: c.dial_name ?? this.t("light.brightness"),
+      slider_name: c.slider_name ?? this.t(slider === "hue" ? "light.color" : "light.temperature"),
+    } as ModeCardConfig;
+  }
+
+  /** Posuvník: teplota bílé, nebo barva (podle volby Bílá | Barva, jinak podle režimu světla). */
+  private sliderKind(id: string | undefined, kinds = id ? kindsFor(this.hass, id) : []): ValueKind | undefined {
+    const ct = kinds.includes("color_temp");
+    const hue = kinds.includes("hue");
+    if (ct && hue) {
+      if (this.colorMode) return this.colorMode;
+      const mode = id ? this.hass?.states?.[id]?.attributes?.color_mode : undefined;
+      return mode === "hs" || mode === "xy" || mode === "rgb" || mode === "rgbw" || mode === "rgbww" ? "hue" : "color_temp";
+    }
+    return ct ? "color_temp" : hue ? "hue" : undefined;
+  }
+
+  private remap(): void {
+    super.setConfig(this.mapped());
+    this.requestUpdate();
+  }
+
+  protected updated(changed: PropertyValues): void {
+    super.updated(changed);
+    // Po prvním hass se dopočítá, co světlo umí (posuvník teploty / barvy, předvolby v jazyce).
+    if (changed.has("hass") && !changed.get("hass") && this.lc) this.remap();
+  }
+
+  protected watchedEntities() {
+    const c = this.lc;
+    const st = c?.entity ? this.hass?.states?.[c.entity] : undefined;
+    return [...super.watchedEntities(), c?.entity_2, c?.power_entity, ...memberIds(st?.attributes?.entity_id, c)];
+  }
+
+  /** Další světla ovládaná spolu s hlavní entitou. */
+  private linkedIds(): string[] {
+    return extraLights(this.lc)
+      .filter((x) => x.linked)
+      .map((x) => x.entity);
+  }
+
+  // ---------- háčky karty Režim ----------
+
+  /** Stav s příkonem (návrh 30, bod 2): výchozí Obojí, jen stav nebo jen příkon. */
+  protected stateText(s: EntityStatus): string {
+    const c = this.lc;
+    const sum = s === "on" || s === "off" ? this.membersSummary() : "";
+    if (sum) return c?.state_text ? c.state_text.replace(/\{state\}/g, sum) : sum;
+    const base = super.stateText(s);
+    if (!c?.power_entity || (s !== "on" && s !== "off")) return base;
+    return withPower(base, c, this.hass, "both");
+  }
+
+  /** „Svítí 2 z 5“: jen se zapnutou volbou a viditelným seznamem; skupina se počítá podle svých světel. */
+  private membersSummary(): string {
+    const c = this.lc;
+    if (c?.members_summary !== true || c.layout === "minimal") return "";
+    const main = c.entity ? this.hass?.states?.[c.entity] : undefined;
+    const members = memberIds(main?.attributes?.entity_id, c);
+    const shown = c.elements?.members ?? extraLights(c).length > 0;
+    if (!shown || !members.length) return "";
+    const ids = Array.isArray(main?.attributes?.entity_id) ? members : [c.entity!, ...members];
+    const on = ids.filter((id) => this.stateOf(id)?.state === "on").length;
+    return this.t("light.members_on", { on: String(on), all: String(ids.length) });
+  }
+
+  /** ↶ Vrátit předchozí nastavení (návrh 30, bod 5): po předvolbě, efektu nebo barvě; jen se zapnutou volbou. */
+  protected hasModeUndo(): boolean {
+    return true;
+  }
+
+  protected undoEntities(): (string | undefined)[] {
+    return [...super.undoEntities(), this.lc?.entity_2, ...this.linkedIds()];
+  }
+
+  /** Před změnou: jas (%) a barva; text ↶ Vrátit ukáže jas. */
+  protected undoText(): string {
+    const st = this.stateOf(this.lc?.entity);
+    const b = st?.attributes?.brightness;
+    return st?.state === "on" && typeof b === "number" ? `${Math.round(b / 2.55)} %` : this.stateText(this.mainStatus());
+  }
+
+  protected adjustValue(key: string, value: number): number {
+    const min = this.lc?.min_brightness;
+    if (min && this.kindOf(key) === "brightness") return Math.max(Math.min(100, min), value);
+    return value;
+  }
+
+  protected serviceExtra(domain: string, service: string): Record<string, unknown> {
+    const tr = this.lc?.transition;
+    return domain === "light" && service === "turn_on" && typeof tr === "number" && tr >= 0 ? { transition: tr } : {};
+  }
+
+  protected shown(key: keyof NonNullable<ModeCardConfig["elements"]>): boolean {
+    if (this.lc?.hide_when_off && (key === "dial" || key === "slider" || key === "presets") && this.mainStatus() === "off") return false;
+    return super.shown(key);
+  }
+
+  protected mainStatus() {
+    // Dvě světla: karta je zapnutá, když svítí aspoň jedno.
+    const s = super.mainStatus();
+    const b = this.lc?.entity_2 ? this.statusOf(this.lc.entity_2) : undefined;
+    return s === "on" || b === "on" ? "on" : s;
+  }
+
+  protected async togglePower(): Promise<void> {
+    if (!this.lc?.entity_2 && !this.linkedIds().length) return super.togglePower();
+    // Zapnout / vypnout podle hlavní entity, i druhé světlo a propojená světla (ne přepnout každé zvlášť).
+    const service = this.mainStatus() === "on" ? "turn_off" : "turn_on";
+    await this.callService("light", service, { entity_id: this.lc?.entity }, undefined, true);
+  }
+
+  protected async callService(domain: string, service: string, data: Record<string, unknown>, keys?: string[], power = false): Promise<boolean> {
+    const c = this.lc;
+    const main = data.entity_id === c?.entity || (!!c?.entity_2 && data.entity_id === c.entity_2);
+    if (!c || domain !== "light" || !main) return super.callService(domain, service, data, keys);
+    // „Obě“ (nebo vypínač): změna prvního světla jde i na druhé.
+    const ids = [String(data.entity_id)];
+    if (c.entity_2 && (this.target === 2 || power)) ids.splice(0, 1, c.entity!, c.entity_2);
+    // Propojená další světla jdou s hlavní entitou; efekt jen na hlavní (jiná světla ho nemusí umět).
+    if (!("effect" in data)) ids.push(...this.linkedIds());
+    const list = [...new Set(ids)];
+    return super.callService(domain, service, { ...data, entity_id: list.length > 1 ? list : list[0] }, keys);
+  }
+
+  protected dialEnds(): [string, string] {
+    return [this.lc?.dial_min_label ?? this.t("light.dim"), this.lc?.dial_max_label ?? this.t("light.bright")];
+  }
+
+  protected dialLookFor(kind: ValueKind | undefined) {
+    // Jas: oblouk od bílé k barvě světla, pokud uživatel nevybral jinou výplň.
+    const l = super.dialLookFor(kind);
+    return kind === "brightness" && l.fill === "gradient" ? { ...l, fill: "lamp" } : l;
+  }
+
+  protected cardStyle(): string {
+    // Barva stavu = barva světla (teplá bílá jantarová, barevné světlo jeho barvou).
+    const st = this.stateOf(this.lc?.entity_2 && this.target === 1 ? this.lc.entity_2 : this.lc?.entity);
+    const color = lightLook(st, true).color;
+    return color ? `--vi-state-color: ${color}` : "";
+  }
+
+  protected headerIcon(icon: string): string {
+    // Dvě světla a ikona s variantami (-upper, -lower): ikona ukáže, které svítí.
+    const c = this.lc;
+    if (!c?.entity_2 || !icon.startsWith("vi:")) return icon;
+    const a = this.statusOf(c.entity) === "on";
+    const b = this.statusOf(c.entity_2) === "on";
+    const v = a && !b ? `${icon}-upper` : b && !a ? `${icon}-lower` : icon;
+    return viIconFor(v) ? v : icon;
+  }
+
+  protected bodyHeader(): unknown {
+    const c = this.lc;
+    if (!c?.entity_2 || this.mainStatus() === "unavailable") return nothing;
+    const names = [c.entity_names?.[0] ?? this.t("light.upper"), c.entity_names?.[1] ?? this.t("light.lower"), this.t("light.both")];
+    return this.segment(
+      names.map((n, i) => ({ label: n, active: this.target === i, pick: () => ((this.target = i as Target), this.remap()) })),
+      this.t("light.which"),
+    );
+  }
+
+  /** Barevné kolo pro světlo, které ovládá posuvník (sdílený díl parts/color-wheel.ts). */
+  private wheel(id: string): TemplateResult {
+    const st = this.hass?.states?.[id];
+    const [h, sat] = lightHs(st);
+    return renderColorWheel({
+      h,
+      s: sat,
+      label: this.t("light.color"),
+      disabled: !st || st.state === "unavailable",
+      onPick: (h, s) => {
+        const ids = this.lc?.entity_2 && this.target === 2 ? [this.lc.entity, this.lc.entity_2] : [id];
+        void this.callService("light", "turn_on", { entity_id: ids, hs_color: [h, s] });
+      },
+    });
+  }
+
+  /** Kolo na kartě místo posuvníku odstínu. */
+  protected sliderReplace(): unknown {
+    const c = this.lc;
+    const wm = c?.color_wheel;
+    if (wm !== "card" && wm !== "below" && !(wm === "popup" && floatSupported)) return undefined;
+    const id = c!.entity_2 && this.target === 1 ? c!.entity_2 : c!.entity;
+    if (!id || this.sliderKind(id) !== "hue") return undefined;
+    // Kolo v okně / pod kartou (#434): barevný posuvník odpadne, barvu volí jen kolo (tlačítko 🎨).
+    if (wm !== "card") return nothing;
+    return html`<div class="lt-wheel">${this.wheel(id)}</div>`;
+  }
+
+  protected sliderHeader(): unknown {
+    const c = this.lc;
+    const id = c?.entity_2 && this.target === 1 ? c.entity_2 : c?.entity;
+    const kinds = id ? kindsFor(this.hass, id) : [];
+    const both = kinds.includes("color_temp") && kinds.includes("hue");
+    const kind = this.sliderKind(id, kinds);
+    const rec = c?.elements?.recommendation === true && kinds.includes("color_temp") ? this.recommendation() : nothing;
+    // Kolo v okně / pod kartou: tlačítko 🎨 vedle Bílá | Barva, jen když posuvník ovládá barvu.
+    const wm = c?.color_wheel;
+    const wbtn = id && kind === "hue" && (wm === "popup" || wm === "below");
+    if (!both && rec === nothing && !wbtn) return nothing;
+    // Sdílené tlačítko 🎨 (parts/color-wheel.ts, také řádek světla v Entitách).
+    const btn = wbtn
+      ? wheelButton({
+          label: this.t("light.wheel"),
+          dialogLabel: this.t("light.color"),
+          mode: wm === "popup" ? "popup" : "below",
+          floatId: "lt-wheel",
+          open: this.wheelOpen,
+          onToggle: () => {
+            this.wheelOpen = !this.wheelOpen;
+            this.requestUpdate();
+          },
+          content: () => this.wheel(id!),
+        })
+      : nothing;
+    return html`${this.renderLtHead(both, kind, rec, btn)}${wbtn && wm === "below" && this.wheelOpen ? html`<div class="lt-wheel">${this.wheel(id!)}</div>` : nothing}`;
+  }
+
+  private renderLtHead(both: boolean, kind: ValueKind | undefined, rec: unknown, btn: unknown): TemplateResult {
+    return html`<div class="lt-head">
+      ${both
+        ? this.segment(
+            [
+              { label: this.t("light.white"), active: kind === "color_temp", pick: () => ((this.colorMode = "color_temp"), this.remap()) },
+              { label: this.t("light.color"), active: kind === "hue", pick: () => ((this.colorMode = "hue"), this.remap()) },
+            ],
+            this.t("light.mode"),
+          )
+        : nothing}
+      ${rec}
+      ${btn}
+    </div>`;
+  }
+
+  /** Vykresluje se právě obsah efektů pro vypnuté světlo (ztlumený obal). */
+  private fxOffInner = false;
+
+  /** Efekty (menu, tlačítka nebo seznam) a světla skupiny – části karty, jejichž pořadí jde měnit. */
+  protected extraPart(p: CardSection): unknown {
+    if (p === "values") return super.extraPart(p);
+    const c = this.lc;
+    const id = c?.entity_2 && this.target === 1 ? c.entity_2 : c?.entity;
+    const st = id ? this.hass?.states?.[id] : undefined;
+    if (!c || !st || st.state === "unavailable") return nothing;
+    if (p === "effects") {
+      const effects = Array.isArray(st.attributes?.effect_list) ? (st.attributes.effect_list as unknown[]).map(String) : [];
+      if (!c.elements?.effects || !effects.length) return nothing;
+      // Vypnuté světlo: efekty zůstanou na místě ztlumené a nejdou zmáčknout, aby karta neměnila výšku
+      // a karty pod ní neposkakovaly (komentáře 332, 337).
+      if (st.state !== "on" && c.hide_when_off) return nothing;
+      if (st.state !== "on" && !this.fxOffInner) {
+        this.fxOffInner = true;
+        try {
+          return html`<div class="lt-fxoff" inert aria-disabled="true">${this.extraPart(p)}</div>`;
+        } finally {
+          this.fxOffInner = false;
+        }
+      }
+      const cur = String(st.attributes?.effect ?? "");
+      const pick = (v: string) => {
+        this.rememberChange("effect", id);
+        void this.callService("light", "turn_on", { entity_id: id, effect: v });
+      };
+      const style = c.effect_style ?? "menu";
+      // Vi styl: seznam efektů vypadá jako předvolby (bílý zvýrazněný řádek), menu se rozbalí pod tlačítkem.
+      const list = () =>
+        renderPresets({
+          items: effects.map((x) => ({ name: x, value: 0, valueText: "" })),
+          activeIndex: effects.indexOf(cur),
+          label: this.t("light.effect"),
+          onSelect: (_it, i) => {
+            if (floatSupported) closeFloat(this, "lt-fx");
+            else this.effectsOpen = false;
+            pick(effects[i]);
+          },
+        });
+      if (style === "menu")
+        // Seznam efektů plove nad kartou u šipky (parts/floating.ts); starší prohlížeč ho
+        // ukáže postaru v kartě.
+        return html`<button
+            type="button"
+            class="lt-menu ${this.effectsOpen ? "open" : ""}"
+            aria-expanded=${this.effectsOpen ? "true" : "false"}
+            aria-haspopup=${floatSupported ? "dialog" : nothing}
+            @click=${(e: Event) => {
+              if (floatSupported) return toggleFloat(e.currentTarget as HTMLElement, "lt-fx");
+              this.effectsOpen = !this.effectsOpen;
+              this.requestUpdate();
+            }}
+          >
+            <span>${this.t("light.effect")}</span>
+            <b>${cur || this.t("light.effect_none")}</b>
+            <span class="lt-chev" aria-hidden="true">›</span>
+          </button>
+          ${floatSupported
+            ? renderFloat({
+                id: "lt-fx",
+                label: this.t("light.effect"),
+                content: list(),
+                onToggle: (open) => {
+                  this.effectsOpen = open;
+                  this.requestUpdate();
+                },
+              })
+            : this.effectsOpen
+              ? html`<div class="lt-menu-list">${list()}</div>`
+              : nothing}`;
+      if (style === "list") return html`<span class="lt-etitle">${this.t("light.effect")}</span>${list()}`;
+      return html`<div class="lt-effects ${style}" role="radiogroup" aria-label=${this.t("light.effect")}>
+        ${effects.map(
+          (x) => html`<button type="button" role="radio" aria-checked=${cur === x ? "true" : "false"} class=${cur === x ? "on" : ""} @click=${() => pick(x)}>${x}</button>`,
+        )}
+      </div>`;
+    }
+    if (p === "members") {
+      // Seznam: světla skupiny a další světla. Bez volby v Rozložení se ukáže sám, jsou-li další světla.
+      const main = c.entity ? this.hass?.states?.[c.entity] : undefined;
+      const members = memberIds(main?.attributes?.entity_id, c);
+      const show = c.elements?.members ?? extraLights(c).length > 0;
+      if (!show || !members.length) return nothing;
+      const marker = c.member_marker ?? "dot";
+      const size = typeof c.member_marker_size === "number" ? Math.min(32, Math.max(4, c.member_marker_size)) : undefined;
+      const value = c.member_value ?? "brightness";
+      return html`<div class="lt-members" role="list">
+        ${members.map((m) => {
+          const ms = this.hass?.states?.[m];
+          const on = ms?.state === "on";
+          const it = c.member_items?.[m] ?? {};
+          const name = it.name || (typeof ms?.attributes?.friendly_name === "string" ? ms.attributes.friendly_name : m);
+          const ra = it.animation_rules_off ? undefined : ruleStyle(pickRule(it.animation_rules, this.hass, m));
+          const mk = it.hide_icon ? "none" : it.icon ? "icon" : marker;
+          const isz = typeof it.icon_size === "number" ? Math.min(64, Math.max(4, it.icon_size)) : size;
+          const val = it.value ?? value;
+          // Ťuknutí: přepnout (nebo nastavená akce); podržení: podrobnosti světla (nebo nastavená akce).
+          // Akce světla, jinak akce všech světel seznamu, jinak přepnout / podrobnosti.
+          const own = c.member_actions?.[m];
+          const tap = own?.tap_action ?? c.member_tap_action;
+          const hold = own?.hold_action ?? c.member_hold_action;
+          const act = (a: HaAction) => (a.action === POPUP_ACTION ? this.lightPopup(m, name) : this.runAction(a, m, name));
+          const pp = press(
+            () => (tap ? act(tap) : void this.callService("light", "toggle", { entity_id: m })),
+            () => (hold ? act(hold) : this.moreInfoFor(m)),
+          );
+          if (Array.isArray(c.member_minimal) && c.member_minimal.includes(m) && ms && ms.state !== "unavailable" && kindsFor(this.hass, m).includes("brightness"))
+            return this.memberMinimal(m, ms, name, on, pp, it, ra);
+          return html`<button
+            type="button"
+            role="listitem"
+            data-m=${m}
+            aria-label=${name}
+            style=${ra?.style ?? ""}
+            class="lt-member ${on ? "on" : ""} ${ra?.cls ?? ""}"
+            aria-pressed=${on ? "true" : "false"}
+            @pointerdown=${pp.down}
+            @pointermove=${pp.move}
+            @pointerup=${pp.up}
+            @pointercancel=${pp.up}
+            @click=${pp.click}
+            @contextmenu=${pp.contextmenu}
+          >
+            ${mk === "none"
+              ? nothing
+              : mk === "icon"
+                ? html`<vi-icon
+                    class="lt-micon"
+                    style=${isz ? `--vi-icon-size: ${isz}px` : ""}
+                    .icon=${it.icon || (typeof ms?.attributes?.icon === "string" ? ms.attributes.icon : "mdi:lightbulb")}
+                    .on=${on}
+                    .light=${lightLook(ms, true).color ?? ""}
+                    .level=${lightLook(ms, true).level}
+                  ></vi-icon>`
+                : html`<span
+                    class="lt-dot ${mk}"
+                    style=${[on ? `background: ${lightLook(ms, true).color ?? "var(--_state)"}` : "", isz ? `width: ${isz}px; height: ${isz}px` : ""].filter(Boolean).join("; ")}
+                  ></span>`}
+            <span class="lt-mname">${it.show_name === false ? nothing : name}</span>
+            ${val === "none"
+              ? nothing
+              : html`<span class="lt-mstate">${val === "brightness" && ms?.state === "on" && typeof ms.attributes?.brightness === "number" ? `${Math.round((ms.attributes.brightness as number) / 2.55)} %` : this.t(on ? "card.on" : ms?.state === "unavailable" ? "card.unavailable" : "card.off")}</span>`}
+          </button>`;
+        })}
+      </div>`;
+    }
+    return nothing;
+  }
+
+  /** Světlo seznamu v minimalistické podobě: název a jas nahoře, ikona (ťuknutí / podržení) a posuvník jasu. */
+  private memberMinimal(
+    m: string,
+    ms: NonNullable<HomeAssistant["states"][string]>,
+    name: string,
+    on: boolean,
+    pp: ReturnType<typeof press>,
+    it: MemberItem = {},
+    ra?: { cls: string; style: string },
+  ): TemplateResult {
+    const look = lightLook(ms, true);
+    const bri = ms.attributes?.brightness;
+    const pct = this.memberPreview.get(m) ?? (on && typeof bri === "number" ? Math.max(1, Math.round(bri / 2.55)) : 0);
+    const shown = on || this.memberPreview.has(m);
+    return html`<div role="listitem" data-m=${m} class="lt-mmin ${shown ? "on" : ""} ${ra?.cls ?? ""}" style=${`${shown && look.color ? `--_state: ${look.color};` : ""}${ra?.style ?? ""}`}>
+      <div class="lt-mmtop">
+        <span class="lt-mname">${it.show_name === false ? nothing : name}</span>
+        <span class="lt-mstate">${shown ? `${pct} %` : this.t("card.off")}</span>
+      </div>
+      <div class="lt-mmrow">
+        <button
+          type="button"
+          class="lt-mmicon"
+          aria-label=${name}
+          aria-pressed=${on ? "true" : "false"}
+          @pointerdown=${pp.down}
+          @pointermove=${pp.move}
+          @pointerup=${pp.up}
+          @pointercancel=${pp.up}
+          @click=${pp.click}
+          @contextmenu=${pp.contextmenu}
+        >
+          <vi-icon .icon=${it.icon || (typeof ms.attributes?.icon === "string" ? ms.attributes.icon : "mdi:lightbulb")} .on=${on} .light=${look.color ?? ""} .level=${look.level}></vi-icon>
+        </button>
+        <div class="lt-mmslider">
+          ${renderSlider({
+            min: 0,
+            max: 100,
+            step: 1,
+            value: pct,
+            label: name,
+            valueText: `${pct} %`,
+            ticks: [],
+            active: shown,
+            size: `var(${cssVar("size-member-slider")}, ${TOKEN_DEFAULTS["size-member-slider"]})`,
+            live: LIGHT_MS,
+            onInput: (v) => {
+              this.memberPreview.set(m, v);
+              this.requestUpdate();
+            },
+            onCommit: (v) => {
+              this.memberPreview.delete(m);
+              void this.callService("light", v > 0 ? "turn_on" : "turn_off", v > 0 ? { entity_id: m, brightness_pct: v, ...this.serviceExtra("light", "turn_on") } : { entity_id: m });
+            },
+          })}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /** Písmo karty a navíc názvů a hodnot světel seznamu (member_items.<světlo>.fonts). */
+  protected textEntries() {
+    const out = super.textEntries();
+    for (const [m, it] of Object.entries(this.lc?.member_items ?? {})) {
+      if (!it?.fonts || !/^[\w.]+$/.test(m)) continue;
+      out.push({ selector: `[data-m="${m}"] .lt-mname`, style: it.fonts.name, svg: false });
+      out.push({ selector: `[data-m="${m}"] .lt-mstate`, style: it.fonts.value, svg: false });
+    }
+    return out;
+  }
+
+  /** Karta Světlo pro jedno světlo seznamu ve vyskakovacím okně (akce „Karta světla v popupu“). */
+  private lightPopup(entityId: string, name: string): void {
+    openPopup({ id: `light:${entityId}`, title: name, cards: [{ type: `custom:${LIGHT_CARD_TYPE}`, entity: entityId }], hass: this.hass, history: true });
+  }
+
+  private moreInfoFor(entityId: string): void {
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  /** Čip „Doporučeno teď“: klepnutím nastaví doporučenou teplotu bílé. */
+  private recommendation(): TemplateResult {
+    const r = recommendedKelvin(new Date().getHours());
+    return html`<button
+      type="button"
+      class="lt-chip"
+      @click=${() => {
+        this.colorMode = "color_temp";
+        this.remap();
+        void this.setNumber(this.config?.slider_entity, "slider", r.kelvin);
+      }}
+    >
+      ☼ ${this.t("light.recommended")} · <b>${this.t(`light.k_${r.key}`)} · ${r.kelvin} K</b>
+    </button>`;
+  }
+
+  static styles = [
+    ...ViModeCard.styles,
+    css`
+      .lt-title {
+        font-weight: ${tv("font-weight-label")};
+      }
+      .lt-desc {
+        color: ${tv("color-text-muted")};
+        font-size: ${tv("font-size-small")};
+      }
+      .lt-desc b {
+        color: ${tv("color-text")};
+      }
+      .lt-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: ${tv("space-status-top")};
+        min-height: ${tv("size-touch")};
+        padding: 0 ${tv("space-preset-x")};
+        border: ${tv("border-width")} solid ${tv("color-border")};
+        border-radius: ${tv("radius-row")};
+        background: ${tv("color-panel")};
+        color: ${tv("color-text-muted")};
+        font: inherit;
+        font-size: ${tv("font-size-small")};
+        cursor: pointer;
+      }
+      .lt-chip b {
+        color: color-mix(in srgb, var(--_state) var(--vi-state-text-mix, 100%), var(--vi-color-text, #f4f5f8));
+      }
+      .lt-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: ${tv("space-row")};
+        margin-top: ${tv("space-section")};
+        font-size: ${tv("font-size-body")};
+        font-weight: ${tv("font-weight-label")};
+      }
+      .lt-select {
+        min-height: ${tv("size-touch")};
+        max-width: 60%;
+        padding: 0 ${tv("space-preset-x")};
+        border: ${tv("border-width")} solid ${tv("color-border")};
+        border-radius: ${tv("radius-row")};
+        background: ${tv("color-panel")};
+        color: ${tv("color-text")};
+        font: inherit;
+      }
+      .lt-effects {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${tv("space-status-top")};
+        margin-top: ${tv("space-section")};
+      }
+      .lt-effects button {
+        min-height: ${tv("size-touch")};
+        padding: 0 ${tv("space-preset-x")};
+        border: ${tv("border-width")} solid ${tv("color-border")};
+        border-radius: ${tv("radius-row")};
+        background: ${tv("color-panel")};
+        color: ${tv("color-text-muted")};
+        font: inherit;
+        cursor: pointer;
+      }
+      .lt-fxoff {
+        opacity: ${tv("opacity-unavail")};
+        pointer-events: none;
+      }
+      .lt-effects button.on {
+        background: var(--vi-color-selected, ${tv("color-light")});
+        color: var(--vi-color-on-selected, ${tv("color-on-light")});
+      }
+      .lt-etitle {
+        display: block;
+        margin: ${tv("space-section")} 0 ${tv("space-label")};
+        font-weight: ${tv("font-weight-label")};
+      }
+      .lt-members {
+        display: grid;
+        margin-top: ${tv("space-section")};
+        padding: ${tv("space-status-top")};
+        border-radius: ${tv("radius-panel")};
+        background: ${tv("color-panel")};
+      }
+      .lt-member {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: ${tv("space-row")};
+        min-height: ${tv("size-touch")};
+        padding: 0 ${tv("space-preset-x")};
+        border: 0;
+        border-radius: ${tv("radius-row")};
+        background: transparent;
+        color: ${tv("color-text-muted")};
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .lt-member.on {
+        color: ${tv("color-text")};
+      }
+      .lt-dot {
+        flex: none;
+        width: ${tv("size-tick")};
+        height: ${tv("size-tick")};
+        border-radius: 50%;
+        background: ${tv("color-text-muted")};
+      }
+      .lt-dot.square {
+        border-radius: 0;
+      }
+      .lt-dot.rounded {
+        border-radius: 30%;
+      }
+      .lt-micon {
+        flex: none;
+        --vi-icon-size: ${tv("size-button-icon")};
+      }
+      .lt-mname {
+        flex: 1;
+      }
+      .lt-mstate {
+        font-size: ${tv("font-size-small")};
+      }
+      /* Světlo seznamu v minimalistické podobě. */
+      .lt-mmin {
+        position: relative;
+        border-radius: ${tv("radius-row")};
+        display: grid;
+        gap: ${tv("space-status-top")};
+        padding: ${tv("space-status-top")} ${tv("space-preset-x")};
+        color: ${tv("color-text-muted")};
+      }
+      .lt-mmin.on {
+        color: ${tv("color-text")};
+      }
+      .lt-mmtop {
+        display: flex;
+        align-items: baseline;
+        gap: ${tv("space-row")};
+      }
+      .lt-mmrow {
+        display: flex;
+        align-items: center;
+        gap: ${tv("space-row")};
+      }
+      .lt-mmicon {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: ${tv("size-touch")};
+        height: ${tv("size-touch")};
+        padding: 0;
+        border: ${tv("border-width")} solid ${tv("color-border")};
+        border-radius: ${tv("radius-row")};
+        background: ${tv("color-control")};
+        color: inherit;
+        cursor: pointer;
+        --vi-icon-size: ${tv("size-button-icon")};
+      }
+      .lt-mmslider {
+        flex: 1;
+        min-width: 0;
+      }
+      .lt-mmslider .slider {
+        margin-top: 0;
+      }
+      .lt-mmslider .srow {
+        display: none;
+      }
+    `,
+  ];
+}

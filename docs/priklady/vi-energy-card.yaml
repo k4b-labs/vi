@@ -1,0 +1,68 @@
+# Karta Energie (vi-energy-card) – ukázky pro testovací HA (entity z packages/vi_energie_test.yaml).
+# Fotovoltaika (2 stringy), síť, střídač, baterie, dům a spotřebiče; energie teče jen tam, kde je výkon.
+
+# 1) Zjednodušené schéma: dlaždice se rozloží a propojí samy, toky po skupinách barev.
+type: custom:vi-energy-card
+name: Energie
+parts:
+  - { id: s1, type: pv, name: String 1, value: { entity: input_number.vi_fve_string_1 } }
+  - { id: s2, type: pv, name: String 2, value: { entity: input_number.vi_fve_string_2 } }
+  - id: grid
+    type: grid
+    name: Síť
+    value: { entity: input_number.vi_sit_vykon }
+    power: { entity: input_number.vi_sit_vykon, invert: true }   # + odběr, − přetok
+  - { id: inv, type: inverter, name: Střídač, value: { entity: input_number.vi_stridac_teplota } }
+  - id: bat
+    type: battery
+    name: Baterie
+    value: { entity: input_number.vi_baterie_soc }
+    power: { entity: input_number.vi_baterie_vykon }             # + nabíjí, − vybíjí
+  - { id: home, type: home, name: Dům, value: { entity: input_number.vi_dum_vykon } }
+  - { id: ev, type: load, name: Auto, icon: "vi:ev-charger", value: { entity: input_number.vi_auto_vykon } }
+  - { id: pool, type: load, name: Bazén, icon: "vi:pool", value: { entity: input_number.vi_bazen_vykon } }
+  - { id: hp, type: load, name: Tep. čerpadlo, icon: "vi:heat-pump", value: { entity: input_number.vi_tc_vykon } }
+pipes: { animation: dots }
+energy_colors: { pv: "#ffc83c", grid: "#a78bfa", battery: "#3fcf7a", use: "#35c6ff" }
+buttons:
+  - { entity: input_boolean.vi_nabijeni_ze_site, name: Nabíjet ze sítě, icon: "mdi:battery-charging" }
+  - { entity: input_boolean.vi_auto_prebytky, name: Auto z přebytků, icon: "mdi:car-electric" }
+energy_graph: { show: true, period: today, series: [pv, home, grid, battery] }
+energy_today: { default: now }   # přepínač Teď / Dnes v záhlaví (toggle: false = skrýt)
+status:
+  - { kind: autarky }             # soběstačnost a vlastní spotřeba, spočítá karta
+view: schema        # schema / list (řádky) / compact (zjednodušená) / minimal (pilulka nebo kruh)
+
+---
+# 2) Zjednodušená podoba s dlaždicemi (stejné části jako výše, zkráceno).
+type: custom:vi-energy-card
+view: compact
+compact_style: tiles
+parts:
+  - { id: pv, type: pv, value: { entity: input_number.vi_fve_string_1 } }
+  - { id: bat, type: battery, value: { entity: input_number.vi_baterie_soc }, power: { entity: input_number.vi_baterie_vykon } }
+  - { id: home, type: home, value: { entity: input_number.vi_dum_vykon } }
+
+---
+# 3) Minimalistická podoba: kruh (nebo minimal_style: pill).
+type: custom:vi-energy-card
+view: minimal
+minimal_style: ring
+parts:
+  - { id: pv, type: pv, value: { entity: input_number.vi_fve_string_1 } }
+  - { id: home, type: home, value: { entity: input_number.vi_dum_vykon } }
+
+---
+# 4) Schéma Vlastní: vlastní obrázek domu, toky a značky se kreslí v editoru (✎ Upravit schéma).
+#    Body jsou v procentech obrázku; ručně je psát není potřeba.
+type: custom:vi-energy-card
+schema: image
+image: /local/fve/dum-fve.jpg
+parts:
+  - { id: pv, type: pv, value: { entity: input_number.vi_fve_string_1 } }
+  - { id: home, type: home, value: { entity: input_number.vi_dum_vykon } }
+flows:
+  - { id: f1, part: pv, points: [[41.2, 24.4], [32.3, 29.7], [25.5, 29.7], [24.7, 56.7]] }
+marks:
+  - { id: m1, part: pv, x: 48.1, y: 12.8 }
+  - { id: m2, part: home, x: 52.2, y: 41.7 }

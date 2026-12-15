@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Voegt de Vi-glasstijl toe: kaarten en Vi-instellingen (item Vi in de zijbalk)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Herinner me aan het steunen van het project (eens per maand)"
+        },
+        "data_description": {
+          "support_reminder": "Een melding met een link naar GitHub Sponsors, hoogstens eens per 30 dagen."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+# Karta Kamera (vi-camera-card) – ukázky.
+
+# 1. Snímek po 10 s, ťuknutí = okno s živým obrazem.
+type: custom:vi-camera-card
+entity: camera.vjezd
+
+---
+# 2. Vjezd: pohyb, teplota a přepínače pod obrazem.
+type: custom:vi-camera-card
+entity: camera.vjezd
+motion_entity: binary_sensor.pohyb_vjezd
+values:
+  - entity: sensor.venkovni_teplota
+presets:
+  - entity: light.svetlo_u_brany
+    name: Světlo
+  - entity: cover.brana
+    name: Brána
+
+---
+# 3. Otočná kamera s ONVIF: šipky v okně s živým obrazem.
+type: custom:vi-camera-card
+entity: camera.zahrada
+ptz:
+  left: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { pan: LEFT, move_mode: ContinuousMove } }
+  right: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { pan: RIGHT, move_mode: ContinuousMove } }
+  up: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { tilt: UP, move_mode: ContinuousMove } }
+  down: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { tilt: DOWN, move_mode: ContinuousMove } }
+  zoom_in: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { zoom: ZOOM_IN, move_mode: ContinuousMove } }
+  zoom_out: { action: perform-action, perform_action: onvif.ptz, target: { entity_id: camera.zahrada }, data: { zoom: ZOOM_OUT, move_mode: ContinuousMove } }
+
+---
+# 4. Živý obraz přímo na kartě (panel na zdi), celý obraz 4 : 3.
+type: custom:vi-camera-card
+entity: camera.zvonek
+camera_view: live
+aspect_ratio: "4:3"
+fit: contain
+
+---
+# 5. Zjednodušená podoba: řádek s náhledem místo ikony.
+type: custom:vi-camera-card
+entity: camera.vjezd
+layout: compact
+---
+# 6. Návrh 39: mřížka kamer, ťuknutí zvětší kameru přes kartu.
+type: custom:vi-camera-card
+cameras:
+  - entity: camera.vjezd
+    motion_entity: binary_sensor.pohyb_vjezd
+  - camera.zahrada
+  - camera.garaz
+---
+# 7. Návrh 39: poslední detekce a okno s živým obrazem po detekci osoby (v noci).
+type: custom:vi-camera-card
+entity: camera.vjezd
+detections:
+  - binary_sensor.vjezd_person_detected
+  - binary_sensor.vjezd_vehicle_detected
+detect_popup:
+  entities: [binary_sensor.vjezd_person_detected]
+  close_after: 30
+  from: "22:00"
+  to: "06:00"
+---
+# 8. Návrh 39: karta jen s obrazem – záhlaví a přepínače na obraze.
+type: custom:vi-camera-card
+entity: camera.vjezd
+header_place: overlay
+presets_place: overlay
+presets:
+  - { entity: light.brana, name: Světlo }
+  - { entity: cover.brana, name: Brána }
+---
+# 9. Mřížka kamer: PTZ a přepínače u každé kamery (zvětšená kamera i okno s živým obrazem).
+type: custom:vi-camera-card
+name: Kamery
+cameras:
+  - camera.vjezd
+  - entity: camera.zahrada
+    presets:
+      - entity: light.zahrada
+    ptz:
+      left: { action: perform-action, perform_action: button.press, target: { entity_id: button.zahrada_ptz_left } }
+      right: { action: perform-action, perform_action: button.press, target: { entity_id: button.zahrada_ptz_right } }

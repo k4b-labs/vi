@@ -1,0 +1,59 @@
+# Karta Bazén (vi-pool-card) – příklady.
+
+# 1. Bazén s hlavním vypínačem, požadovanou teplotou, filtrací a ohřevem s ručním režimem (druhá entita stavu).
+type: custom:vi-pool-card
+name: Bazén
+entity: input_boolean.bazen_automatika
+water_entity: sensor.bazen_teplota
+slider_entity: input_number.bazen_pozadovana_teplota
+values:
+  - { entity: sensor.venkovni_teplota, name: Vzduch }
+devices:
+  - { entity: switch.bazen_filtrace, name: Filtrace, mode_entity: input_boolean.bazen_filtrace_rucne, kind: pump }
+  - { entity: switch.bazen_ohrev, name: Ohřev, mode_entity: input_boolean.bazen_ohrev_rucne, mode_on_text: Ručně, mode_off_text: Plán, kind: heater }
+confirm: { turn_on: true }
+confirm_hours: { from: "22:00", to: "07:00", text: "Je noční klid ({from}–{to}).", chip: true }   # potvrzení v noci
+status:
+  - { kind: custom, entity: switch.bazen_filtrace, for_hours: 4, name: "Filtrace běží {hours} h" }   # štítek po 4 h běhu
+heat_power_entity: sensor.bazen_vykon_ohrevu
+mini_graph: { show: true }
+
+---
+# 2. Měření vody (pH, ORP, chlor) a čerpadlo, bez automatizace.
+type: custom:vi-pool-card
+water_entity: sensor.bazen_teplota
+sensors:
+  - sensor.bazen_ph
+  - sensor.bazen_orp
+  - { entity: sensor.bazen_chlor, ideal: [1, 2] }
+devices:
+  - switch.bazen_cerpadlo
+
+---
+# 3. Zjednodušená: záhlaví s teplotou vody a stavem filtrace, posuvník požadované teploty.
+type: custom:vi-pool-card
+layout: compact
+water_entity: sensor.bazen_teplota
+slider_entity: input_number.bazen_pozadovana_teplota
+devices:
+  - switch.bazen_cerpadlo
+---
+# 4. Návrh 36: schéma s vestavěnou fotkou (hodnoty a plochy předem), světla se rozsvítí podle entity.
+type: custom:vi-pool-card
+name: Bazén
+schema: image
+water_entity: sensor.teplota_vody_bazen
+sensors: [sensor.bazen_ph, sensor.bazen_chlor]
+devices:
+  - { entity: switch.bazen_filtrace, kind: pump }
+  - { entity: switch.tepelne_cerpadlo_bazen, kind: heater }
+  - { entity: light.bazen, kind: light }
+
+---
+# 5. Schéma Potrubí: okruh bazén → čerpadlo → filtr → ohřev se propojí sám.
+type: custom:vi-pool-card
+schema: pipes
+water_entity: sensor.teplota_vody_bazen
+devices:
+  - { entity: switch.bazen_filtrace, kind: pump }
+  - { entity: switch.tepelne_cerpadlo_bazen, kind: heater }

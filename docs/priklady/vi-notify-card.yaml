@@ -1,0 +1,15 @@
+# Karta Upozornění. Bez nastavení: oznámení HA (se zavřením ×), opravy a aktualizace (jen správce).
+type: custom:vi-notify-card
+---
+# Tablet na zdi: vlastní upozornění z entit, bez aktualizací, skrytá, když nic není.
+type: custom:vi-notify-card
+hide_empty: true
+show:
+  updates: false
+alerts:
+  - entity: binary_sensor.okno_loznice
+    message: Okno je otevřené
+  - entity: sensor.co2_pracovna
+    above: 1200
+    name: Vyvětrat pracovnu
+    icon: mdi:molecule-co2

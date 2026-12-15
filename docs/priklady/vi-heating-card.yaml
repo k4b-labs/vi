@@ -1,0 +1,192 @@
+# Karta Topení (vi-heating-card) – ukázka pro testovací HA (entity z packages/vi_topeni_test.yaml).
+# soustava: tepelné čerpadlo, elektrokotel se 3 stupni, TUV, akumulace, dům, cirkulace TUV,
+# tlačítka pod schématem a pulz celé karty při nouzovém provozu.
+type: custom:vi-heating-card
+outdoor_entity: input_number.vi_tc_venku
+season_entity: input_boolean.vi_tc_letni
+cooling:
+  entity: input_select.vi_tc_rezim
+  state: Chlazení
+parts:
+  - id: hp
+    type: source
+    name: Čerpadlo
+    icon: vi:heat-pump
+    run:
+      entity: input_number.vi_tc_vykon
+    value:
+      entity: input_number.vi_tc_vykon
+    lines:
+      - entity: input_select.vi_tc_rezim
+    switch:
+      entity: input_boolean.vi_tc_provoz
+    hold_window: rezim
+  - id: biv
+    type: booster
+    name: Elektrokotel
+    stages:
+      - entity: input_boolean.vi_tc_biv_1
+        kw: 3
+      - entity: input_boolean.vi_tc_biv_2
+        kw: 6
+      - entity: input_boolean.vi_tc_biv_3
+        kw: 9
+  - id: tuv
+    type: dhw
+    name: TUV
+    icon: vi:water-heater-drop
+    run:
+      entity: input_boolean.vi_tc_tuv_ohrev
+    value:
+      entity: input_number.vi_tc_tuv
+    lines:
+      - entity: input_boolean.vi_tc_tuv_ohrev
+        map:
+          "on": ohřívá
+          "off": nahřáto
+    switch:
+      entity: input_boolean.vi_tc_tuv_zapnuto
+    step:
+      entity: input_number.vi_tc_tuv_cil
+    temp_color:
+      "on": true
+  - id: an
+    type: buffer
+    name: Akumulace
+    run:
+      entity: input_boolean.vi_tc_an_nabiji
+    value:
+      entity: input_number.vi_tc_an
+    lines:
+      - entity: sensor.vi_ekviterma_vypocet
+        text: ekviterma {state}
+    hold_window: curve
+  - id: house
+    type: house
+    name: Dům
+    run:
+      entity: input_boolean.vi_tc_dum_topi
+    value:
+      entity: input_number.vi_tc_dum
+    lines:
+      - entity: input_boolean.vi_tc_komfort
+        map:
+          "on": komfort
+          "off": úspora
+        colors:
+          "on": "#ffa726"
+          "off": "#3fcf7a"
+    switch:
+      entity: input_boolean.vi_tc_topeni
+    hold_window: komfort
+    step:
+      entity: input_number.vi_tc_komfort_teplota
+      when:
+        entity: input_boolean.vi_tc_komfort
+      else:
+        entity: input_number.vi_tc_uspora_teplota
+  - id: circ
+    type: circulation
+    name: Cirkulace
+    icon: vi:grundfos-alpha2
+    switch:
+      entity: input_boolean.vi_cirkulace
+    manual:
+      entity: input_boolean.vi_cirkulace_manual
+    pump:
+      entity: input_boolean.vi_cirkulace_zasuvka
+    hold_window: cirkulace
+    lines:
+      - entity: sensor.vi_cirkulace_stav
+        colors:
+          Manuální režim: "#ffb43a"
+          Nikdo není doma: "#8d9aa4"
+          Mimo provozní čas: "#8d9aa4"
+          Provozní čas: "#3fcf7a"
+buttons:
+  - entity: input_boolean.vi_tc_nocni
+    name: Noční režim
+    icon: mdi:weather-night
+    color: "#b388ff"
+    hold_window: nocni
+  - entity: input_boolean.vi_tc_nouzovy
+    name: Nouzový provoz
+    icon: mdi:alert-octagon-outline
+    color: "#ff5d5d"
+curve:
+  outdoor_entity: input_number.vi_tc_venku
+  computed_entity: sensor.vi_ekviterma_vypocet
+  water_high: input_number.vi_ekv_voda_horni
+  water_low: input_number.vi_ekv_voda_spodni
+  outdoor_low: input_number.vi_ekv_venkovni_spodni
+  outdoor_high: input_number.vi_ekv_venkovni_horni
+  correction: input_number.vi_ekv_korekce
+windows:
+  komfort:
+    title: Komfort a úspora
+    sections:
+      - rows:
+          - { type: value, entity: input_number.vi_tc_komfort_teplota, name: Komfort, icon: mdi:sofa }
+          - { type: value, entity: input_number.vi_tc_uspora_teplota, name: Úspora, icon: mdi:leaf }
+      - title: Rozvrh komfortu
+        rows:
+          - type: schedule
+            lines:
+              - start: { entity: input_select.vi_komfort_1_start }
+                end: { entity: input_select.vi_komfort_1_konec }
+                days: [{ entity: input_boolean.vi_komfort_1_po_pa, name: Po–Pá }, { entity: input_boolean.vi_komfort_1_so_ne, name: So–Ne }]
+              - start: { entity: input_select.vi_komfort_2_start }
+                end: { entity: input_select.vi_komfort_2_konec }
+                days: [{ entity: input_boolean.vi_komfort_2_po_pa, name: Po–Pá }, { entity: input_boolean.vi_komfort_2_so_ne, name: So–Ne }]
+              - start: { entity: input_select.vi_komfort_3_start }
+                end: { entity: input_select.vi_komfort_3_konec }
+                days: [{ entity: input_boolean.vi_komfort_3_po_pa, name: Po–Pá }, { entity: input_boolean.vi_komfort_3_so_ne, name: So–Ne }]
+  nocni:
+    title: Noční režim
+    sections:
+      - rows:
+          - { type: switch, entity: input_boolean.vi_tc_nocni, name: Noční režim, icon: mdi:weather-night }
+          - { type: select, entity: input_select.vi_nocni_od, name: Od, icon: mdi:weather-night }
+          - { type: select, entity: input_select.vi_nocni_do, name: Do, icon: mdi:weather-sunset-up }
+  cirkulace:
+    title: Cirkulace TUV
+    sections:
+      - rows:
+          - { type: switch, entity: input_boolean.vi_cirkulace, name: Hlavní vypínač, icon: mdi:power }
+          - { type: text, entity: sensor.vi_cirkulace_stav, name: Aktivní režim, icon: mdi:water-sync, colors: { Provozní čas: "#3fcf7a", Manuální režim: "#ffb43a" } }
+          - { type: switch, entity: input_boolean.vi_cirkulace_manual, name: Manuální režim, icon: mdi:hand-back-right }
+  rezim:
+    title: Režim topení / chlazení
+    sections:
+      - rows:
+          - { type: modes, entity: input_select.vi_tc_rezim, name: Režim, options: [{ option: Topení, icon: mdi:fire }, { option: Chlazení, icon: mdi:snowflake }] }
+      - title: Chlazení
+        rows:
+          - { type: value, entity: input_number.vi_chlazeni_pozadovana, name: Požadovaná teplota, icon: mdi:snowflake-thermometer }
+rules:
+  - entity: input_boolean.vi_tc_nouzovy
+    anim: pulse
+    color: "#ff3c3c"
+    target: card
+
+# Tvoje šipky přes Tecomat: místo změny čísla vlastní akce, např. u TUV:
+#   step:
+#     entity: number.tc_tuv_pozadovana_teplota
+#     up_action:
+#       action: perform-action
+#       perform_action: mqtt.publish
+#       data: { topic: tecomat/tc/step/tuv_pozadovana_teplota/up, payload: "1" }
+#     down_action:
+#       action: perform-action
+#       perform_action: mqtt.publish
+#       data: { topic: tecomat/tc/step/tuv_pozadovana_teplota/down, payload: "1" }
+---
+# Ekvitermní křivka (vi-heating-curve-card) – samostatná karta, nebo uvnitř karty Popup (#ekviterma).
+type: custom:vi-heating-curve-card
+outdoor_entity: input_number.vi_tc_venku
+computed_entity: sensor.vi_ekviterma_vypocet
+water_high: input_number.vi_ekv_voda_horni
+water_low: input_number.vi_ekv_voda_spodni
+outdoor_low: input_number.vi_ekv_venkovni_spodni
+outdoor_high: input_number.vi_ekv_venkovni_horni
+correction: input_number.vi_ekv_korekce

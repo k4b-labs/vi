@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="400" viewBox="0 0 680 400" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity=".03"/></linearGradient>
+    <linearGradient id="hx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3a" stop-opacity=".22"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#35c6ff" stop-opacity=".22"/></linearGradient>
+  </defs>
+  <!-- Venku: stěna (počasí je ikona Vi podle entity počasí, koment 663) -->
+  <path d="M600 90 V360" stroke="#8a97ad" stroke-opacity=".6" stroke-width="3" stroke-dasharray="3 9"/>
+  <!-- Skříň jednotky a křížový výměník; filtry, ventilátory, klapku a ventily kreslí karta jako ikony Vi (koment 658). -->
+  <rect x="320" y="50" width="220" height="282" rx="16" fill="url(#box)" stroke="#a5b1c6" stroke-opacity=".75" stroke-width="3"/>
+  <path d="M320 66 Q320 50 336 50 H524 Q540 50 540 66 V68 H320 Z" fill="#ffffff" fill-opacity=".06"/>
+  <path d="M430 136 L494 200 L430 264 L366 200 Z" fill="url(#hx)" stroke="#c9d2e3" stroke-opacity=".85" stroke-width="3"/>
+  <g stroke="#c9d2e3" stroke-opacity=".35" stroke-width="1.6">
+    <path d="M398 168 L462 232 M414 152 L478 216 M382 184 L446 248 M398 232 L462 168 M382 216 L446 152 M414 248 L478 184"/>
+  </g>
+</svg>

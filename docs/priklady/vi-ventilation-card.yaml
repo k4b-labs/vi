@@ -1,0 +1,35 @@
+# Karta Rekuperace. Stačí ventilátor jednotky – teploty, CO₂, vlhkost, filtr, bypass a poruchu karta najde u stejného zařízení.
+type: custom:vi-ventilation-card
+entity: fan.rekuperace
+---
+# Ručně zvolená čidla (jednotka bez zařízení v HA), vlastní Boost a životnost filtru ve dnech.
+type: custom:vi-ventilation-card
+entity: fan.rekuperace
+name: Větrání
+temps:
+  outdoor: sensor.venkovni_teplota
+  supply: sensor.rekuperace_privod
+  extract: sensor.rekuperace_odtah
+  exhaust: sensor.rekuperace_vyfuk
+co2_entity: sensor.obyvak_co2
+filter_entity: sensor.rekuperace_filtr_dni
+filter_days: 180
+filter_reset: button.rekuperace_filtr_vymenen
+bypass_entity: binary_sensor.rekuperace_bypass
+boost_entity: switch.rekuperace_boost
+layout: compact # zjednodušená; minimal = malá dlaždice
+
+---
+# Návrh 46: Boost na čas, stupnice, graf, filtr podle data a servisní kniha
+type: custom:vi-ventilation-card
+entity: fan.rekuperace
+boost_minutes: 30
+boost_durations: [15, 30, 60]
+scales: both
+co2_range:
+  ideal: [400, 1000]
+graph: details
+graph_period: 24h
+filter_reset: button.rekuperace_filtr_vymenen
+filter_months: 6
+service_book: true

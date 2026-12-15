@@ -1,0 +1,22 @@
+# Karta Kalendář: agenda ze dvou kalendářů s týdenním pásem a svozem odpadu.
+type: custom:vi-calendar-card
+entities:
+  - calendar.rodina
+  - entity: calendar.prace
+    color: "#4f8ff7"
+waste:
+  - sensor.svoz_plast
+  - sensor.svoz_papir
+---
+# Jen svoz odpadu z kalendáře svozu (např. Waste Collection Schedule nebo ICS obce).
+type: custom:vi-calendar-card
+layout: waste
+waste:
+  - calendar.svoz_odpadu
+---
+# Dva týdny dopředu, nejvýš 5 událostí, bez týdenního pásu.
+type: custom:vi-calendar-card
+entities: [calendar.rodina]
+days: 14
+max_events: 5
+week: false

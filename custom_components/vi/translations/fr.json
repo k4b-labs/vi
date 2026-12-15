@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Ajoute le style verre Vi : cartes et paramètres Vi (élément Vi dans la barre latérale)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Me rappeler de soutenir le projet (une fois par mois)"
+        },
+        "data_description": {
+          "support_reminder": "Une notification avec un lien vers GitHub Sponsors, au plus une fois tous les 30 jours."
+        }
+      }
+    }
+  }
+}

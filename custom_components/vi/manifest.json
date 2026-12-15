@@ -1,0 +1,14 @@
+{
+  "domain": "vi",
+  "name": "Vi",
+  "codeowners": ["@K4BlOs"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/k4b-labs/vi",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/k4b-labs/vi/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

@@ -1,0 +1,75 @@
+# Karta Rolety a pergola (vi-cover-card) – příklady.
+
+# 1. Roleta s polohou: tlačítka, posuvník, předvolby Otevřeno / Stín / Zavřeno.
+type: custom:vi-cover-card
+entity: cover.obyvak
+
+---
+# 2. Žaluzie s lamelami jako kruhový ovladač.
+type: custom:vi-cover-card
+entity: cover.pracovna
+dial_type: round
+
+---
+# 3. Pergola jen s lamelami (předvolby lamel se doplní samy).
+type: custom:vi-cover-card
+entity: cover.pergola
+tilt_name: Lamely pergoly
+
+---
+# 4. Garážová vrata s potvrzením.
+type: custom:vi-cover-card
+entity: cover.garaz
+confirm:
+  turn_on: Opravdu otevřít garáž?
+  turn_off: true
+
+---
+# 5. Otočený posuvník (100 % = zavřeno), vlastní předvolby a vítr.
+type: custom:vi-cover-card
+entity: cover.markyza
+invert: true
+presets:
+  - { name: Zatáhnout, value: 100 }
+  - { name: Napůl, value: 50 }
+  - { name: Vytáhnout, value: 0 }
+values:
+  - entity: sensor.vitr
+
+---
+# 6. Zjednodušená a minimalistická podoba.
+type: custom:vi-cover-card
+entity: cover.loznice
+layout: compact
+
+---
+# 7. Návrh 29: skupina rolet se seznamem, automatika stínění, ↶ Vrátit.
+type: custom:vi-cover-card
+entity: cover.obyvak_vse
+automation: input_boolean.stineni
+covers_layout: sliders
+undo: 30
+
+---
+# 8. Návrh 29: svislý posuvník jako okno s lamelami, předvolby za sebou, předvolba s lamelami.
+type: custom:vi-cover-card
+entity: cover.zaluzie
+vertical: { slider: true }
+blind_fill: slats
+presets_layout: inline
+presets:
+  - { type: slider, name: Otevřeno, value: 100 }
+  - { type: slider, name: Soukromí, value: 0, tilt: 50 }
+  - { type: slider, name: Zavřeno, value: 0, tilt: 0 }
+
+---
+# 9. Návrh 29: markýza s mezemi a zamknutím při větru.
+type: custom:vi-cover-card
+entity: cover.markyza
+min_position: 20
+max_position: 80
+lock:
+  - { entity: sensor.vitr, op: gt, value: "12", text: Silný vítr – markýza zamčená }
+  - { entity: binary_sensor.dest, block: close, text: Prší – markýza zůstane vytažená }
+button_rules:
+  close: [{ entity: sensor.vitr, op: gt, value: "12", animation: pulse }]

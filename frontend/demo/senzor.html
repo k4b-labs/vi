@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – snímky karty Senzor</title>
+    <style>
+      /* Snímky pro kontrolní seznam (DESIGN.md, Kvalita): šířka karty ?w=280|380|640, stavy a podoby karty Senzor. */
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        color: #f4f5f8;
+        background: radial-gradient(120% 60% at 10% 0%, #3a2a4a 0%, #1b2430 45%, #0f1a1e 100%) no-repeat, #0f1a1e;
+      }
+      html {
+        background: #0f1a1e;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .item {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        opacity: 0.95;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="grid"></div>
+    <script type="module" src="./senzor.ts"></script>
+  </body>
+</html>

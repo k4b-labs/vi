@@ -1,0 +1,218 @@
+// Sdílený díl editoru: podmenu jedné položky s akcí (předvolby, později i další karty).
+// Tři typy: hodnota posuvníku, ovládat entitu, zobrazit stav. Ukazují se jen pole, která mají
+// pro zvolený typ, entitu a akci smysl (21. 11. 2026).
+import { html, nothing, type TemplateResult } from "lit";
+import { ACTION_DOMAINS, actionsFor, confirmKeysFor, domainOf, itemKind, resolveItem, type ActionItem, type ActionKind, type ItemKind } from "../core/entity-actions";
+import type { HomeAssistant } from "../core/types";
+import { entityField, iconField, numberField, segmentedField, selectField, switchField, textField, tokenField } from "./fields";
+import { confirmField } from "./confirm-field";
+import { actionField } from "./action-field";
+import { renderTextStyle } from "./font-settings";
+
+export { itemKind, type ItemKind };
+
+export interface ActionItemEditorOptions {
+  hass?: HomeAssistant;
+  t: (key: string, vars?: Record<string, string>) => string;
+  item: ActionItem;
+  /** Entita posuvníku karty (typ „hodnota posuvníku“); bez ní se typ nenabízí. */
+  sliderEntity?: string;
+  slider?: { min: number; max: number; step: number };
+  /** Světlo karty (typ „Světlo: jas, teplota, barva, efekt“ – karta Světlo). */
+  lightEntity?: string;
+  /** Entita kruhového ovladače karty (typ „hodnota kruhového ovladače“). */
+  dialEntity?: string;
+  dial?: { min: number; max: number; step: number };
+  onChange: (item: ActionItem) => void;
+  onBack: () => void;
+}
+
+/** Rozsah hodnoty „nastavit hodnotu“ podle typu entity. */
+function valueRange(hass: HomeAssistant | undefined, entity: string): { min: number; max: number; step: number; unit: string } {
+  const a = (hass?.states?.[entity]?.attributes ?? {}) as Record<string, unknown>;
+  const num = (k: string, d: number) => (typeof a[k] === "number" ? (a[k] as number) : d);
+  switch (domainOf(entity)) {
+    case "light":
+    case "fan":
+    case "cover":
+    case "valve":
+      return { min: 0, max: 100, step: 1, unit: "%" };
+    case "climate":
+    case "water_heater":
+      return { min: num("min_temp", 5), max: num("max_temp", 35), step: num("target_temp_step", 0.5), unit: "°" };
+    case "humidifier":
+      return { min: num("min_humidity", 0), max: num("max_humidity", 100), step: 1, unit: "%" };
+    default:
+      return { min: num("min", 0), max: num("max", 100), step: num("step", 1), unit: typeof a.unit_of_measurement === "string" ? a.unit_of_measurement : "" };
+  }
+}
+
+export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResult {
+  const { t, item, hass } = o;
+  const kind = itemKind(item, o.sliderEntity, o.dialEntity);
+  const set = (patch: Partial<ActionItem>) => o.onChange({ ...item, ...patch });
+  const st = item.entity ? hass?.states?.[item.entity] : undefined;
+  const r = resolveItem(item, hass, kind === "slider" ? o.sliderEntity : kind === "dial" ? o.dialEntity : kind === "light" ? o.lightEntity : undefined);
+  const kinds: { value: ItemKind; label: string }[] = [
+    ...(o.sliderEntity ? [{ value: "slider" as ItemKind, label: t("editor.item_kind_slider") }] : []),
+    ...(o.dialEntity ? [{ value: "dial" as ItemKind, label: t("editor.item_kind_dial") }] : []),
+    ...(o.lightEntity ? [{ value: "light" as ItemKind, label: t("light.item_kind") }] : []),
+    { value: "entity", label: t("editor.item_kind_entity") },
+    { value: "state", label: t("editor.item_kind_state") },
+  ];
+  const changeKind = (k: ItemKind) => {
+    if (k === kind) return;
+    // Typ se zapíše do položky, aby „Ovládat entitu“ zůstal vybraný i bez entity.
+    if (k === "slider") o.onChange({ type: "slider", name: item.name, value: item.value ?? o.slider?.min ?? 0 });
+    else if (k === "dial") o.onChange({ type: "dial", name: item.name, entity: o.dialEntity, value: item.value ?? o.dial?.min ?? 0 });
+    else if (k === "light") o.onChange({ type: "light", name: item.name, brightness: 50 });
+    else if (k === "entity") o.onChange({ type: "entity", name: item.name });
+    else o.onChange({ type: "state", name: item.name, display: "state" });
+  };
+
+  let body: TemplateResult;
+  if (kind === "slider" || kind === "dial") {
+    const range = kind === "slider" ? o.slider : o.dial;
+    body = html`${numberField({
+      label: t("editor.item_value"),
+      value: item.value,
+      min: range?.min,
+      max: range?.max,
+      step: range?.step,
+      hint: t(kind === "slider" ? "editor.presets_hint" : "editor.presets_dial_hint"),
+      onChange: (v) => set({ value: v }),
+    })}`;
+  } else if (kind === "light") {
+    const lst = o.lightEntity ? hass?.states?.[o.lightEntity] : undefined;
+    const effects = Array.isArray(lst?.attributes?.effect_list) ? (lst!.attributes.effect_list as unknown[]).map(String) : [];
+    body = html`
+      ${numberField({ label: t("light.ed_brightness"), value: item.brightness, min: 1, max: 100, step: 1, onChange: (v) => set({ brightness: v }) })}
+      ${numberField({ label: t("light.ed_kelvin"), value: item.kelvin, min: 1500, max: 9000, step: 50, hint: t("light.ed_kelvin_hint"), onChange: (v) => set({ kelvin: v }) })}
+      ${tokenField({ name: "glow-aura-color", label: t("light.ed_color"), value: item.color, inherited: "", color: true, t, onChange: (v) => set({ color: v }) })}
+      <span class="hint">${t("light.ed_color_hint")}</span>
+      ${effects.length
+        ? selectField({ label: t("light.ed_effect"), value: item.effect ?? "", options: [{ value: "", label: "—" }, ...effects.map((x) => ({ value: x, label: x }))], onChange: (v) => set({ effect: v || undefined }) })
+        : nothing}
+      ${numberField({ label: t("light.ed_transition"), value: item.transition, min: 0, max: 60, step: 0.5, onChange: (v) => set({ transition: v }) })}
+    `;
+  } else if (kind === "state") {
+    const numeric = st !== undefined && st.state !== "" && !isNaN(Number(st.state));
+    body = html`
+      ${entityField({ hass, label: t("editor.item_entity"), value: item.entity, onChange: (v) => set({ entity: v || undefined }) })}
+      ${iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) })}
+      ${numeric
+        ? numberField({ label: t("editor.item_decimals"), value: item.decimals, min: 0, max: 4, step: 1, onChange: (v) => set({ decimals: v }) })
+        : nothing}
+      <span class="hint">${t("editor.item_state_hint")}</span>
+    `;
+  } else {
+    const actions = actionsFor(item.entity);
+    const action = r.action;
+    const range = item.entity ? valueRange(hass, item.entity) : undefined;
+    const options = Array.isArray(st?.attributes?.options) ? (st!.attributes.options as unknown[]).map(String) : [];
+    body = html`
+      ${entityField({ hass, label: t("editor.item_entity"), value: item.entity, domains: ACTION_DOMAINS, onChange: (v) => o.onChange({ type: "entity", name: item.name, entity: v || undefined }) })}
+      ${item.entity
+        ? html`
+            ${actions.length > 1
+              ? segmentedField<ActionKind>({
+                  label: t("editor.item_action"),
+                  value: action,
+                  options: actions.map((a) => ({ value: a, label: t(`action.${a}`) })),
+                  onChange: (a) => set({ action: a, value: a === "set_value" ? item.value : undefined, option: a === "select_option" ? item.option : undefined }),
+                })
+              : nothing}
+            ${action === "set_value" && range
+              ? numberField({
+                  label: `${t("editor.item_value")}${range.unit ? ` (${range.unit})` : ""}`,
+                  value: item.value,
+                  min: range.min,
+                  max: range.max,
+                  step: range.step,
+                  onChange: (v) => set({ value: v }),
+                })
+              : nothing}
+            ${action === "select_option"
+              ? selectField({ label: t("editor.item_option"), value: item.option, options: options.map((x) => ({ value: x, label: x })), onChange: (v) => set({ option: v }) })
+              : nothing}
+            ${action === "set_value"
+              ? segmentedField<"icon" | "value">({
+                  label: t("editor.item_display"),
+                  value: r.display === "value" ? "value" : "icon",
+                  options: [
+                    { value: "icon", label: t("editor.item_display_icon") },
+                    { value: "value", label: t("editor.item_display_value") },
+                  ],
+                  onChange: (d) => set({ display: d }),
+                })
+              : nothing}
+            ${r.display === "icon"
+              ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) })
+              : nothing}
+            ${domainOf(item.entity) === "light"
+              ? switchField({ label: t("editor.item_tint"), checked: item.tint === true, onChange: (v) => set({ tint: v || undefined }) })
+              : nothing}
+          `
+        : nothing}
+    `;
+  }
+
+  // Potvrzení před provedením (posuvník, ovladač a ovládání entity; stav se jen zobrazuje).
+  const keys = kind === "state" ? [] : confirmKeysFor(r.action);
+  const confirm =
+    keys.length && (kind !== "entity" || item.entity)
+      ? html`${confirmField({
+            t,
+            value: item.confirm,
+            keys,
+            defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },
+            hint: t("editor.confirm_item_vars"),
+            preview: (text) =>
+              text.replace(/\{(\w+)\}/g, (m, k: string) => (k === "name" ? r.name || r.entity || m : k === "action" ? t(`action.${r.action}`).toLowerCase() : m)),
+            onChange: (v) => set({ confirm: v }),
+          })}`
+      : nothing;
+  return html`
+    <div class="submenu">
+      <div class="submenu-head">
+        <button type="button" class="back" @click=${o.onBack}>‹ ${t("editor.back")}</button>
+        <span class="submenu-title">${r.name || t("editor.preset_new")}</span>
+      </div>
+      ${switchField({ label: t("editor.item_show_name"), checked: item.show_name !== false, onChange: (v) => set({ show_name: v ? undefined : false }) })}
+      ${item.show_name === false ? nothing : textField({ label: t("editor.item_name"), value: item.name, placeholder: r.name, onChange: (v) => set({ name: v || undefined }) })}
+      ${switchField({ label: t("editor.item_show_icon"), checked: item.show_icon === true, hint: t("editor.item_show_icon_hint"), onChange: (v) => set({ show_icon: v || undefined }) })}
+      ${item.show_icon === true ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) }) : nothing}
+      ${segmentedField<ItemKind>({ label: t("editor.item_kind"), value: kind, options: kinds, onChange: changeKind })}
+      ${body}
+      ${confirm}
+      ${actionField({
+        t,
+        hass,
+        label: t("editor.tap_action"),
+        value: item.tap_action,
+        defaultLabel: kind === "slider" || kind === "dial" ? t("action.set_value") : t(`action.${r.action}`),
+        onChange: (v) => set({ tap_action: v }),
+      })}
+      ${actionField({
+        t,
+        hass,
+        label: t("editor.hold_action"),
+        value: item.hold_action,
+        defaultLabel: t("tap.none"),
+        onChange: (v) => set({ hold_action: v }),
+      })}
+      ${renderTextStyle({ t, label: t("editor.font_preset_name"), value: item.fonts?.name, sizeToken: "font-size-body", weightToken: "font-weight-label", onChange: (v) => set({ fonts: { ...(item.fonts ?? {}), name: v } }) })}
+      ${presetHasText(item)
+        ? renderTextStyle({ t, label: t("editor.font_preset_value"), value: item.fonts?.value, sizeToken: "font-size-small", weightToken: "font-weight-label", onChange: (v) => set({ fonts: { ...(item.fonts ?? {}), value: v } }) })
+        : nothing}
+    </div>
+  `;
+}
+
+/** Má předvolba vpravo text (hodnotu nebo stav), ne jen ikonu? */
+export function presetHasText(item: ActionItem): boolean {
+  const k = item.type;
+  if (k === "slider" || k === "dial" || k === "light" || k === "state") return true;
+  if (item.display === "icon") return false;
+  return item.display === "value" || item.display === "state" || item.value !== undefined;
+}

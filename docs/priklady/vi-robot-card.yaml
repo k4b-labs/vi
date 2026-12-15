@@ -1,0 +1,62 @@
+# Karta Robot (vi-robot-card) – příklady.
+
+# 1. Nejjednodušší: baterii, chybu a spotřební díly najde karta u zařízení robota sama.
+type: custom:vi-robot-card
+entity: vacuum.roborock
+---
+# 2. Místnosti podle oblastí HA (HA 2026, robot umí vacuum.clean_area) a sací výkon.
+type: custom:vi-robot-card
+entity: vacuum.roborock
+elements:
+  fan_speed: true
+rooms:
+  - area: obyvak
+  - area: kuchyne
+  - area: loznice
+    icon: mdi:bed
+---
+# 3. Starší integrace: segmenty (Roborock, Xiaomi – vacuum.send_command app_segment_clean).
+type: custom:vi-robot-card
+entity: vacuum.roborock
+rooms:
+  - { name: Obývák, segment: 16, icon: mdi:sofa }
+  - { name: Kuchyň, segment: 17 }
+rooms_repeat: 2
+---
+# 4. Dreame: vlastní služba úklidu segmentů.
+type: custom:vi-robot-card
+entity: vacuum.dreame
+rooms:
+  - { name: Obývák, segment: 3 }
+  - { name: Kuchyň, segment: 5 }
+rooms_service:
+  action: dreame_vacuum.vacuum_clean_segment
+  data:
+    segments: "{segments}"
+    repeats: "{repeat}"
+---
+# 5. Všechna tlačítka, všechny díly, mapa a potvrzení úklidu.
+type: custom:vi-robot-card
+entity: vacuum.roborock
+commands: [start, pause, stop, dock, locate, spot]
+consumables_show: all
+map_entity: image.roborock_mapa
+confirm:
+  turn_on: true
+---
+# 6. Sekačka, minimalistická dlaždice (ťuknutí = sekat / pauza).
+type: custom:vi-robot-card
+entity: lawn_mower.sekacka
+layout: minimal
+---
+# Návrh 40: co robot dělá, režim a voda, stanice, mapa štítkem, uložené úklidy.
+type: custom:vi-robot-card
+entity: vacuum.roborock
+map_show: chip
+programs:
+  - name: Po obědě
+    icon: mdi:silverware-fork-knife
+    rooms: [Kuchyň]
+    fan_speed: turbo
+  - name: Celý byt
+    icon: mdi:home

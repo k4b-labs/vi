@@ -1,0 +1,56 @@
+# Karta Scény a skripty – příklady (zkušební entity: balíček vi_sceny_test.yaml v testovacím HA).
+
+# 1) Mřížka scén a skriptů, aktivní = naposledy spuštěná scéna.
+type: custom:vi-scenes-card
+name: Obývák
+scenes:
+  - scene.vi_kino
+  - scene.vi_vecer
+  - scene.vi_cteni
+  - script.vi_test_odjezd          # běží → pulzuje, ťuknutí ho zastaví
+  - input_button.vi_test_zvonek
+---
+# 2) Barvy, přechod, proměnné skriptu, potvrzení, stav pod názvem.
+type: custom:vi-scenes-card
+transition: 2                      # přechod scén v sekundách
+texts: { item_state: true }        # stav pod názvem (Aktivní, Běží, před 2 h)
+scenes:
+  - { entity: scene.vi_kino, color: "#4fc3f7" }
+  - { entity: scene.vi_vse_zhasnout, name: Zhasnout, color: "#ff8a65", confirm: { change: "Opravdu zhasnout vše?" } }
+  - { entity: script.vi_test_dobrou_noc, data: { jas: 60 } }
+---
+# 3) Aktivní scéna podle pomocníka: karta ho při spuštění sama přepne.
+type: custom:vi-scenes-card
+name: Režim domu
+active_entity: input_select.vi_test_rezim_domu
+scenes:
+  - { entity: scene.vi_vecer, option: Doma }
+  - { entity: script.vi_test_odjezd, option: Pryč }
+  - { entity: scene.vi_vse_zhasnout, option: Noc }
+---
+# 4) Jen pomocník: dlaždice z jeho možností (ťuknutí vybere možnost).
+type: custom:vi-scenes-card
+active_entity: input_select.vi_test_rezim_domu
+---
+# 5) Zjednodušená podoba (čipy) a jen ikony.
+type: custom:vi-scenes-card
+layout: compact                    # minimal = jen ikony
+scenes: [scene.vi_kino, scene.vi_vecer, scene.vi_cteni]
+---
+# 6) Návrh 26: ↶ Vrátit, jas aktivní scény, ťuknutí na aktivní scénu vypne její světla.
+type: custom:vi-scenes-card
+name: Obývák
+undo: 30
+active_tap: "off"
+elements: { brightness: true }
+scenes: [scene.vi_kino, scene.vi_vecer, scene.vi_cteni]
+---
+# 7) Skript s poli: okno se zeptá na hodnoty; vlastní skupiny a kolotoč čipů.
+type: custom:vi-scenes-card
+layout: compact
+arrange: wheel
+group_by: custom
+scenes:
+  - { entity: scene.vi_kino, group: Obývák }
+  - { entity: scene.vi_vecer, group: Obývák }
+  - { entity: script.vi_test_topit_chvili, group: Topení }

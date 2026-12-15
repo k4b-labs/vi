@@ -1,0 +1,58 @@
+# Karta Média (vi-media-card) – příklady. Starý název vi-audio-card funguje dál.
+
+# 1. Receiver: hlasitost na kruhovém ovladači (nejvýš 70 %), zdroje a zvukové režimy.
+type: custom:vi-media-card
+entity: media_player.receiver
+volume:
+  max: 70
+
+---
+# 2. Televize, Kodi a herní konzole v jedné kartě: karta ukáže ten přehrávač, který právě hraje,
+#    nahoře je přepínač. Ovladač TV (šipky, Přehrát, Pauza), zámek a časovač patří televizi.
+type: custom:vi-media-card
+entity: media_player.televize
+players:
+  - entity: media_player.kodi
+    name: Kodi
+  - entity: media_player.ps5
+    name: Konzole
+tv:
+  remote: remote.televize
+  buttons: [back, home, play, pause, vol_down, mute, vol_up]
+  apps:
+    - {name: Netflix, icon: mdi:netflix, activity: com.netflix.ninja}
+    - {name: YouTube, icon: mdi:youtube, source: YouTube}
+  guard: {lock: true, timer: true}
+
+---
+# 3. Reproduktor s oblíbenými (rádia, playlisty, skript) a dlaždicí Procházet a hledat.
+#    Oblíbené se v editoru vyberou procházením: Přehrávání → Oblíbené → Vybrat procházením…
+type: custom:vi-media-card
+entity: media_player.kuchyn
+favorites:
+  - name: Radiožurnál
+    icon: mdi:radio
+    media_content_id: media-source://radio_browser/…
+    media_content_type: audio/mpeg
+  - name: Ranní playlist
+    media_content_id: spotify:playlist:…
+    media_content_type: playlist
+  - name: Večerní hudba
+    script: script.vecerni_hudba
+browse:
+  show: true
+
+---
+# 4. Přehrávač (obal vlevo) se záložním obrázkem, když obal chybí.
+type: custom:vi-media-card
+entity: media_player.obyvak
+layout: player
+playback:
+  show: always
+  fallback: /local/vi/radio.png
+
+---
+# 5. Zjednodušená podoba: řádek s ikonou, názvem a posuvníkem hlasitosti.
+type: custom:vi-media-card
+entity: media_player.loznice
+layout: compact

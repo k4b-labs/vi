@@ -1,0 +1,16 @@
+# Karta Nabíječka. Stačí spínač nabíjení (nebo čidlo stavu) – výkon, energie relace, proud a režim
+# téhož zařízení karta najde sama.
+type: custom:vi-charger-card
+entity: switch.wallbox_charging
+---
+# S baterií auta a limitem nabití (entity z integrace auta, jako na kartě Auto).
+type: custom:vi-charger-card
+entity: switch.wallbox_charging
+name: Garáž
+car_battery_entity: sensor.auto_baterie
+car_limit_entity: number.auto_limit_nabiti
+---
+# Zjednodušená podoba: záhlaví s výkonem a posuvník proudu.
+type: custom:vi-charger-card
+entity: switch.wallbox_charging
+layout: compact

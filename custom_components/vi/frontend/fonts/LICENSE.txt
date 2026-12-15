@@ -1,0 +1,8 @@
+Písma Vi (hodnoty a popisky karet). Všechna pod licencí SIL Open Font License 1.1 (https://openfontlicense.org):
+- Inter – The Inter Project Authors (https://github.com/rsms/inter)
+- Manrope – The Manrope Project Authors (https://github.com/sharanda/manrope)
+- Outfit – The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+- Nunito – The Nunito Project Authors (https://github.com/googlefonts/nunito)
+- Space Grotesk – The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+- Orbitron – The Orbitron Project Authors (https://github.com/theleagueof/orbitron)
+Staženo z Google Fonts 24. 11. 2026, podmnožiny latin a latin-ext (woff2).

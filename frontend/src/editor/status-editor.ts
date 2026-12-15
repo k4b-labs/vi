@@ -1,0 +1,124 @@
+// Sdílený editor stavových štítků (27. 11. 2026): předvolby, seznam s tažením ⠿, nastavení
+// štítku, poloha (nahoře, dole, vlevo, vpravo) a rozložení. Používá Topení, Termostat, Přepínač,
+// Senzor a Audio.
+import { html, nothing, type TemplateResult } from "lit";
+import type { HomeAssistant } from "../core/types";
+import { actionField } from "./action-field";
+import { colorField, entityField, iconField, numberField, segmentedField, selectField, textField } from "./fields";
+import { STATUS_GUESS, STATUS_PRESETS, type StatusChip, type StatusConfig, type StatusKind } from "../parts/status-chips";
+
+const DEFAULT_KINDS: StatusKind[] = ["compressor", "defrost", "tariff", "fault", "custom"];
+
+export function statusEditor(o: {
+  t: (k: string, v?: Record<string, string>) => string;
+  hass?: HomeAssistant;
+  config: StatusConfig;
+  set: (key: string, value: unknown) => void;
+  /** Otevřený štítek (index) a jeho změna. */
+  open: number | undefined;
+  setOpen: (k: number | undefined) => void;
+  /** Topení: dlaždice pro odznak. */
+  parts?: { id: string; name: string }[];
+  /** Animace podle stavu štítku (Topení). */
+  rules?: (k: number, entity: string | undefined) => TemplateResult;
+  /** Přesun pravidel animací se štítkem. */
+  moveRules?: (from: number, to: number, count: number) => void;
+  /** Jen porucha (Minimalistická podoba). */
+  faultOnly?: boolean;
+  /** Bez polohy vlevo / vpravo (karta je nemá). */
+  noSides?: boolean;
+  /** Přidá pravidlo Animací podle stavu: karta se při poruše rozsvítí červeně. */
+  onFaultRule?: (entity: string) => void;
+  /** Má karta už pravidlo pro tuto entitu? */
+  hasFaultRule?: (entity: string) => boolean;
+  /** Druhy štítků k nabídnutí (Energie má vlastní; komentář 262). */
+  kinds?: StatusKind[];
+  /** Klíč nápovědy u entity štítku Déšť. */
+  rainHint?: string;
+  /** Pole „Jen když trvá déle než (h)“ (Bazén, návrh 36; ostatní karty jen schváleně). */
+  forHours?: boolean;
+}): TemplateResult {
+  const t = o.t;
+  const KINDS = o.kinds ?? DEFAULT_KINDS;
+  const list = (Array.isArray(o.config.status) ? o.config.status : []) as StatusChip[];
+  const save = (l: StatusChip[]) => o.set("status", l.length ? l : undefined);
+  const k = o.open !== undefined && o.open < list.length ? o.open : undefined;
+  const x = k !== undefined ? list[k] : undefined;
+  const upd = (patch: Partial<StatusChip>) =>
+    save(
+      list.map((c, j) => {
+        if (j !== k) return c;
+        const next = { ...c, ...patch } as Record<string, unknown>;
+        for (const key of Object.keys(next)) if (next[key] === undefined || next[key] === "") delete next[key];
+        return next as StatusChip;
+      }),
+    );
+  const add = (kind: StatusKind) => {
+    const ids = Object.keys(o.hass?.states ?? {});
+    const entity = kind === "custom" ? undefined : ids.find((id) => /^(binary_sensor|sensor|switch|input_boolean|input_select)\./.test(id) && STATUS_GUESS[kind].test(id));
+    o.setOpen(list.length);
+    save([...list, { kind, ...(entity ? { entity } : {}) }]);
+    if (kind === "fault" && entity) o.onFaultRule?.(entity);
+  };
+  const nameOf = (c: StatusChip) => c.name || t(`heat.st_${c.kind ?? "custom"}`);
+  const act = (label: string, value: StatusChip["tap_action"], def: string, onChange: (v: StatusChip["tap_action"]) => void) => actionField({ t, hass: o.hass, label, value, defaultLabel: def, onChange });
+  const pos = o.config.status_pos ?? "top";
+  const editor = x
+    ? html`<div class="group">
+        <p class="group-head">${(k ?? 0) + 1}. ${nameOf(x)}</p>
+        ${selectField({ label: t("heat.ed_st_kind"), value: x.kind ?? "custom", options: KINDS.map((v) => ({ value: v, label: t(`heat.st_${v}`) })), onChange: (v) => upd({ kind: v as StatusKind }) })}
+        ${x.kind === "autarky"
+          ? html`<span class="hint">${t("heat.ed_st_autarky_hint")}</span>`
+          : html`${entityField({ hass: o.hass, label: t("editor.entity"), value: x.entity, onChange: (v) => upd({ entity: v || undefined }) })}
+            ${x.kind === "rain" && o.rainHint ? html`<span class="hint">${t(o.rainHint)}</span>` : nothing}
+            ${textField({ label: t("heat.ed_st_state"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, placeholder: "on / > 0", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
+            ${o.forHours ? numberField({ label: t("heat.ed_st_for_hours"), value: x.for_hours, min: 0.5, max: 72, step: 0.5, hint: t("heat.ed_st_for_hours_hint"), onChange: (v) => upd({ for_hours: v }) }) : nothing}`}
+        ${textField({ label: t("editor.text_name"), value: x.name, placeholder: t(`heat.st_${x.kind ?? "custom"}`), onChange: (v) => upd({ name: v || undefined }) })}
+        ${x.kind === "fault" ? textField({ label: t("heat.ed_st_attr"), value: x.text_attr, hint: t("heat.ed_st_attr_hint"), onChange: (v) => upd({ text_attr: v || undefined }) }) : nothing}
+        ${x.kind === "fault" && x.entity && o.onFaultRule
+          ? o.hasFaultRule?.(x.entity)
+            ? html`<span class="hint">${t("heat.ed_fault_rule_has")}</span>`
+            : html`<button type="button" class="secondary" @click=${() => o.onFaultRule!(x.entity!)}>${t("heat.ed_fault_rule_add")}</button><span class="hint">${t("heat.ed_fault_rule_hint")}</span>`
+          : nothing}
+        ${segmentedField<string>({ label: t("heat.ed_st_show"), value: x.show ?? "active", options: (["active", "always"] as const).map((v) => ({ value: v, label: t(`heat.st_show_${v}`) })), onChange: (v) => upd({ show: v === "active" ? undefined : "always" }) })}
+        ${x.show === "always" ? textField({ label: t("heat.ed_st_off"), value: x.off_name, placeholder: x.kind === "tariff" ? t("heat.st_tariff_off") : nameOf(x), onChange: (v) => upd({ off_name: v || undefined }) }) : nothing}
+        ${iconField({ hass: o.hass, label: t("heat.ed_icon"), value: x.icon, placeholder: STATUS_PRESETS[x.kind ?? "custom"].icon, onChange: (v) => upd({ icon: v || undefined }) })}
+        ${colorField({ label: t("heat.ed_st_color"), value: x.color, inherited: STATUS_PRESETS[x.kind ?? "custom"].color, clearLabel: t("editor.use_default"), onChange: (v) => upd({ color: v || undefined }) })}
+        ${o.parts
+          ? selectField({ label: t("heat.ed_st_badge"), value: x.badge ?? "", options: [{ value: "", label: t("heat.ed_st_badge_none") }, ...o.parts.map((q) => ({ value: q.id, label: q.name }))], onChange: (v) => upd({ badge: v || undefined }) })
+          : nothing}
+        ${act(t("heat.ed_tap"), x.tap_action, t("tap.more-info"), (v) => upd({ tap_action: v }))}
+        ${act(t("heat.ed_hold"), x.hold_action, t("tap.none"), (v) => upd({ hold_action: v }))}
+        ${o.rules ? html`<details class="subsec"><summary><span>${t("looks.rules_title")}</span></summary>${o.rules(k!, x.entity)}</details>` : nothing}
+      </div>`
+    : nothing;
+  return html`<span class="hint">${t(o.faultOnly ? "heat.ed_status_min_hint" : "heat.ed_status_hint")}</span>
+    <div class="row-buttons">${KINDS.map((kind) => html`<button type="button" class="secondary" @click=${() => add(kind)}>+ ${t(`heat.st_${kind}`)}</button>`)}</div>
+    ${list.length
+      ? html`<vi-action-list
+          .items=${list.map((c) => ({ name: nameOf(c), icon: c.icon || STATUS_PRESETS[c.kind ?? "custom"].icon, sub: c.kind === "autarky" ? t("heat.ed_st_autarky_sub") : c.entity ?? t("heat.ed_st_no_entity") }))}
+          .labels=${{ move: t("editor.item_move"), remove: t("heat.ed_node_remove"), open: t("editor.item_open") }}
+          @item-open=${(e: CustomEvent<{ index: number }>) => o.setOpen(k === e.detail.index ? undefined : e.detail.index)}
+          @item-remove=${(e: CustomEvent<{ index: number }>) => {
+            o.setOpen(undefined);
+            save(list.filter((_, j) => j !== e.detail.index));
+          }}
+          @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
+            const next = [...list];
+            const [y] = next.splice(e.detail.from, 1);
+            next.splice(e.detail.to, 0, y);
+            o.moveRules?.(e.detail.from, e.detail.to, list.length);
+            o.setOpen(undefined);
+            save(next);
+          }}
+          .open=${editor === nothing ? -1 : (k ?? -1)}
+          >${editor === nothing ? nothing : html`<div slot="open">${editor}</div>`}</vi-action-list
+        >
+        <span class="hint">${t("editor.buttons_order_hint")}</span>`
+      : nothing}
+    ${list.length && !o.faultOnly
+      ? html`${segmentedField<string>({ label: t("heat.ed_status_pos"), value: pos, options: (o.noSides ? (["top", "bottom"] as const) : (["top", "bottom", "left", "right"] as const)).map((v) => ({ value: v, label: t(`heat.st_pos_${v}`) })), onChange: (v) => o.set("status_pos", v === "top" ? undefined : v) })}
+          ${segmentedField<string>({ label: t("heat.ed_status_layout"), value: pos === "left" || pos === "right" ? (o.config.status_layout === "icons" ? "icons" : "inline") : o.config.status_layout ?? "inline", options: (pos === "left" || pos === "right" ? (["inline", "icons"] as const) : (["inline", "fill", "icons"] as const)).map((v) => ({ value: v, label: t(`heat.st_layout_${v}`) })), onChange: (v) => o.set("status_layout", v === "inline" ? undefined : v) })}`
+      : nothing}
+`;
+}

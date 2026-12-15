@@ -1,0 +1,62 @@
+# Karta Zabezpečení (vi-alarm-card) – příklady.
+
+# 1. Ústředna: Odjistit / Doma / Pryč / Noc (jen režimy, které umí); kód přes velkou klávesnici.
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+
+---
+# 2. Okna a dveře: seznam otevřených, štítek a otázka před zajištěním; baterie ústředny.
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+sensors:
+  - binary_sensor.okno_kuchyn
+  - entity: binary_sensor.dvere_terasa
+    name: Terasa
+  - binary_sensor.pohyb_chodba
+values:
+  - entity: sensor.ustredna_baterie
+
+---
+# 3. Jen Pryč a Odjistit, poplach = Odjistit dvakrát červeně blikne.
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+modes: [disarm, away]
+alarm_rules:
+  disarm:
+    - value: triggered
+      animation: double
+      color: var(--vi-status-crit, #ff6b6b)
+
+---
+# 4. Minimalistická dlaždice: jedno tlačítko (nezajištěno → Noc, jinak Odjistit).
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+layout: minimal
+minimal_mode: night
+
+---
+# 5. Panel na zdi (návrh 38): klávesnice natrvalo na kartě, poplach otevře okno přes celou obrazovku.
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+keypad: card
+alarm_popup: true
+sensors:
+  - binary_sensor.okno_kuchyn
+  - binary_sensor.dvere_terasa
+texts:
+  changed_by: false   # bez „kdo naposledy“ (kdy naposledy zůstane)
+
+---
+# 6. Ústředna v řádku Entit (Odjistit, Doma, Pryč) a v Tlačítku (ťuknutí zajistí Doma / odjistí).
+type: custom:vi-entities-card
+rows:
+  - alarm_control_panel.dum
+---
+type: custom:vi-button-card
+entity: alarm_control_panel.dum
+alarm_mode: home
+---
+# Kdo a čím odjistil: entita hlášení (sensor, event, input_text), jinak atributy ústředny (changed_by).
+type: custom:vi-alarm-card
+entity: alarm_control_panel.dum
+by_entity: sensor.ustredna_kdo

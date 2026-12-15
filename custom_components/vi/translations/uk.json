@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Додає скляний вигляд Vi: картки та налаштування Vi (пункт Vi на бічній панелі)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi вже налаштовано."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Нагадувати про підтримку проєкту (раз на місяць)"
+        },
+        "data_description": {
+          "support_reminder": "Сповіщення з посиланням на GitHub Sponsors, не частіше ніж раз на 30 днів."
+        }
+      }
+    }
+  }
+}

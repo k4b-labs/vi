@@ -1,0 +1,388 @@
+"""Websocket příkazy Vi.
+
+- vi/settings/get        výchozí vzhled + můj vzhled (jen vlastní, nikdy cizí)
+- vi/settings/subscribe  totéž hned a pak při každé změně, která se uživatele týká
+- vi/settings/set        scope "user": můj vzhled (každý uživatel, jen sám sobě)
+                           scope "defaults": výchozí vzhled (jen správce)
+- vi/presets/get         vlastní předvolby karet pod klíčem (např. ekvalizér přehrávače)
+- vi/presets/set         uloží je (každý přihlášený uživatel; společné pro všechny)
+- vi/sleep/set           časovač vypnutí přehrávače (minutes 0 = zrušit); vrací konec v ms
+- vi/sleep/get           kdy se přehrávač vypne (0 = žádný časovač)
+- vi/tv/subscribe        zámek a časovač TV (hned a při každé změně; tvguard.py)
+- vi/tv/set              zamknout / odemknout, časovač, po doběhnutí zamknout (správce a vybraní)
+- vi/tv/users/get|set    kdo smí zámek a časovač měnit (jen správce)
+- vi/notes/get           připomínky z testovacího HA (enabled = false v ostrém HA)
+- vi/notes/set           uloží připomínky (jen testovací HA, viz notes.py)
+- vi/navrhy/get          stav všech návrhů (zaškrtnutí, komentáře, odpovědi; jen testovací HA)
+- vi/navrhy/set          uloží stav jednoho návrhu a vrátí, co je na disku (navrhy.py)
+- vi/www/list            obrázky ve složce config/www pro výběr v editoru (jen správce, www.py)
+- vi/media/mkdir         nová složka v Médiích, např. pro fotky rámečku (jen správce, media.py)
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+import time
+
+from homeassistant.core import HomeAssistant, callback
+
+from . import boost as vi_boost
+from . import tvguard as vi_tvguard
+from . import log as vi_log
+from . import media as vi_media
+from . import www as vi_www
+from .const import DOMAIN
+
+# Vývojové nástroje (Připomínky, Návrhy) jen ve vývojové verzi; vydání tyto soubory neobsahuje.
+try:
+    from . import navrhy as vi_navrhy
+    from . import notes as vi_notes
+except ImportError:  # pragma: no cover - vydání bez vývojových nástrojů
+    vi_navrhy = vi_notes = None
+from .store import SCOPE_DEFAULTS, SCOPE_USER
+
+DATA_SETTINGS = f"{DOMAIN}_settings"
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    """Zaregistruje příkazy (jen jednou za běh HA)."""
+    if hass.data.get(f"{DOMAIN}_ws_registered"):
+        return
+    websocket_api.async_register_command(hass, ws_get)
+    websocket_api.async_register_command(hass, ws_subscribe)
+    websocket_api.async_register_command(hass, ws_set)
+    websocket_api.async_register_command(hass, ws_presets_get)
+    websocket_api.async_register_command(hass, ws_presets_set)
+    websocket_api.async_register_command(hass, ws_sleep_set)
+    websocket_api.async_register_command(hass, ws_sleep_get)
+    websocket_api.async_register_command(hass, ws_tv_subscribe)
+    websocket_api.async_register_command(hass, ws_tv_set)
+    websocket_api.async_register_command(hass, ws_tv_users_get)
+    websocket_api.async_register_command(hass, ws_tv_users_set)
+    if vi_notes is not None and vi_navrhy is not None:
+        websocket_api.async_register_command(hass, ws_notes_get)
+        websocket_api.async_register_command(hass, ws_notes_set)
+        websocket_api.async_register_command(hass, ws_navrhy_get)
+        websocket_api.async_register_command(hass, ws_navrhy_set)
+    websocket_api.async_register_command(hass, ws_www_list)
+    websocket_api.async_register_command(hass, ws_media_mkdir)
+    websocket_api.async_register_command(hass, ws_log_get)
+    websocket_api.async_register_command(hass, ws_log_set)
+    websocket_api.async_register_command(hass, ws_boost_get)
+    websocket_api.async_register_command(hass, ws_boost_start)
+    websocket_api.async_register_command(hass, ws_boost_stop)
+    hass.data[f"{DOMAIN}_ws_registered"] = True
+
+
+def _settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int):
+    settings = hass.data.get(DATA_SETTINGS)
+    if settings is None:
+        connection.send_error(msg_id, "not_loaded", "Vi is not loaded")
+    return settings
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/settings/get"})
+@callback
+def ws_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (settings := _settings(hass, connection, msg["id"])) is not None:
+        connection.send_result(msg["id"], settings.snapshot_for(connection.user.id))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/settings/subscribe"})
+@callback
+def ws_subscribe(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (settings := _settings(hass, connection, msg["id"])) is None:
+        return
+    user_id = connection.user.id
+
+    @callback
+    def _forward(scope: str, changed_user: str | None) -> None:
+        # Změna vzhledu jiného uživatele se tohoto spojení netýká.
+        if scope == SCOPE_USER and changed_user != user_id:
+            return
+        connection.send_message(
+            websocket_api.event_message(msg["id"], settings.snapshot_for(user_id))
+        )
+
+    connection.subscriptions[msg["id"]] = settings.async_listen(_forward)
+    connection.send_result(msg["id"])
+    _forward(SCOPE_DEFAULTS, None)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/settings/set",
+        vol.Required("scope"): vol.In([SCOPE_USER, SCOPE_DEFAULTS]),
+        vol.Required("tokens"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_set(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (settings := _settings(hass, connection, msg["id"])) is None:
+        return
+    if msg["scope"] == SCOPE_DEFAULTS and not connection.user.is_admin:
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Admin only")
+        return
+    try:
+        if msg["scope"] == SCOPE_DEFAULTS:
+            await settings.async_set_default_tokens(msg["tokens"])
+        else:
+            await settings.async_set_user_tokens(connection.user.id, msg["tokens"])
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], settings.snapshot_for(connection.user.id))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/presets/get", vol.Required("key"): str})
+@callback
+def ws_presets_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (settings := _settings(hass, connection, msg["id"])) is not None:
+        connection.send_result(msg["id"], settings.presets_for(msg["key"]))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "vi/presets/set", vol.Required("key"): str, vol.Required("presets"): list}
+)
+@websocket_api.async_response
+async def ws_presets_set(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    if (settings := _settings(hass, connection, msg["id"])) is None:
+        return
+    try:
+        await settings.async_set_presets(msg["key"], msg["presets"])
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], settings.presets_for(msg["key"]))
+
+
+# Časovač vypnutí a zámek TV: jeden díl (tvguard.py), uložený na disk, po restartu HA pokračuje.
+def _guard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int):
+    guard = vi_tvguard.get(hass)
+    if guard is None:
+        connection.send_error(msg_id, "not_loaded", "Vi is not loaded")
+    return guard
+
+
+PLAYER = vol.Match(vi_tvguard.PLAYER_RE.pattern)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/sleep/set",
+        vol.Required("entity_id"): PLAYER,
+        vol.Required("minutes"): vol.All(int, vol.Range(min=0, max=vi_tvguard.MAX_MINUTES)),
+    }
+)
+@websocket_api.async_response
+async def ws_sleep_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (guard := _guard(hass, connection, msg["id"])) is None:
+        return
+    if not guard.can_timer(msg["entity_id"], connection.user):
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed")
+        return
+    await guard.async_set(msg["entity_id"], minutes=msg["minutes"], lock_after=False)
+    connection.send_result(msg["id"], {"end": guard.snapshot(msg["entity_id"], connection.user)["end"]})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/sleep/get", vol.Required("entity_id"): str})
+@callback
+def ws_sleep_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (guard := _guard(hass, connection, msg["id"])) is not None:
+        connection.send_result(msg["id"], {"end": guard.snapshot(msg["entity_id"], connection.user)["end"]})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/tv/subscribe", vol.Required("entity_id"): PLAYER})
+@callback
+def ws_tv_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Zámek a časovač TV hned a pak při každé změně (i z jiného zařízení nebo po doběhnutí)."""
+    if (guard := _guard(hass, connection, msg["id"])) is None:
+        return
+    entity = msg["entity_id"]
+
+    @callback
+    def _forward(changed: str) -> None:
+        if changed == entity:
+            connection.send_message(websocket_api.event_message(msg["id"], guard.snapshot(entity, connection.user)))
+
+    connection.subscriptions[msg["id"]] = guard.async_listen(_forward)
+    connection.send_result(msg["id"])
+    _forward(entity)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/tv/set",
+        vol.Required("entity_id"): PLAYER,
+        vol.Optional("locked"): bool,
+        vol.Optional("minutes"): vol.All(int, vol.Range(min=0, max=vi_tvguard.MAX_MINUTES)),
+        vol.Optional("lock_after"): bool,
+        vol.Optional("remote"): vol.Match(vi_tvguard.REMOTE_RE.pattern),
+    }
+)
+@websocket_api.async_response
+async def ws_tv_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (guard := _guard(hass, connection, msg["id"])) is None:
+        return
+    entity = msg["entity_id"]
+    # Zámek jen správce a vybraní uživatelé; časovač u nechráněného přehrávače kdokoli.
+    allowed = guard.can_edit(entity, connection.user) if "locked" in msg else guard.can_timer(entity, connection.user)
+    if not allowed:
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed")
+        return
+    await guard.async_set(entity, locked=msg.get("locked"), minutes=msg.get("minutes"), lock_after=msg.get("lock_after"), remote=msg.get("remote"))
+    connection.send_result(msg["id"], guard.snapshot(entity, connection.user))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/tv/users/get", vol.Required("entity_id"): PLAYER})
+@websocket_api.require_admin
+@callback
+def ws_tv_users_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (guard := _guard(hass, connection, msg["id"])) is not None:
+        connection.send_result(msg["id"], {"users": guard.users(msg["entity_id"])})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "vi/tv/users/set", vol.Required("entity_id"): PLAYER, vol.Required("users"): [str]}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_tv_users_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (guard := _guard(hass, connection, msg["id"])) is None:
+        return
+    await guard.async_set_users(msg["entity_id"], msg["users"])
+    connection.send_result(msg["id"], {"users": guard.users(msg["entity_id"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/notes/get"})
+@websocket_api.async_response
+async def ws_notes_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    def _read() -> dict[str, Any]:
+        if not vi_notes.enabled(hass):
+            return {"enabled": False, "notes": []}
+        return {"enabled": True, "notes": vi_notes.load(hass)}
+
+    connection.send_result(msg["id"], await hass.async_add_executor_job(_read))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/notes/set", vol.Required("notes"): [dict]})
+@websocket_api.async_response
+async def ws_notes_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if not await hass.async_add_executor_job(vi_notes.enabled, hass):
+        connection.send_error(msg["id"], "not_enabled", "Vi notes are only available in the test HA")
+        return
+    await hass.async_add_executor_job(vi_notes.save, hass, msg["notes"])
+    connection.send_result(msg["id"], {"count": len(msg["notes"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/navrhy/get"})
+@websocket_api.async_response
+async def ws_navrhy_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    def _read() -> dict[str, Any]:
+        if not vi_navrhy.enabled(hass):
+            return {"enabled": False, "docs": {}}
+        return {"enabled": True, "docs": vi_navrhy.load(hass)}
+
+    connection.send_result(msg["id"], await hass.async_add_executor_job(_read))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "vi/navrhy/set", vol.Required("name"): vol.Match(r"^[a-z0-9\-]{1,80}$"), vol.Required("doc"): dict}
+)
+@websocket_api.async_response
+async def ws_navrhy_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if not await hass.async_add_executor_job(vi_navrhy.enabled, hass):
+        connection.send_error(msg["id"], "not_enabled", "Vi proposals are only available in the test HA")
+        return
+    saved = await hass.async_add_executor_job(vi_navrhy.save_one, hass, msg["name"], msg["doc"])
+    connection.send_result(msg["id"], {"doc": saved})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/www/list", vol.Optional("path", default=""): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_www_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    connection.send_result(msg["id"], await hass.async_add_executor_job(vi_www.listing, hass, msg["path"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/media/mkdir", vol.Required("parent"): str, vol.Required("name"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_media_mkdir(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        folder = await hass.async_add_executor_job(vi_media.make_folder, hass, msg["parent"], msg["name"])
+    except ValueError as err:
+        connection.send_error(msg["id"], str(err), str(err))
+        return
+    connection.send_result(msg["id"], {"media_content_id": folder})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/log/get", vol.Required("key"): vol.Match(vi_log.KEY_RE.pattern)})
+@websocket_api.async_response
+async def ws_log_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    connection.send_result(msg["id"], {"entries": await vi_log.load(hass, msg["key"])})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "vi/log/set", vol.Required("key"): vol.Match(vi_log.KEY_RE.pattern), vol.Required("entries"): [dict]}
+)
+@websocket_api.async_response
+async def ws_log_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    await vi_log.save(hass, msg["key"], msg["entries"])
+    connection.send_result(msg["id"], {"entries": await vi_log.load(hass, msg["key"])})
+
+
+# Boost na čas (návrh 46 bod 1): časovač v HA, karta jen spustí a ukazuje odpočet.
+def _boost(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int):
+    timers = vi_boost.get(hass)
+    if timers is None:
+        connection.send_error(msg_id, "not_loaded", "Vi is not loaded")
+    return timers
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/boost/get"})
+@callback
+def ws_boost_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (timers := _boost(hass, connection, msg["id"])) is not None:
+        connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/boost/start",
+        vol.Required("entity"): vol.Match(vi_boost.ENTITY_RE.pattern),
+        vol.Required("minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=vi_boost.MAX_MINUTES)),
+        vol.Required("start"): dict,
+        vol.Required("restore"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_boost_start(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (timers := _boost(hass, connection, msg["id"])) is None:
+        return
+    if not await timers.async_start(msg["entity"], msg["minutes"], msg["start"], msg["restore"]):
+        connection.send_error(msg["id"], "invalid", "Boost call not allowed")
+        return
+    connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "vi/boost/stop", vol.Required("entity"): vol.Match(vi_boost.ENTITY_RE.pattern), vol.Optional("restore", default=True): bool}
+)
+@websocket_api.async_response
+async def ws_boost_stop(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (timers := _boost(hass, connection, msg["id"])) is None:
+        return
+    await timers.async_stop(msg["entity"], msg["restore"])
+    connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})

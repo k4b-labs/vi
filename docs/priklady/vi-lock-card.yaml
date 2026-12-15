@@ -1,0 +1,42 @@
+# Karta Zámek, brána a garáž (vi-lock-card) – příklady.
+
+# 1. Zámek: Zamknout / Odemknout (a Otevřít u zámků se západkou), potvrzení odemknutí.
+type: custom:vi-lock-card
+entity: lock.vchod
+confirm:
+  turn_on: true
+
+---
+# 2. Zámek s čidlem dveří a baterií.
+type: custom:vi-lock-card
+entity: lock.vchod
+door_entity: binary_sensor.vchod_dvere
+values:
+  - entity: sensor.vchod_baterie
+
+---
+# 3. Přehled zámků, hlavní tlačítka Zamknout vše / Odemknout vše (bez hlavní entity se karta jmenuje Zámky).
+type: custom:vi-lock-card
+locks:
+  - lock.vchod
+  - lock.zadni
+  - { entity: lock.branka, name: Branka }
+
+---
+# 4. Garážová vrata s potvrzením otevření i zavření a čidlem vrat.
+type: custom:vi-lock-card
+entity: cover.garaz
+door_entity: binary_sensor.garaz_kontakt
+confirm:
+  turn_on: true
+  turn_off: true
+
+---
+# 5. Zjednodušená a minimalistická podoba.
+type: custom:vi-lock-card
+entity: lock.zadni
+layout: compact
+---
+type: custom:vi-lock-card
+entity: lock.vchod
+layout: minimal

@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Přidá skleněný vzhled Vi: karty a Nastavení Vi (položka Vi v postranním menu)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi už je přidané."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Připomínat podporu projektu (jednou za měsíc)"
+        },
+        "data_description": {
+          "support_reminder": "Upozornění s odkazem na GitHub Sponsors, nejvýše jednou za 30 dní."
+        }
+      }
+    }
+  }
+}

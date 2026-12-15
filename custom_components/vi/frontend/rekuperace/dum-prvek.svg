@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360" viewBox="0 0 240 360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Dům jako posuvný prvek schématu (koment 647): střecha, stěny a čtyři místnosti. -->
+  <path d="M5 87 L120 5 L235 87 V355 H5 Z" fill="#ffffff" fill-opacity=".04" stroke="#8a97ad" stroke-opacity=".7" stroke-width="3"/>
+  <path d="M5 225 H235 M120 87 V355" stroke="#8a97ad" stroke-opacity=".35" stroke-width="2"/>
+</svg>

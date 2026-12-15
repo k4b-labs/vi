@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – bloky z porovnání karet</title>
+    <style>
+      /* Snímky pro kontrolní seznam (DESIGN.md, Kvalita): šířka karty ?w=280|380|640, schéma soustavy, jen elektrokotel, ventil, nová karta a Ekvitermní křivka. */
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        color: #f4f5f8;
+        background: radial-gradient(120% 60% at 10% 0%, #3a2a4a 0%, #1b2430 45%, #0f1a1e 100%) no-repeat, #0f1a1e;
+      }
+      html {
+        background: #0f1a1e;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .item {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        opacity: 0.95;
+      }
+          .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-bottom: 22px; }
+      .cap { font-size: 12px; color: #cfd3da; }
+      .cap b { color: #fff; }
+      .cap span { color: #3fcf7a; }
+      h2 { margin: 26px 0 10px; font-size: 18px; }
+      #grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1 style="font-size:20px;margin:0">Bloky z porovnání karet (po zapracování)</h1>
+    <p style="font-size:13px;color:#cfd3da;margin:4px 0 0">Nad každou kartou: název · podoba · šířka. Auto = podle obsahu. Šířka, kterou podoba neunese, se zvětší na nejmenší možnou.</p>
+    <div id="grid"></div>
+    <script type="module" src="./porovnani.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+# Karta Ventilátor. Stačí ventilátor – předvolby, kmitání a směr se ukážou, když je ventilátor umí;
+# čidla téhož zařízení (vlhkost, teplota, PM2.5, filtr, nádržka na vodu) karta najde sama.
+type: custom:vi-fan-card
+entity: fan.obyvak
+---
+# Čistička vzduchu s ručně zvolenými čidly a tlačítkem vynulování filtru.
+type: custom:vi-fan-card
+entity: fan.cisticka
+name: Čistička
+pm25_entity: sensor.cisticka_pm2_5
+humidity_entity: sensor.obyvak_vlhkost
+filter_entity: sensor.cisticka_filtr
+filter_reset: button.cisticka_vynulovat_filtr
+---
+# Zvlhčovač: kruhový ovladač cílové vlhkosti, režimy, štítek Doplnit vodu.
+type: custom:vi-fan-card
+entity: humidifier.loznice
+water_entity: binary_sensor.zvlhcovac_nadrzka_prazdna
+---
+# Zjednodušená podoba bez kmitání a bez točení ikony podle rychlosti.
+type: custom:vi-fan-card
+entity: fan.strop
+layout: compact # minimal = malá dlaždice
+oscillate: false
+spin_speed: false

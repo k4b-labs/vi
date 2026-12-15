@@ -1,0 +1,43 @@
+# Vydání: při tagu v* sestaví produkční vi.js a přiloží vi.zip (obsah custom_components/vi)
+# k vydání na GitHubu. Marketplace instaluje právě tento soubor (hacs.json: zip_release).
+name: Vydání
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Sestavení a kontrola
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run check
+      - name: Verze v manifestu odpovídá tagu
+        run: |
+          v=$(jq -r .version custom_components/vi/manifest.json)
+          test "v$v" = "${GITHUB_REF_NAME}" || { echo "manifest $v ≠ tag ${GITHUB_REF_NAME}"; exit 1; }
+      - name: Balíček vi.zip
+        run: |
+          cd custom_components/vi
+          rm -f notes.py navrhy.py frontend/version.txt
+          find . -name __pycache__ -prune -exec rm -rf {} +
+          zip -r -q ../../vi.zip .
+      - name: Vydání na GitHubu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## "v {f=1; next} /^## / && f {exit} f' CHANGELOG.md)
+          gh release create "${GITHUB_REF_NAME}" vi.zip --title "Vi ${GITHUB_REF_NAME#v}" --notes "$notes" \
+            || gh release upload "${GITHUB_REF_NAME}" vi.zip --clobber

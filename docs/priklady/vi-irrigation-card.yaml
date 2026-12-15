@@ -1,0 +1,20 @@
+# Karta Zavlažování: stačí entita ovladače nebo zóny – zóny, délka zálivky, pauza kvůli dešti, další zalévání
+# a vlhkost půdy téhož zařízení se najdou samy (OpenSprinkler, Rachio, ventily valve.*).
+type: custom:vi-irrigation-card
+entity: switch.opensprinkler_controller_enabled
+weather_entity: weather.domov
+---
+# Ručně vybrané zóny s vlhkostí půdy.
+type: custom:vi-irrigation-card
+name: Zahrada
+zones:
+  - entity: valve.travnik
+    moisture_entity: sensor.travnik_vlhkost
+  - valve.zahon
+duration_entity: number.zavlazovani_delka
+rain_delay_entity: switch.zavlazovani_pauza
+---
+# Zjednodušená: záhlaví, Zastavit vše a délka.
+type: custom:vi-irrigation-card
+entity: switch.opensprinkler_controller_enabled
+layout: compact

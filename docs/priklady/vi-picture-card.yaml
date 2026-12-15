@@ -1,0 +1,22 @@
+# Obrázková karta: obrázek s vrstvami podle stavu a prvky na souřadnicích (v % obrázku).
+type: custom:vi-picture-card
+name: Obývací pokoj                 # bez názvu je jen obrázek
+image: /local/vi/pokoj.jpg          # i media-source://… nebo vi-sample (ukázkový pokoj)
+# image_entity: camera.zahrada      # obrázek z entity (má přednost)
+image_dim: 0.1                      # ztmavení 0–0.8
+layers:                             # druhé obrázky stejné velikosti
+  - image: /local/vi/pokoj-lampa.png
+    entity: light.lampa             # síla podle jasu (brightness: false vypne)
+  - image: /local/vi/pokoj-noc.png
+    entity: sun.sun
+    state: below_horizon
+marks:
+  - { id: m1, kind: button, entity: light.lampa, icon: 'mdi:floor-lamp', x: 83, y: 50 }
+  - { id: m2, entity: sensor.teplota, x: 22, y: 12 }
+  - { id: m3, kind: label, name: Gauč, x: 28, y: 68 }
+buttons:                            # tlačítka pod obrázkem
+  - { entity: light.strop, name: Strop }
+actions:
+  image:
+    tap_action: { action: navigate, navigation_path: /lovelace/obyvak }
+# layout: compact                   # nebo minimal: náhled, ťuknutí otevře celý obrázek

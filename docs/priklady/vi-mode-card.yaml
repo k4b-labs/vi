@@ -1,0 +1,79 @@
+# Ukázky karty Vi – Režim (vi-mode-card). Vlož do editoru kódu karty v Home Assistantu.
+# Všechno jde nastavit i ve vizuálním editoru; tady je, jak to vypadá v YAML.
+
+# 1) Nejjednodušší: vypínač, kruhový ovladač a posuvník. Předvolby se doplní samy (Pomalu, Středně, Rychle).
+type: custom:vi-mode-card
+entity: input_boolean.party_mod
+dial_entity: input_number.party_jas
+slider_entity: input_number.party_rychlost
+subtitle: Zahrada
+
+---
+# 2) Jedno světlo: ovladač řídí jas, posuvník teplotu barvy; vlastní předvolby a animace podle stavu.
+type: custom:vi-mode-card
+entity: light.obyvak
+dial_entity: light.obyvak
+dial_attribute: brightness
+slider_entity: light.obyvak
+slider_attribute: color_temp
+presets:
+  - type: dial          # hodnota kruhového ovladače (jas v %)
+    name: Večer
+    value: 30
+  - type: slider        # hodnota posuvníku (teplota barvy v K)
+    name: Teplá
+    value: 2700
+    animation_rules:    # rozsvítí se, když má světlo opravdu 2700 K
+      - op: eq
+        value: "2700"
+        animation: pulse
+        speed: 2s
+  - entity: scene.kino  # ovládat jinou entitu
+    name: Kino
+  - type: state         # jen zobrazit stav
+    entity: sensor.obyvak_teplota
+    icon: mdi:thermometer
+    name: Teplota
+
+---
+# 3) Jednoduchá podoba se svislými posuvníky, každý jiným stylem; karta zabere půl šířky sekce.
+type: custom:vi-mode-card
+layout: compact
+entity: fan.loznice
+dial_entity: fan.loznice
+slider_entity: light.loznice
+vertical:
+  dial_slider: true
+  slider: true
+slider_tokens:
+  dial_slider:
+    slider-style: segments
+  slider:
+    slider-style: ruler
+    size-slider: 36px
+
+---
+# 4) Klasický posuvník místo kruhového ovladače, vlastní pořadí částí, oblouk a přepínač.
+type: custom:vi-mode-card
+entity: climate.obyvak
+dial_entity: climate.obyvak
+slider_entity: input_number.obyvak_ventilace
+dial_type: slider
+order: [slider, dial, presets]
+elements:
+  more_button: true
+style:
+  dial-arc: "270"
+  switch-style: ring-sunken
+  switch-glow: when-on
+  switch-animation: breathe
+switch_rules:
+  - entity: binary_sensor.okno_obyvak
+    op: eq
+    value: "on"
+    animation: double
+    color: "#ffb43a"
+actions:
+  name:
+    hold_action:
+      action: more-info

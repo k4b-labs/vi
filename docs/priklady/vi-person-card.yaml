@@ -1,0 +1,15 @@
+# Karta Osoba: domácnost – fotka, doma / pryč / zóna, od kdy a baterie telefonu (najde se u zdroje polohy).
+type: custom:vi-person-card
+entities: [person.jana, person.petr, person.ema]
+---
+# Jedna osoba s vlastním čidlem baterie a bez „od kdy“.
+type: custom:vi-person-card
+entities:
+  - entity: person.jana
+    battery_entity: sensor.jana_telefon_baterie
+show_since: false
+---
+# Zjednodušená: jen fotky v řadě (zelený kroužek = doma).
+type: custom:vi-person-card
+entities: [person.jana, person.petr]
+layout: compact

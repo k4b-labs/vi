@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Añade el estilo de cristal Vi: tarjetas y ajustes de Vi (elemento Vi en la barra lateral)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Recordarme apoyar el proyecto (una vez al mes)"
+        },
+        "data_description": {
+          "support_reminder": "Una notificación con un enlace a GitHub Sponsors, como máximo cada 30 días."
+        }
+      }
+    }
+  }
+}

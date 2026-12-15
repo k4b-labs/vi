@@ -1,0 +1,24 @@
+# Univerzální karta: texty, ikona, barva a zvýraznění ze šablon HA (proměnné entity a user).
+type: custom:vi-template-card
+entity: binary_sensor.garazova_vrata
+primary: "{{ 'Vrata otevřená' if is_state(entity, 'on') else 'Vrata zavřená' }}"
+secondary: "Od {{ relative_time(states[entity].last_changed) }}"
+icon: "{{ 'mdi:garage-open' if is_state(entity, 'on') else 'mdi:garage' }}"
+icon_color: "{{ 'orange' if is_state(entity, 'on') else '' }}"
+active: "{{ is_state(entity, 'on') }}"
+---
+# Uvítání bez entity.
+type: custom:vi-template-card
+primary: "Ahoj, {{ user }}"
+secondary: "{{ states('sensor.venkovni_teplota') }} °C venku"
+icon: mdi:home
+---
+# Pračka s hodnotami a zvýrazněním, zjednodušená podoba.
+type: custom:vi-template-card
+primary: Pračka
+secondary: "Hotovo za {{ states('sensor.pracka_zbyva') }} min"
+icon: mdi:washing-machine
+active: "{{ states('sensor.pracka_zbyva') | int(0) > 0 }}"
+values:
+  - entity: sensor.pracka_zbyva
+layout: compact

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – editor Topení: kde je graf a posuvník</title>
+    <style>
+      /* Ukázka editoru Topení pro uživatele (27. 11. 2026). ?ukaz=graf | posuvnik */
+      body { margin: 0; padding: 16px; font-family: Roboto, "Segoe UI", system-ui, sans-serif; color: #f4f5f8; background: #0f1a1e; }
+      .wrap { display: flex; gap: 24px; align-items: flex-start; }
+      #editor { width: 460px; flex: none; background: #1c1c1c; border-radius: 12px; padding: 8px; height: 860px; overflow: auto; }
+      .side { width: 420px; flex: none; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <vi-heating-card-editor id="editor"></vi-heating-card-editor>
+      <div class="side"><vi-heating-card id="card"></vi-heating-card></div>
+    </div>
+    <script type="module" src="./editor-topeni.ts"></script>
+  </body>
+</html>

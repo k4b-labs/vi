@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Fügt das Vi-Glasdesign hinzu: Karten und Vi-Einstellungen (Eintrag Vi in der Seitenleiste)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "An die Unterstützung des Projekts erinnern (einmal im Monat)"
+        },
+        "data_description": {
+          "support_reminder": "Eine Benachrichtigung mit einem Link zu GitHub Sponsors, höchstens alle 30 Tage."
+        }
+      }
+    }
+  }
+}

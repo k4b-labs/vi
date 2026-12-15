@@ -1,0 +1,49 @@
+# Karta Auto. Stačí jedna entita auta – ostatní karta najde u stejného zařízení.
+type: custom:vi-car-card
+entity: lock.enyaq
+car_image: /local/auto.png
+confirm:
+  turn_on: true # ptát se před odemknutím
+---
+# Ručně zvolené entity (hybrid, wallbox) a další volby.
+type: custom:vi-car-card
+entity: device_tracker.octavia
+name: Octavia
+lock_entity: lock.octavia
+level_entity: sensor.octavia_battery
+range_entity: sensor.octavia_electric_range
+fuel_entity: sensor.octavia_fuel_level
+fuel_range_entity: sensor.octavia_fuel_range
+power_entity: sensor.wallbox_power
+limit_entity: number.octavia_charge_limit
+climate_entity: climate.octavia
+commands: [climate, charge, flash, horn]
+openings_show: all # open (výchozí) | all | hidden
+tires_show: all # low (výchozí) | all | hidden
+tire_min: 2.1
+range_values: [range, odometer, fuel_range] # pořadí zleva doprava
+limit_step: 1
+elements:
+  limit: true # limit nabíjení vždy, ne jen s kabelem
+---
+type: custom:vi-car-card
+entity: lock.enyaq
+layout: compact # compact | minimal
+---
+# Volitelné části a statistiky (vše jde i v editoru).
+type: custom:vi-car-card
+entity: lock.enyaq
+car_image: /local/auto.png
+top_view: below # off | below | instead
+bar_style: wide
+picture_fx: true
+buttons_layout: tiles
+tiles: [lock, climate, charge, { entity: switch.enyaq_sentry, name: Hlídání, icon: "mdi:shield-car" }]
+charge_style: panel
+battery_kwh: 77
+price_kwh: 5.2
+limit_presets: [50, { name: Denní, value: 80 }, 100]
+climate_presets: [{ temp: 21 }, { name: Sedadlo, entity: switch.enyaq_seat_heating }]
+tabs: [car, charge, stats]
+stats: [consumption, charging, battery, trips]
+battery_stats: [level, soh, temp, habits]

@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Adiciona o aspeto de vidro Vi: cartões e definições Vi (item Vi na barra lateral)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "O Vi já está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Lembrar-me de apoiar o projeto (uma vez por mês)"
+        },
+        "data_description": {
+          "support_reminder": "Uma notificação com um link para o GitHub Sponsors, no máximo uma vez a cada 30 dias."
+        }
+      }
+    }
+  }
+}

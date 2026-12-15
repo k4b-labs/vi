@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Dodaje szklany wygląd Vi: karty i ustawienia Vi (pozycja Vi na pasku bocznym)."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi jest już skonfigurowane."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "Przypominaj o wsparciu projektu (raz w miesiącu)"
+        },
+        "data_description": {
+          "support_reminder": "Powiadomienie z linkiem do GitHub Sponsors, najwyżej raz na 30 dni."
+        }
+      }
+    }
+  }
+}

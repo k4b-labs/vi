@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vi",
+        "description": "Vi のガラスの外観を追加します: カードと Vi 設定（サイドバーの Vi 項目）。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Vi はすでに設定されています。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vi",
+        "data": {
+          "support_reminder": "プロジェクトへの支援を通知する（月に1回）"
+        },
+        "data_description": {
+          "support_reminder": "GitHub Sponsors へのリンク付きの通知。最大で30日に1回。"
+        }
+      }
+    }
+  }
+}

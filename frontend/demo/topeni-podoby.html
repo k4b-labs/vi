@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – návrhy podob karty Topení</title>
+    <style>
+      /* Návrhy podob karty Topení ke schválení (připomínka 106). Schéma a Seznam jsou skutečná karta,
+         Zjednodušená a Minimalistická jsou nakreslené návrhy (zatím nejsou v kartě). */
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        color: #f4f5f8;
+        background: radial-gradient(120% 60% at 10% 0%, #3a2a4a 0%, #1b2430 45%, #0f1a1e 100%) no-repeat, #0f1a1e;
+      }
+      html {
+        background: #0f1a1e;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 28px 0 4px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      p.lead {
+        margin: 0 0 12px;
+        font-size: 13.5px;
+        color: #b9bcc6;
+        max-width: 760px;
+        line-height: 1.45;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: flex-start;
+      }
+      .item {
+        display: grid;
+        gap: 6px;
+        width: 360px;
+        max-width: 100%;
+      }
+      .item.narrow {
+        width: 180px;
+      }
+      .tag {
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .tag b {
+        display: inline-block;
+        min-width: 26px;
+        padding: 1px 6px;
+        margin-right: 6px;
+        border-radius: 6px;
+        background: #ff8a3a;
+        color: #111;
+        text-align: center;
+      }
+      .why {
+        font-size: 12.5px;
+        color: #b9bcc6;
+        line-height: 1.4;
+      }
+      .ed {
+        font-size: 12px;
+        color: #9fd8a8;
+        line-height: 1.4;
+      }
+      .ed s {
+        color: #ff8f8f;
+      }
+      /* Nakreslené návrhy: stejné sklo jako karty Vi. */
+      .mk {
+        position: relative;
+        box-sizing: border-box;
+        border-radius: 22px;
+        padding: 14px;
+        background:
+          radial-gradient(90% 80% at 0% 0%, rgba(255, 110, 140, 0.22), transparent 60%),
+          rgba(38, 40, 48, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tile {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(255, 255, 255, 0.07);
+        --vi-icon-size: 30px;
+      }
+      .tile.big {
+        width: 56px;
+        height: 56px;
+        --vi-icon-size: 40px;
+      }
+      .t {
+        font-weight: 650;
+        font-size: 15px;
+      }
+      .s {
+        font-size: 12px;
+        color: #a9adb8;
+      }
+      .s.on {
+        color: #ffb26b;
+      }
+      .v {
+        font-size: 24px;
+        font-weight: 300;
+        margin-left: auto;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07);
+        font-size: 13px;
+        --vi-icon-size: 18px;
+      }
+      .chip.hot {
+        background: rgba(255, 138, 58, 0.18);
+        color: #ffc08f;
+      }
+      .modes {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .modes span {
+        flex: 1;
+        min-height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.06);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .modes span.on {
+        background: #b388ff;
+        color: #14161c;
+      }
+      .tiles4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .mt {
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 8px 4px 6px;
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        --vi-icon-size: 30px;
+      }
+      .mt.run {
+        background: rgba(255, 138, 58, 0.14);
+        box-shadow: inset 0 0 0 1px rgba(255, 138, 58, 0.35);
+      }
+      .mt b {
+        font-size: 15px;
+        font-weight: 400;
+      }
+      .mt i {
+        font-style: normal;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #a9adb8;
+      }
+      /* Tok: zdroj → spotřebiče, krátké animované potrubí. */
+      .flow {
+        display: grid;
+        grid-template-columns: auto 1fr auto 1fr auto;
+        align-items: center;
+        gap: 4px;
+        margin-top: 12px;
+      }
+      .flow .n {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        --vi-icon-size: 36px;
+      }
+      .flow .n b {
+        font-size: 14px;
+        font-weight: 400;
+      }
+      .flow .n i {
+        font-style: normal;
+        font-size: 10px;
+        color: #a9adb8;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .pipe {
+        height: 4px;
+        border-radius: 2px;
+        background: repeating-linear-gradient(90deg, #ff8a3a 0 8px, transparent 8px 14px);
+        background-size: 14px 4px;
+        animation: run 0.8s linear infinite;
+      }
+      .pipe.off {
+        background: rgba(255, 255, 255, 0.12);
+        animation: none;
+      }
+      @keyframes run {
+        to {
+          background-position: 14px 0;
+        }
+      }
+      /* Minimalistická: pilulka, kruh výkonu, řada teplot. */
+      .pill {
+        border-radius: 999px;
+        padding: 8px 16px 8px 8px;
+      }
+      .ring {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        margin: 0 auto;
+        display: grid;
+        place-items: center;
+        --vi-icon-size: 52px;
+      }
+      .ring svg {
+        position: absolute;
+        inset: 0;
+      }
+      .ring .pct {
+        position: absolute;
+        bottom: 14px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .dots {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 6px;
+        --vi-icon-size: 22px;
+      }
+      .temps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        text-align: center;
+      }
+      .temps div {
+        display: grid;
+        justify-items: center;
+        gap: 1px;
+        --vi-icon-size: 22px;
+      }
+      .temps b {
+        font-size: 20px;
+        font-weight: 300;
+      }
+      .temps i {
+        font-style: normal;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #a9adb8;
+      }
+      .temps div + div {
+        border-left: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .live {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff8a3a;
+        box-shadow: 0 0 8px #ff8a3a;
+        display: inline-block;
+        margin-right: 4px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pipe {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Karta Topení – návrhy podob</h1>
+    <p class="lead">
+      Ke každé podobě 2–3 varianty. Pod každou: proč a pro koho, a <span style="color:#9fd8a8">co bude v editoru</span>
+      (<s style="color:#ff8f8f">přeškrtnuté</s> se u té podoby skryje). Napiš, kterou variantu chceš (např. „Z2 a M1“).
+      Schéma a Seznam jsou skutečná karta, Zjednodušená a Minimalistická jsou nakreslené návrhy.
+    </p>
+
+    <h2>Schéma – celá soustava</h2>
+    <p class="lead">Pro toho, kdo chce vidět, kam teče teplo. Varianty se liší jen pozadím dlaždic (volba už v kartě je), rozdíl je hlavně v editoru.</p>
+    <div class="grid" id="schema"></div>
+
+    <h2>Seznam – každá část na řádku</h2>
+    <p class="lead">Pro telefon na výšku: všechny části pod sebou, hodnota vpravo, − / + a přepínač u řádku.</p>
+    <div class="grid" id="list"></div>
+
+    <h2>Zjednodušená – nižší, bez schématu</h2>
+    <div class="grid" id="compact"></div>
+    <h2>Minimalistická – jedna malá věc</h2>
+    <div class="grid" id="minimal"></div>
+
+    <h2>Editor podle podoby</h2>
+    <p class="lead">
+      Po přepnutí podoby v Rozložení editor ukáže jen sekce a položky, které ta podoba používá (viz zelené řádky výše). Nastavení ostatních podob
+      se nesmaže, jen se skryje – po přepnutí zpět je všechno, jak bylo.
+    </p>
+    <div id="grid" hidden></div>
+    <script type="module" src="./topeni-podoby.ts"></script>
+  </body>
+</html>

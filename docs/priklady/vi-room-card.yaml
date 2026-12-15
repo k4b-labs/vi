@@ -1,0 +1,17 @@
+# Karta Místnost: stačí oblast – teplota, vlhkost, hodnoty, přítomnost, okna, dveře, co hraje a přepínače se najdou samy.
+type: custom:vi-room-card
+area: obyvak
+---
+# Vlastní přepínače a výjimky, klepnutí otevře stránku místnosti.
+type: custom:vi-room-card
+area: Kuchyně
+controls: [light.kuchyn_linka, switch.kavovar]
+exclude: [noční]
+tap_action:
+  action: navigate
+  navigation_path: /dashboard-dum/kuchyne
+---
+# Zjednodušená: záhlaví a štítky.
+type: custom:vi-room-card
+area: loznice
+layout: compact

@@ -1,0 +1,35 @@
+# Karta Domácí baterie. Stačí čidlo stavu nabití (%) – výkon, energie dnes, teplota, zdraví, cykly, články,
+# vyvažování, režim střídače, cílové SoC a rezerva téhož zařízení se najdou samy.
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_charge
+---
+# Integrace hlásí nabíjení zápornou hodnotou, kapacita pro odhad času, graf výkonu.
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_charge
+invert_power: true
+capacity: 10.2
+graph_source: power
+---
+# Ručně vybrané ovládání a články (např. ESPHome JK-BMS a jiný střídač).
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_charge
+mode_entity: select.inverter_work_mode
+target_entity: number.battery_charge_target_soc
+reserve_entity: number.battery_reserve_soc
+force_charge_entity: switch.inverter_grid_charge
+balancing_entity: binary_sensor.jk_bms_balancing
+cells: [sensor.jk_bms_cell_voltage_1, sensor.jk_bms_cell_voltage_2, sensor.jk_bms_cell_voltage_3, sensor.jk_bms_cell_voltage_4]
+---
+# Služba bez entity (např. Huawei forcible charge) jako vlastní předvolba.
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_capacity
+presets:
+  - name: Nabít ze sítě
+    icon: mdi:transmission-tower-import
+    entity: script.battery_force_charge
+    action: run
+---
+# Zjednodušená podoba: záhlaví a proužek nabití.
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_charge
+layout: compact

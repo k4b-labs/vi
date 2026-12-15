@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vi – ukázka karet</title>
+    <style>
+      /* Ukázková stránka mimo HA (vývoj a snímky). Pozadí podobné referenci. */
+      body {
+        margin: 0;
+        padding: 24px 16px;
+        min-height: 100vh;
+        box-sizing: border-box;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        color: #f4f5f8;
+        background: radial-gradient(120% 80% at 10% 0%, #3a2a4a 0%, #1b2430 45%, #0f1a1e 100%) fixed;
+      }
+      h2 {
+        font-weight: 600;
+        font-size: 15px;
+        opacity: 0.7;
+        margin: 24px 0 10px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      /* Editor v ukázce napodobuje dialog HA (světlejší povrch, motiv HA). */
+      .editor-box {
+        width: 420px;
+        max-width: 100%;
+        padding: 8px 16px;
+        border-radius: 12px;
+        background: #1f2127;
+        --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b;
+        --divider-color: rgba(225, 225, 225, 0.12);
+        --card-background-color: #26282e;
+        --primary-color: #03a9f4;
+      }
+      .iconbox {
+        width: 96px;
+        height: 112px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        color: #f4f5f8;
+        font: 11px/1.2 Roboto, sans-serif;
+        padding: 6px 4px;
+        --vi-icon-size: 72px;
+      }
+      .w280 { width: 280px; }
+      .w380 { width: 380px; }
+      .w640 { width: 640px; max-width: 100%; }
+    </style>
+  </head>
+  <body>
+    <h2>Editor karty (živý náhled)</h2>
+    <div class="row editor-row">
+      <div class="editor-box"><vi-mode-card-editor id="editor"></vi-mode-card-editor></div>
+      <vi-mode-card class="w380" id="edited"></vi-mode-card>
+    </div>
+    <h2>Ikony Vi · vypnuto / zapnuto (klepnutím přepneš)</h2>
+    <div class="row" id="icons"></div>
+    <h2>Předvolby jako akce: hodnota, lampa (hlavní ikona), strop, větrák, scéna · vpravo klasické ikony</h2>
+    <div class="row">
+      <vi-mode-card class="w380" data-config="actions"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="actions_off"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="actions_classic"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="actions_tint"></vi-mode-card>
+    </div>
+    <h2>Palety (karta zapnutá, záře kolem karty zapnutá)</h2>
+    <div class="row" id="palettes"></div>
+    <h2>Zapnuto · 280 / 380 / 640 px</h2>
+    <div class="row">
+      <vi-mode-card class="w280" data-config="on"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="on"></vi-mode-card>
+      <vi-mode-card class="w640" data-config="on"></vi-mode-card>
+    </div>
+    <h2>Vypnuto · nedostupné · chybějící entita</h2>
+    <div class="row">
+      <vi-mode-card class="w380" data-config="off"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="unavailable"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="missing"></vi-mode-card>
+    </div>
+    <h2>Zjednodušená podoba (layout: compact) · zapnuto / vypnuto / 280 px</h2>
+    <div class="row">
+      <vi-mode-card class="w380" data-config="compact"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="compact_off"></vi-mode-card>
+      <vi-mode-card class="w280" data-config="compact"></vi-mode-card>
+    </div>
+    <h2>Vlastní vzhled (style:) · drobné prvky · mimo rozsah (posuvník 1 px → 12 px)</h2>
+    <div class="row">
+      <vi-mode-card class="w380" data-config="small"></vi-mode-card>
+      <vi-mode-card class="w380" data-config="clamped"></vi-mode-card>
+    </div>
+    <script type="module" src="./demo.ts"></script>
+  </body>
+</html>

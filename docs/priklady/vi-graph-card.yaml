@@ -1,0 +1,145 @@
+# Karta Graf (custom:vi-graph-card) – ukázky. Entity „vi_graf_*“ jsou v testovacím HA
+# (packages/vi_graf_test.yaml).
+
+# 1) Teplota venku a vlhkost, dvě osy, přepínač období a pásma nízkého tarifu
+type: custom:vi-graph-card
+name: Venku
+entities:
+  - sensor.vi_graf_venku
+  - entity: sensor.vi_graf_vlhkost
+    axis: right
+    kind: line
+period_switch: true
+periods: [24h, 7d, 30d]
+bands:
+  - entity: binary_sensor.vi_graf_nizky_tarif
+---
+# 2) Spotřeba po dnech (rozdíl měřiče za den), v záhlaví součet za 7 dní
+type: custom:vi-graph-card
+chart: bars
+entities: [sensor.vi_graf_spotreba]
+period: 7d
+---
+# 3) Spotřeba dnes po hodinách a porovnání se včerejškem
+type: custom:vi-graph-card
+chart: bars
+entities: [sensor.vi_graf_spotreba]
+period: today
+compare: true
+---
+# 4) Příkon schodovitě s kurzorem, minimum / průměr / maximum
+type: custom:vi-graph-card
+entities: [sensor.vi_graf_prikon]
+kind: step
+---
+# 5) Pruhy: baterie (barva podle hodnoty), nádrž s kapacitou z entity, časovač pračky
+type: custom:vi-graph-card
+chart: progress
+name: Přehled
+entities:
+  - input_number.vi_graf_baterie_zamek
+  - input_number.vi_graf_baterie_cidlo
+  - entity: input_number.vi_graf_nadrz
+    max: input_number.vi_graf_nadrz_kapacita
+  - timer.vi_graf_pracka
+thresholds:
+  - { value: 0, color: "#ff6b6b" }
+  - { value: 20, color: "#ffb43a" }
+  - { value: 50, color: "#3fcf7a" }
+---
+# 6) Kruhy baterií
+type: custom:vi-graph-card
+chart: ring
+name: Baterie
+entities: [input_number.vi_graf_baterie_zamek, input_number.vi_graf_baterie_cidlo]
+---
+# 7) Víc grafů nad sebou: výkon nahoře, teploty s pásmy dole (zkušební entity Vi graf).
+type: custom:vi-graph-card
+name: Venku a příkon
+legend: true
+entities:
+  - { entity: sensor.vi_graf_prikon, kind: step }
+  - { entity: sensor.vi_graf_venku, panel: 1 }
+  - { entity: sensor.vi_graf_vlhkost, panel: 1, axis: right, kind: line }
+panels:
+  - { name: Příkon, height: 0.6 }
+  - { name: Teplota a vlhkost, bands: [{ entity: binary_sensor.vi_graf_nizky_tarif }] }
+---
+# 8) Skládané sloupce po hodinách s popisky uvnitř a čárou na pravé ose.
+type: custom:vi-graph-card
+chart: bars
+period: today
+stack: stack
+labels: inside
+entities:
+  - sensor.vi_graf_spotreba
+  - { entity: sensor.vi_graf_prikon, kind: line, axis: right }
+---
+# 9) Kladné a záporné: dodávka do sítě obráceně pod nulou (barva pod nulou).
+type: custom:vi-graph-card
+chart: bars
+stack: stack
+negative_color: "#ff5d5d"
+entities:
+  - sensor.vi_graf_ze_site
+  - { entity: sensor.vi_graf_do_site, invert: true }
+---
+# 10) Porovnání spotřebičů dnes, seřazené od největší.
+type: custom:vi-graph-card
+chart: rank
+name: Spotřebiče dnes
+value_mode: period
+period: today
+sort: desc
+entities: [sensor.vi_graf_pracka, sensor.vi_graf_mycka, sensor.vi_graf_lednice]
+---
+# 11) Na dvě strany (pyramida): odběr vlevo, dodávka vpravo, po dnech.
+type: custom:vi-graph-card
+chart: rank
+two_sided: true
+period: 7d
+entities:
+  - { entity: sensor.vi_graf_ze_site, side: left }
+  - { entity: sensor.vi_graf_do_site, side: right }
+---
+# 12) Podíly zdrojů za 7 dní (prstenec se součtem uprostřed; share_shape: pie = koláč).
+type: custom:vi-graph-card
+chart: share
+value_mode: period
+period: 7d
+share_labels: both            # value / percent / both
+entities: [sensor.vi_graf_z_panelu, sensor.vi_graf_z_baterie, sensor.vi_graf_ze_site]
+---
+# 13) Rok po měsících s popisky a zkrácenými čísly.
+type: custom:vi-graph-card
+chart: bars
+period: 365d
+labels: "on"
+short_numbers: true
+entities: [sensor.vi_graf_spotreba]
+---
+# 14) Návrh 22: hladká čára jako mini-graph-card (vlastní období v hodinách, body za hodinu) a trend.
+type: custom:vi-graph-card
+entities: [sensor.vi_graf_venku]
+hours: 6
+points_per_hour: 4
+trend: delta
+trend_span: 3
+---
+# 15) Předpověď FVE přerušovaně (Solcast / Open-Meteo / Forecast.Solar v atributech) a počasí.
+type: custom:vi-graph-card
+future: 12
+legend: true
+entities:
+  - { entity: sensor.vi_graf_vykon_panelu, forecast: sensor.vi_graf_predpoved_fve }
+  - { entity: sensor.vi_graf_venku, forecast: weather.demo_weather_south, axis: right, kind: line }
+---
+# 16) Pruhy událostí pod grafem, posun ◀ ▶ a přiblížení.
+type: custom:vi-graph-card
+entities: [sensor.vi_graf_venku]
+period_nav: true
+zoom: true
+events:
+  - { entity: binary_sensor.vi_graf_kotel, name: Kotel, color: "#ff7a3a" }
+  - { entity: binary_sensor.vi_graf_okno, name: Okno, size: s }
+  - { entity: binary_sensor.vi_graf_nizky_tarif, name: Tarif, show: all }

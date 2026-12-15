@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d7891"/><stop offset="1" stop-color="#a9b7c2"/></linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b6b68"/><stop offset="1" stop-color="#3f3f3d"/></linearGradient>
+  </defs>
+  <rect width="640" height="200" fill="url(#sky)"/>
+  <rect y="180" width="640" height="180" fill="#4c6a3c"/>
+  <polygon points="250,180 390,180 560,360 80,360" fill="url(#road)"/>
+  <rect x="40" y="90" width="170" height="110" fill="#c9b79c"/>
+  <polygon points="30,95 125,40 220,95" fill="#8a4b3a"/>
+  <rect x="90" y="130" width="40" height="70" fill="#5a3b2a"/>
+  <rect x="150" y="120" width="40" height="30" fill="#2c3d4c"/>
+  <g stroke="#2b2b2b" stroke-width="5">
+    <line x1="240" y1="120" x2="240" y2="200"/><line x1="400" y1="120" x2="400" y2="200"/>
+    <line x1="240" y1="135" x2="400" y2="135"/><line x1="240" y1="185" x2="400" y2="185"/>
+    <line x1="270" y1="135" x2="270" y2="185"/><line x1="300" y1="135" x2="300" y2="185"/><line x1="340" y1="135" x2="340" y2="185"/><line x1="370" y1="135" x2="370" y2="185"/>
+  </g>
+  <circle cx="520" cy="150" r="55" fill="#3d5a30"/><rect x="512" y="190" width="16" height="30" fill="#4a3424"/>
+  <text x="620" y="345" font-family="monospace" font-size="16" fill="#fff" text-anchor="end">CAM-01</text>
+</svg>

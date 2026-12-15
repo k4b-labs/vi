@@ -1,0 +1,14 @@
+# Karta Baterie. Bez nastavení najde všechny baterie, slabé (pod 20 %) jsou nahoře a červené.
+type: custom:vi-battery-card
+---
+# Jen slabé baterie pod 30 %, bez telefonů a auta.
+type: custom:vi-battery-card
+name: Vyměnit baterie
+low: 30
+only_low: true
+exclude: [telefon, phone, sensor.auto_baterie]
+---
+# Čipy s nejslabšími pěti bateriemi.
+type: custom:vi-battery-card
+layout: chips
+max_rows: 5

@@ -1,0 +1,16 @@
+# Karta Časovač. Stačí pomocník Časovač – délky 5, 10, 15 a 30 min jsou výchozí předvolby.
+type: custom:vi-timer-card
+entity: timer.kuchyn
+---
+# Kuchyňská minutka s vlastními délkami, tlačítkem +2 min a bez Zrušit.
+type: custom:vi-timer-card
+entity: timer.kuchyn
+name: Minutka
+durations: [1, 3, 5, 8, 12, 20]
+add_minutes: 2
+cancel: false
+---
+# Zjednodušená podoba do mřížky (záhlaví a proužek).
+type: custom:vi-timer-card
+entity: timer.kuchyn
+layout: compact
