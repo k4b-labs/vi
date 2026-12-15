@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Popup (`custom:vi-popup-card`)
+# Popup
+
+**Card type:** `custom:vi-popup-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A pop-up window with cards inside (Vi cards and others). On the dashboard the card itself stays hidden; the window opens with a "Navigate" (or "Open popup") action to its address, e.g. `#kitchen`, from any card, even from another dashboard page. In the editor and in dashboard edit mode you see a full preview with an Open button.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 <img src="../snimky/popup-380.png" width="380" alt="">
 
@@ -51,20 +58,20 @@ Common options (`style`, `css` …) are described in the Mode card doc ([`mode.m
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Popup (`custom:vi-popup-card`)
+# Karta Popup
+
+**Typ karty:** `custom:vi-popup-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Vyskakovací okno s kartami (Vi i jinými). Na nástěnce je karta sama skrytá; okno se otevře akcí „Přejít na“ (nebo „Otevřít popup“) s jeho adresou, např. `#kuchyn`, z jakékoli karty, i z jiné stránky nástěnky. V editoru a v režimu úprav nástěnky je vidět celý náhled s tlačítkem Otevřít.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 <img src="../snimky/popup-380.png" width="380" alt="">
 
@@ -108,10 +115,3 @@ Společné volby (`style`, `css` …) jsou popsané u karty Režim ([`mode.md`](
 - Pro každou místnost jeden popup; otevři ho z karty Místnost akcí `tap_action: navigate` na `#mistnost`.
 - Popup spuštěný zvonkem nebo čidlem pohybu se otevře na všech otevřených zařízeních.
 - Adresa musí být na nástěnce jedinečná a začínat `#`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

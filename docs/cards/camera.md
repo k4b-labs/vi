@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Camera card (`custom:vi-camera-card`)
+# Camera card
+
+**Card type:** `custom:vi-camera-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A camera image (`camera` entity). The card shows a **snapshot refreshed every 10 s**, only while the card is visible (saves the tablet and the battery); the snapshot time is in the top left. **Tapping the image** opens a window with a large live image, and in the window a tap = full screen; a hold = HA details. Optionally a live image right on the card (HLS when both the camera and the browser support it, otherwise MJPEG through HA; it stops when the card scrolls out of view). Below the image are **switches** (a gate light, a gate - presets with any entity) and More values. **PTZ**: arrows and zoom over the image, each one is an HA action. **Motion sensor**: a Motion label and an outline around the image. The simplified layout = a row with a preview instead of an icon, the minimalist one = a tile with a preview.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Camera card](../snimky/kamera-380.png)
 
@@ -52,20 +59,20 @@ Examples: `docs/priklady/vi-camera-card.yaml`.
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Kamera (`custom:vi-camera-card`)
+# Karta Kamera
+
+**Typ karty:** `custom:vi-camera-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Obraz kamery (entita `camera`). Na kartě je **snímek obnovovaný po 10 s**, jen když je karta vidět (šetří tablet i baterii); vlevo nahoře čas snímku. **Ťuknutí na obraz** otevře okno s velkým živým obrazem, v okně ťuknutí = celá obrazovka; podržení = podrobnosti HA. Volitelně živý obraz přímo na kartě (HLS, když ho kamera i prohlížeč umí, jinak MJPEG přes HA; zastaví se, když karta zmizí z obrazovky). Pod obrazem **přepínače** (světlo u brány, brána – předvolby s libovolnou entitou) a Další hodnoty. **PTZ**: šipky a přiblížení přes obraz, každá je akce HA. **Čidlo pohybu**: štítek Pohyb a obrys obrazu. Zjednodušená podoba = řádek s náhledem místo ikony, minimalistická = dlaždice s náhledem.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Kamera](../snimky/kamera-380.png)
 
@@ -110,10 +117,3 @@ elements: { camera_power: true, recordings: false, detections: false }
 Zabezpečení: `cameras:` (náhledy nad režimy, živý obraz v okně poplachu; u kamery `sensor:`). Zámek: `camera_entity:` (náhled a okno s živým obrazem), `by_entity:` a `texts: { by: false }` (kdo a čím odemkl). Audio: `compact_cover: true` (obal alba ve zjednodušené podobě).
 
 Příklady: `docs/priklady/vi-camera-card.yaml`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

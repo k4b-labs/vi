@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Universal (`custom:vi-template-card`)
+# Universal
+
+**Card type:** `custom:vi-template-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Your own card from Home Assistant templates: primary and secondary text, icon, icon colour and highlight come from a template, plus values, presets and a slider like on every Vi card.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -49,20 +56,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Univerzální (`custom:vi-template-card`)
+# Karta Univerzální
+
+**Typ karty:** `custom:vi-template-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Vlastní karta ze šablon Home Assistantu: hlavní a vedlejší text, ikona, barva ikony a zvýraznění podle šablony, k tomu hodnoty, předvolby a posuvník jako u každé karty Vi.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -104,10 +111,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Funguje i bez entity: uvítání, hodiny, shrnutí počasí.
 - S `tap_action` z ní uděláš tlačítko pro libovolnou službu nebo stránku.
 - Šablony drž krátké; chyba v šabloně ukáže prázdný text, kartu nerozbije.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

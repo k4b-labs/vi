@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Timer (`custom:vi-timer-card`)
+# Timer
+
+**Card type:** `custom:vi-timer-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Kitchen-style timer for a Home Assistant `timer` helper: a large countdown with a progress bar, Start, Pause, Cancel, duration presets, an "add a minute" button and a Done chip when the time runs out.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -47,20 +54,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Časovač (`custom:vi-timer-card`)
+# Karta Časovač
+
+**Typ karty:** `custom:vi-timer-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Minutka pro pomocníka Home Assistantu `timer`: velký odpočet s proužkem průběhu, Spustit, Pozastavit, Zrušit, předvolby délek, tlačítko „přidat minutu“ a štítek Hotovo po doběhnutí.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -100,10 +107,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Časovač založ v Nastavení → Zařízení a služby → Pomocníci; karta nic dalšího nepotřebuje.
 - Krátké vlastní `durations` (např. 1, 3, 5) se hodí na kuchyňský tablet.
 - Více časovačů vedle sebe v mřížce: `compact`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

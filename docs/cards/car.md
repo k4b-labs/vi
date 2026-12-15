@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Car card (`custom:vi-car-card`)
+# Car card
+
+**Card type:** `custom:vi-car-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 An electric car, a hybrid or a combustion car. Just pick one car entity (ideally the lock or the location) and the card finds the rest on the same device; each one can be overridden in the editor.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 - the default Vi car image (with a cable while charging; it can be replaced with your own from the `www` folder or from an entity), and with doors open a top-down view with blinking parts,
 - range, a battery / fuel bar with a limit marker,
@@ -27,20 +34,20 @@ More samples: [docs/priklady/vi-car-card.yaml](../priklady/vi-car-card.yaml). Sc
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Auto (`custom:vi-car-card`)
+# Karta Auto
+
+**Typ karty:** `custom:vi-car-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Elektromobil, hybrid i spalovací auto. Stačí vybrat jednu entitu auta (nejlépe zámek nebo polohu), ostatní karta najde u stejného zařízení; každou jde v editoru přepsat.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 - výchozí obrázek auta od Vi (s kabelem při nabíjení; jde nahradit vlastním ze složky `www` nebo z entity), při otevřených dveřích pohled shora s blikajícími díly,
 - dojezd, proužek baterie / paliva se značkou limitu,
@@ -60,10 +67,3 @@ confirm:
 ```
 
 Další ukázky: [docs/priklady/vi-car-card.yaml](../priklady/vi-car-card.yaml). Snímky: `docs/snimky/auto-*.png`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

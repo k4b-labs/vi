@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Pool card (`custom:vi-pool-card`)
+# Pool card
+
+**Card type:** `custom:vi-pool-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A pool in one card: the water temperature on a scale with a green zone around the target temperature, other temperatures (air, inlet), the target temperature on a slider with a colored track, water measurements (pH, ORP, chlorine, salt, TDS, filter pressure) on scales with a recommended range (outside the range = a red label) and devices as tiles: filtration, heating, light, modes. A device can have a second state entity (`mode_entity`, e.g. a manual mode): a tap toggles it and the tile shows its text (Manual / Automatic by default, custom `mode_on_text` / `mode_off_text`). Vi icons start moving by themselves when the device runs. A confirmation within a time range (`confirm_hours`, e.g. quiet hours) adds a warning when turning on, optionally a label on a running pump. The label "running for more than N h" = a status label with `for_hours`. The switch in the header is any entity (optional). The earlier keys `manual`, `quiet_hours` and `long_run_hours` still work. The mini graph shows the water temperature, and with `heat_power_entity` the heating power too.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Pool card](../snimky/bazen-380.png)
 
@@ -53,20 +60,20 @@ Examples: `docs/priklady/vi-pool-card.yaml`.
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Bazén (`custom:vi-pool-card`)
+# Karta Bazén
+
+**Typ karty:** `custom:vi-pool-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Bazén v jedné kartě: teplota vody na stupnici se zelenou zónou kolem požadované teploty, další teploty (vzduch, přítok), požadovaná teplota posuvníkem s barevnou dráhou, měření vody (pH, ORP, chlor, sůl, TDS, tlak filtru) na stupnicích s doporučeným rozsahem (mimo rozsah = červený štítek) a zařízení jako dlaždice: filtrace, ohřev, světlo, režimy. Zařízení může mít druhou entitu stavu (`mode_entity`, třeba ruční režim): ťuknutí ji přepne a dlaždice ukáže její text (výchozí Ruční / Automatika, vlastní `mode_on_text` / `mode_off_text`). Ikony Vi se samy rozpohybují, když zařízení běží. Potvrzení v čase od–do (`confirm_hours`, třeba noční klid) přidá k zapnutí upozornění, volitelně štítek u běžícího čerpadla. Štítek „běží déle než N h“ = stavový štítek s `for_hours`. Vypínač v záhlaví je libovolná entita (nepovinná). Dřívější klíče `manual`, `quiet_hours` a `long_run_hours` dál fungují. Mini graf ukáže teplotu vody, s `heat_power_entity` i výkon ohřevu.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Bazén](../snimky/bazen-380.png)
 
@@ -112,10 +119,3 @@ areas:                                           # jen u vlastní fotky; vestav�
 ```
 
 Příklady: `docs/priklady/vi-pool-card.yaml`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

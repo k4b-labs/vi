@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Irrigation (`custom:vi-irrigation-card`)
+# Irrigation
+
+**Card type:** `custom:vi-irrigation-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Irrigation zones: what is running and how much time is left, run duration, rain delay, a rain chip from the forecast, soil moisture, the next run and Stop all.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -50,20 +57,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Zavlažování (`custom:vi-irrigation-card`)
+# Karta Zavlažování
+
+**Typ karty:** `custom:vi-irrigation-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Zóny zavlažování: co běží a kolik zbývá, délka zálivky, pauza kvůli dešti, štítek deště z předpovědi, vlhkost půdy, další zalévání a Zastavit vše.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -106,10 +113,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Přidej `weather_entity`, ať je vidět, kdy přijde déšť.
 - Zóny s `moisture_entity` ukážou vlhkost půdy vedle názvu.
 - Tlačítko Zastavit vše je po ruce vždy, když něco běží.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

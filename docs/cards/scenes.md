@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Scenes and scripts card (`custom:vi-scenes-card`)
+# Scenes and scripts card
+
+**Card type:** `custom:vi-scenes-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A grid of tiles that run scenes, scripts, buttons and automations (any other entity is toggled). The active scene is highlighted: until its lights change (the default; scenes with different lights can be active at the same time, and a newer scene sharing a light cancels the older one), the one last run from the card, or based on an `input_select` / `select` helper that the card switches itself when running. A running script pulses and a tap stops it; after running, the icon briefly shows ✓. Without a list of scenes, it makes tiles from the helper's options. Layouts: tiles, chips (`layout: compact`) and icons only (`layout: minimal`). Holding a tile opens the details. Optional: ↶ Restore the previous state of the lights (with several scenes, a choice of which one to restore), a brightness slider for the active scene, tapping the active scene turns off its lights, a window with the script's fields before running, groups by room, a state under the tile name, and a carousel (`arrange: wheel`): scenes on a rotating ring, dragging rotates it, tapping the middle one runs it, tapping a side one rotates and runs it (or only rotates, `side_tap: rotate`).
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Scenes and scripts card](../snimky/sceny-380.png)
 
@@ -37,20 +44,20 @@ More examples: [docs/priklady/vi-scenes-card.yaml](../priklady/vi-scenes-card.ya
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Scény a skripty (`custom:vi-scenes-card`)
+# Karta Scény a skripty
+
+**Typ karty:** `custom:vi-scenes-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Mřížka dlaždic, které spouští scény, skripty, tlačítka a automatizace (jiná entita se přepne). Aktivní scéna je zvýrazněná: dokud se její světla nezmění (výchozí; scény s různými světly můžou svítit zároveň, novější scéna se společným světlem starší zruší), naposledy spuštěná z karty, nebo podle pomocníka `input_select` / `select`, který karta při spuštění sama přepne. Běžící skript pulzuje a ťuknutí ho zastaví, po spuštění ikona krátce ukáže ✓. Bez seznamu scén udělá dlaždice z možností pomocníka. Podoby: dlaždice, čipy (`layout: compact`) a jen ikony (`layout: minimal`). Podržení dlaždice otevře podrobnosti. Volitelně: ↶ Vrátit předchozí stav světel (při více scénách s výběrem, kterou vrátit), posuvník jasu aktivní scény, ťuknutí na aktivní scénu vypne její světla, okno s poli skriptu před spuštěním, skupiny po místnostech, stav pod názvem dlaždice a kolotoč (`arrange: wheel`): scény na otáčejícím se kruhu, táhnutím se otáčí, ťuknutí na prostřední spustí, na boční otočí a spustí (nebo jen otočí, `side_tap: rotate`).
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Scény a skripty](../snimky/sceny-380.png)
 
@@ -80,10 +87,3 @@ scenes:
 Odezvu spuštění (✓, běžící skript pulzuje a ťuknutí ho zastaví) mají volitelně i karty Entity a Tlačítko: `run_feedback: true`.
 
 Další příklady: [docs/priklady/vi-scenes-card.yaml](../priklady/vi-scenes-card.yaml).
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

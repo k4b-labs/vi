@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Room (`custom:vi-room-card`)
+# Room
+
+**Card type:** `custom:vi-room-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 An area as a tile: temperature and humidity, values, presence, open windows and doors, what is playing and quick switches for the lights. The entities of the area are found automatically.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -47,20 +54,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Místnost (`custom:vi-room-card`)
+# Karta Místnost
+
+**Typ karty:** `custom:vi-room-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Oblast jako dlaždice: teplota a vlhkost, hodnoty, přítomnost, otevřená okna a dveře, co hraje a rychlé přepínače světel. Entity oblasti se najdou samy.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -100,10 +107,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Dej entity v Home Assistantu do správné oblasti a karta si vystačí s `area`.
 - `exclude` odstraní nechtěná světla nebo čidla (třeba noční světlo).
 - `layout: compact` se hodí do mřížky místností.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

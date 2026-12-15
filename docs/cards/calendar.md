@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Calendar (`custom:vi-calendar-card`)
+# Calendar
+
+**Card type:** `custom:vi-calendar-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Agenda from several calendars grouped by day, a week strip, an Add event button and waste collection shown as tiles such as "tomorrow" or "in 5 days".
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -48,20 +55,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Kalendář (`custom:vi-calendar-card`)
+# Karta Kalendář
+
+**Typ karty:** `custom:vi-calendar-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Agenda z více kalendářů po dnech, týdenní pás, tlačítko Přidat událost a svoz odpadu jako dlaždice „zítra“, „za 5 dní“.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -102,10 +109,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - S `layout: waste` vznikne samostatná karta svozu; dej ji vedle agendy.
 - Každému kalendáři dej vlastní `color`, ať se zdroje rozliší.
 - Svoz z ICS kalendáře obce funguje přes `waste` s `match`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

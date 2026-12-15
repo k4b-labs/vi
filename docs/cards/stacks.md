@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Card stacks (`custom:vi-vertical-stack-card`, `custom:vi-horizontal-stack-card`)
+# Card stacks
+
+**Card type:** `custom:vi-vertical-stack-card`, `custom:vi-horizontal-stack-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Vi - Vertical (one below another) and Vi - Horizontal (side by side): a single glass card containing any cards (Vi or others). In Horizontal, wide cards are drawn at their normal width and scaled down to fit.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ```yaml
 type: custom:vi-horizontal-stack-card
@@ -20,20 +27,20 @@ cards:
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Skupiny karet (`custom:vi-vertical-stack-card`, `custom:vi-horizontal-stack-card`)
+# Skupiny karet
+
+**Typ karty:** `custom:vi-vertical-stack-card`, `custom:vi-horizontal-stack-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Vi – Vertical (pod sebou) a Vi – Horizontal (vedle sebe): jedna skleněná karta, uvnitř libovolné karty (Vi i jiné). V Horizontal se široké karty kreslí v normální šířce a zmenší se, aby se vešly.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ```yaml
 type: custom:vi-horizontal-stack-card
@@ -46,10 +53,3 @@ cards:
   - type: custom:vi-light-card
     entity: light.kuchyn
 ```
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

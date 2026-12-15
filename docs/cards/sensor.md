@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Sensor card (`custom:vi-sensor-card`)
+# Sensor card
+
+**Card type:** `custom:vi-sensor-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Temperature, humidity, power draw, CO₂ and binary sensors (doors, motion). The value in large type, a trend and a mini history graph reaching the card's edges; a binary sensor shows its state in words and history bars. Colors by value tint the value, the icon and the graph. Up to 4 sensors in one card.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Sensor card](../snimky/senzor-380.png)
 
@@ -25,20 +32,20 @@ values:
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Senzor (`custom:vi-sensor-card`)
+# Karta Senzor
+
+**Typ karty:** `custom:vi-sensor-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Teplota, vlhkost, příkon, CO₂ i binární senzory (dveře, pohyb). Hodnota velkým písmem, trend a mini graf historie až k okrajům karty; binární senzor stav slovy a pruhy historie. Barvy podle hodnoty obarví hodnotu, ikonu i graf. Až 4 senzory v jedné kartě.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Senzor](../snimky/senzor-380.png)
 
@@ -56,10 +63,3 @@ multi: grid                      # graph = čáry v jednom grafu, row = vedle se
 values:
   - { attribute: stat_min, name: Minimum }   # stat_min / stat_max / stat_mean za období grafu
 ```
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

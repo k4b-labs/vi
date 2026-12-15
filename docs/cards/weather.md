@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Weather card (`custom:vi-weather-card`)
+# Weather card
+
+**Card type:** `custom:vi-weather-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 The current temperature, an hourly forecast with precipitation and a daily forecast with a temperature bar, a "Rain from 5:00 PM" label and a radar. Tapping a day shows its hours (if the forecast has no hours, its summary). The horizontal strips do not move on their own while you scroll the page.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Weather card](../snimky/pocasi-380.png)
 
@@ -45,20 +52,20 @@ The simplified layout (`layout: compact`) shows the temperature and four days, t
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Počasí (`custom:vi-weather-card`)
+# Karta Počasí
+
+**Typ karty:** `custom:vi-weather-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Teplota teď, předpověď po hodinách se srážkami a po dnech s pruhem teplot, štítek „Déšť od 17:00“ a radar. Ťuknutí na den ukáže jeho hodiny (bez hodin v předpovědi jeho souhrn). Vodorovné pásy se při rolování stránky samy neposunou.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Počasí](../snimky/pocasi-380.png)
 
@@ -96,10 +103,3 @@ status:                                    # výstrahy jako štítky
 Štítek deště z předpovědi jde přidat i na jiné karty: u **Rolet** a **Zabezpečení** `status: [{ kind: rain, entity: weather.domov }]` (u Zabezpečení jen s otevřeným oknem). Východ a západ slunce jsou i v Dalších hodnotách (`{ entity: sun.sun, attribute: next_setting }`) a Fotorámeček umí kreslené ikony počasí (`weather_icons: vi`).
 
 Zjednodušená (`layout: compact`) ukáže teplotu a čtyři dny, minimalistická (`layout: minimal`) ikonu a teplotu. Údaje pod záhlavím (pocitově, vítr, vlhkost, UV…) se mění v Předvolby a hodnoty → Další hodnoty.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

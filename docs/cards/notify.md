@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Notifications (`custom:vi-notify-card`)
+# Notifications
+
+**Card type:** `custom:vi-notify-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Everything that wants your attention in one place: Home Assistant notifications (with a dismiss button), repairs, available updates and your own alerts built from entities. Repairs and updates are shown to administrators only.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -50,20 +57,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Upozornění (`custom:vi-notify-card`)
+# Karta Upozornění
+
+**Typ karty:** `custom:vi-notify-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Vše, co chce pozornost, na jednom místě: oznámení Home Assistantu (se zavřením), opravy, dostupné aktualizace a vlastní upozornění z entit. Opravy a aktualizace vidí jen správce.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -106,10 +113,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Klepnutí na opravu otevře stránku oprav, klepnutí na upozornění otevře entitu.
 - `hide_empty: true` drží nástěnku čistou: karta se objeví, až když se něco děje.
 - Vlastní upozornění jsou nejsnazší cesta k „okno otevřené“ nebo „moc CO2“ bez automatizací.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

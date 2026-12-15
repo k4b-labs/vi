@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Mode card (`custom:vi-mode-card`)
+# Mode card
+
+**Card type:** `custom:vi-mode-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A power switch, round dial, presets and a slider in one card. Both the dial and the slider work with `input_number`, `number`, a light (brightness, color temperature, color), a fan, a cover, a thermostat, a humidifier and a media player.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -63,20 +70,20 @@ elements: { stepper: true }            # - / + buttons below the dial
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Režim (`custom:vi-mode-card`)
+# Karta Režim
+
+**Typ karty:** `custom:vi-mode-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Vypínač, kruhový ovladač, předvolby a posuvník v jedné kartě. Ovladač i posuvník umí `input_number`, `number`, světlo (jas, teplota barvy, barva), ventilátor, roletu, termostat, zvlhčovač a přehrávač.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -132,10 +139,3 @@ second_max: 100
 dial_inner_tokens: { dial-style: dots } # vlastní styl druhého oblouku (stejné volby jako hlavní)
 elements: { stepper: true }            # tlačítka − / + pod ovladačem
 ```
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

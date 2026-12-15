@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Blinds and pergola card (`custom:vi-cover-card`)
+# Blinds and pergola card
+
+**Card type:** `custom:vi-cover-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Roller blinds, venetian blinds, awnings, louvered pergolas, curtains, garage doors and gates (`cover` entities). Open / Stop / Close buttons (the direction of movement is highlighted), a position slider with preset dots, a slat slider (or a round dial), presets Open / Shade / Closed and a status such as "Closing · 40 %". The card shows only what the device can do: a garage door without a position has only the buttons, a pergola only the slats. The icon follows the type of blind and its state.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Blinds and pergola card](../snimky/rolety-380.png)
 
@@ -50,20 +57,20 @@ Examples: `docs/priklady/vi-cover-card.yaml`.
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Rolety a pergola (`custom:vi-cover-card`)
+# Karta Rolety a pergola
+
+**Typ karty:** `custom:vi-cover-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Rolety, žaluzie, markýzy, pergoly s lamelami, závěsy, garážová vrata a brány (entity `cover`). Tlačítka Otevřít / Stop / Zavřít (směr pohybu je zvýrazněný), posuvník polohy s tečkami předvoleb, posuvník lamel (nebo kruhový ovladač), předvolby Otevřeno / Stín / Zavřeno a stav „Zavírá se · 40 %“. Karta ukáže jen to, co zařízení umí: vrata bez polohy mají jen tlačítka, pergola jen lamely. Ikona podle druhu rolety a stavu.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Rolety a pergola](../snimky/rolety-380.png)
 
@@ -106,10 +113,3 @@ minimal: { control: slider }       # minimalistická podoba s posuvníkem
 V kartě Entity má řádek rolety `cover_control: slider | arrows`.
 
 Příklady: `docs/priklady/vi-cover-card.yaml`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

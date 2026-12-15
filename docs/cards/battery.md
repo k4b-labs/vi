@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Batteries (`custom:vi-battery-card`)
+# Batteries
+
+**Card type:** `custom:vi-battery-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Overview of the batteries of your devices (sensors, remotes, phones …): found automatically, the weakest on top, colour by level. Can show only the low ones. A solar home battery has its own Home battery card.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -47,20 +54,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Baterie (`custom:vi-battery-card`)
+# Karta Baterie
+
+**Typ karty:** `custom:vi-battery-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Přehled baterií zařízení (čidla, ovladače, telefony …): najdou se samy, nejslabší jsou nahoře, barva podle úrovně. Umí i jen slabé baterie. Domácí úložiště u fotovoltaiky má kartu Domácí baterie.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -100,10 +107,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Stačí karta bez nastavení; přes `exclude` vynech zařízení, která tě nezajímají.
 - `only_low: true` na hlavní nástěnce ukáže jen to, co chce pozornost.
 - `layout: chips` s `max_rows: 5` je úzký pás „nejslabší baterie“.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

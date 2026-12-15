@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Fan (`custom:vi-fan-card`)
+# Fan
+
+**Card type:** `custom:vi-fan-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Fan, air purifier or humidifier in one card: speed (dial or slider), presets, oscillation and direction, target humidity, and the air quality, humidity, temperature, filter and water tank sensors of the same device. The icon spins faster with higher speed, and chips such as "Refill water" or "Replace filter" appear when needed.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -45,20 +52,20 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Ventilátor (`custom:vi-fan-card`)
+# Karta Ventilátor
+
+**Typ karty:** `custom:vi-fan-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Ventilátor, čistička vzduchu nebo zvlhčovač v jedné kartě: rychlost (ovladač nebo posuvník), předvolby, kmitání a směr, cílová vlhkost a čidla téhož zařízení (kvalita vzduchu, vlhkost, teplota, filtr, nádržka na vodu). Ikona se točí rychleji s vyššími otáčkami; podle potřeby naskočí štítek „Doplnit vodu“ nebo „Vyměnit filtr“.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -96,10 +103,3 @@ Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `styl
 - Stačí zadat entitu ventilátoru; čidla, předvolby i filtr se většinou najdou sama.
 - Zvlhčovač dostane ovladač cílové vlhkosti a režimy; při prázdné nádržce naskočí štítek Doplnit vodu.
 - V mřížce použij `layout: compact`, pro malou dlaždici `minimal`.
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

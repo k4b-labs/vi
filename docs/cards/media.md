@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Media card (`custom:vi-media-card`)
+# Media card
+
+**Card type:** `custom:vi-media-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 A receiver, speaker, soundbar and TV (media_player). A TV has a remote with arrows or a touchpad (a locked touchpad lets you scroll the page and sends nothing, a tap unlocks it), buttons and apps; the commands depend on the TV integration. The round dial (all styles) sets the volume, with - / mute / + below it; a player without volume control gets only - / +. Sources are presets (the selected one is white; with many sources, "More sources" in a floating list), sound modes are a row of buttons, and both can be sorted, hidden and renamed. Zones (Main | Zone 2 | Both), playback (cover, title, ⏮ ⏯ ⏭, track slider), a second arc (track progress, Zone 2, an entity). Layouts: normal, simplified, minimalist and Player (cover on the left / right / top / bottom, grows in both width and height).
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ![Media card](../snimky/audio-380.png)
 
@@ -42,20 +49,20 @@ sleep: true                                   # sleep timer
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Média (`custom:vi-media-card`)
+# Karta Média
+
+**Typ karty:** `custom:vi-media-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Receiver, reproduktor, soundbar a televize (media_player). Televize má ovladač se šipkami nebo touchpadem (zamčený touchpad nechá rolovat stránkou a nic nepošle, ťuknutí ho odemkne), tlačítka a aplikace; příkazy podle integrace TV. Kruhový ovladač (všechny styly) nastavuje hlasitost, pod ním − / ztlumení / +; přehrávač bez nastavení hlasitosti dostane jen − / +. Zdroje jsou předvolby (vybraný bílý, při mnoha zdrojích „Další zdroje“ v plovoucím seznamu), zvukové režimy řada tlačítek, oboje jde seřadit, skrýt a přejmenovat. Zóny (Hlavní | Zóna 2 | Obě), přehrávání (obal, název, ⏮ ⏯ ⏭, posuvník skladby), druhý oblouk (průběh skladby, Zóna 2, entita). Podoby: normální, zjednodušená, minimalistická a Přehrávač (obal vlevo / vpravo / nahoře / dole, roste do šířky i výšky).
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 ![Karta Média](../snimky/audio-380.png)
 
@@ -90,10 +97,3 @@ group: { show: true }                         # skupina reproduktorů
 volume: { presets: [{ name: Noc, value: 20 }] }
 sleep: true                                   # časovač vypnutí
 ```
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>

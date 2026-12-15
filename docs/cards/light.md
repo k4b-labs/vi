@@ -1,10 +1,17 @@
 <a id="english"></a>
 
-# Light card (`custom:vi-light-card`)
+# Light card
+
+**Card type:** `custom:vi-light-card`
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
 Brightness on a round dial (an arc from white to the light's color), presets, and below them **White | Color** and a slider for the white temperature or the color. The dot and the state glow in the light's color. It also handles two lights of one fixture (Upper | Lower | Both) and a group of lights.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -38,20 +45,20 @@ More options: `entity_2` and `entity_names` (the second light of a fixture, e.g.
 
 ---
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
-
----
-
 <a id="cesky"></a>
 
-# Karta Světlo (`custom:vi-light-card`)
+# Karta Světlo
+
+**Typ karty:** `custom:vi-light-card`
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
 Jas na kruhovém ovladači (oblouk od bílé k barvě světla), předvolby, pod tím **Bílá | Barva** a posuvník teploty bílé nebo barvy. Tečka a stav svítí barvou světla. Umí i dvě světla jednoho svítidla (Horní | Dolní | Obě) a skupinu světel.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
 
 | 280 px | 380 px | 640 px |
 | --- | --- | --- |
@@ -82,10 +89,3 @@ elements:
 ```
 
 Další volby: `entity_2` a `entity_names` (druhé světlo svítidla, např. Hue Ensis; Hue Appear a malé Resonate jsou jedno světlo) a vše z karty Režim (`layout`, `vertical`, `dial_type`, `order`, `style`, `slider_tokens`, `actions`, `confirm`, `aura`, `switch_rules`, pravidla animace u předvoleb).
-
----
-
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
