@@ -104,8 +104,10 @@ export class ViCameraCardEditor extends ViModeCardEditor {
         // PTZ a přepínače pro každou kameru (v okně s živým obrazem a na zvětšené kameře v mřížce).
         const ptz = (x.ptz ?? undefined) as CameraCardConfig["ptz"];
         const sw = (Array.isArray(x.presets) ? x.presets : []) as { entity?: string }[];
-        const ents = sw.map((p) => p?.entity).filter((e): e is string => typeof e === "string");
-        const putSw = (list: string[]) => put({ presets: list.length ? list.map((entity) => ({ entity })) : undefined });
+        // Upravuje původní pole po řádcích: předvolba bez entity (vlastní akce) ani duplicitní entity se neztratí.
+        const rows = sw.map((p, i) => ({ p, i })).filter((r) => typeof r.p?.entity === "string");
+        const putSw = (next: unknown[]) => put({ presets: next.length ? next : undefined });
+        const swSet = (at: number, v: string | undefined) => putSw(v ? sw.map((p, j) => (j === at ? { ...p, entity: v } : p)) : sw.filter((_, j) => j !== at));
         return html`${entityField({ hass: this.hass, label: t("camera.ed_motion"), value: x.motion_entity as string | undefined, domains: ["binary_sensor", "input_boolean"], onChange: (v) => put({ motion_entity: v || undefined }) })}
           ${this.ptzBlock(ptz, (k, v) => {
             const next = { ...(ptz ?? {}) } as Record<string, unknown>;
@@ -114,10 +116,10 @@ export class ViCameraCardEditor extends ViModeCardEditor {
             put({ ptz: Object.keys(next).length ? next : undefined });
           }, false)}
           <details class="subsec">
-            <summary><span>${t("camera.ed_cam_switches")}</span>${ents.length ? html`<small>${ents.length}</small>` : nothing}</summary>
+            <summary><span>${t("camera.ed_cam_switches")}</span>${rows.length ? html`<small>${rows.length}</small>` : nothing}</summary>
             <span class="hint">${t("camera.ed_cam_switches_hint")}</span>
-            ${ents.map((e, i) => entityField({ hass: this.hass, label: t("camera.ed_cam_switch"), value: e, domains: SWITCH_DOMAINS, onChange: (v) => putSw(v ? ents.map((o, j) => (j === i ? v : o)) : ents.filter((_, j) => j !== i)) }))}
-            ${entityField({ hass: this.hass, label: t("camera.ed_cam_switch_add"), value: undefined, domains: SWITCH_DOMAINS, onChange: (v) => v && putSw([...ents, v]) })}
+            ${rows.map((r) => entityField({ hass: this.hass, label: t("camera.ed_cam_switch"), value: r.p.entity, domains: SWITCH_DOMAINS, onChange: (v) => swSet(r.i, v) }))}
+            ${entityField({ hass: this.hass, label: t("camera.ed_cam_switch_add"), value: undefined, domains: SWITCH_DOMAINS, onChange: (v) => v && putSw([...sw, { entity: v }]) })}
           </details>`;
       },
       onChange: (v) => this.set("cameras", v),

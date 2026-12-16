@@ -14,7 +14,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
@@ -83,7 +83,7 @@ class BoostTimers:
     def snapshot(self) -> dict[str, dict[str, Any]]:
         return {k: {"end": v["end"], "minutes": v.get("minutes")} for k, v in self.timers.items()}
 
-    async def async_start(self, entity: str, minutes: float, start: Any, restore: Any) -> bool:
+    async def async_start(self, entity: str, minutes: float, start: Any, restore: Any, context: Context | None = None) -> bool:
         s = clean_call(entity, start)
         r = clean_call(entity, restore)
         if not s or not r or not (0 < minutes <= MAX_MINUTES):
@@ -95,7 +95,7 @@ class BoostTimers:
         self.timers[entity] = {"end": time.time() + minutes * 60, "minutes": minutes, "restore": old["restore"] if old else r, "boost": boost}
         self._schedule(entity)
         await self._save()
-        await self._call(s)
+        await self._call(s, context)
         return True
 
     def _still_boost(self, entity: str, item: dict[str, Any]) -> bool:
@@ -108,13 +108,13 @@ class BoostTimers:
             return st.state == "on"
         return st.state != "off" and st.attributes.get("preset_mode") == boost
 
-    async def async_stop(self, entity: str, restore: bool, expired: bool = False) -> None:
+    async def async_stop(self, entity: str, restore: bool, expired: bool = False, context: Context | None = None) -> None:
         item = self.timers.pop(entity, None)
         self._cancel(entity)
         await self._save()
         # Po uplynutí vrátit jen, když jednotka pořád jede Boost (jinak by ji třeba znovu zapnul).
         if item and restore and (not expired or self._still_boost(entity, item)):
-            await self._call(item["restore"])
+            await self._call(item["restore"], context)
 
     def _schedule(self, entity: str) -> None:
         end = datetime.fromtimestamp(max(self.timers[entity]["end"], time.time() + 1), tz=timezone.utc)
@@ -137,9 +137,10 @@ class BoostTimers:
     async def _save(self) -> None:
         await self.store.async_save({"timers": self.timers})
 
-    async def _call(self, call: dict[str, Any]) -> None:
+    async def _call(self, call: dict[str, Any], context: Context | None = None) -> None:
+        """Služba jménem uživatele, který ji spustil (práva i záznam v historii); po uplynutí bez uživatele."""
         try:
-            await self.hass.services.async_call(call["domain"], call["service"], call["data"], blocking=False)
+            await self.hass.services.async_call(call["domain"], call["service"], call["data"], blocking=False, context=context)
         except Exception as err:  # noqa: BLE001 – časovač nesmí shodit integraci
             _LOGGER.warning("Vi Boost: návrat %s se nepovedl: %s", call, err)
 

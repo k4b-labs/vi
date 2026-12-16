@@ -125,6 +125,8 @@
     "source_cache": "cache prohlížeče (integrace nedostupná)"
   },
   "editor": {
+    "status_dot": "Tečka stavu",
+    "status_dot_hint": "Barevná tečka před textem stavu, jen na této kartě.",
     "invert_dial": "Otočený ovladač (víc = méně)",
     "invert_slider": "Otočený posuvník (víc = méně)",
     "invert_hint": "Hodnota se ukazuje obráceně: plný = nejmenší hodnota entity (ventil, clona: víc = zavřeno). Entita dostane hodnotu přepočtenou.",
@@ -1344,6 +1346,7 @@
     "glass": "Sklo"
   },
   "panel2": {
+    "status_dot_hint": "Barevná tečka před textem stavu na všech kartách. Jednotlivá karta ji může mít jinak.",
     "preview": "Náhled",
     "preview_width": "Šířka náhledu",
     "width_phone": "Telefon",

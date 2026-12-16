@@ -50,6 +50,7 @@ import {
   resolveItem,
   serviceFor,
   stateText,
+  defaultsFor,
   type ActionItem,
   type ResolvedItem,
 } from "../core/entity-actions";
@@ -460,6 +461,9 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       ...ruleEntities,
       ...valueEntities,
       ...iconRules,
+      ...(Array.isArray(c?.mode_groups) ? c.mode_groups : []).flatMap((g) =>
+        (Array.isArray(g?.items) ? g.items : []).flatMap((m) => [m?.entity, ...(Array.isArray(m?.rules) ? m.rules.map((r) => r?.entity) : [])]),
+      ),
       // Návrh 40: baterie a problémy zařízení, spotřební díly.
       ...(this.deviceChipsOn() ? [c?.battery_entity, ...deviceSiblings(this.hass, c?.entity)] : []),
       ...(this.wearOn() ? this.wearList().map((x) => x.entity) : []),
@@ -535,6 +539,16 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     return { ...n, value: this.heldValue(key, v) };
   }
 
+  /** Je předvolba aktivní; u otočeného ovladače se porovnává hodnota, kterou karta ukazuje. */
+  private itemActive(r: ResolvedItem): boolean {
+    const id = this.config?.dial_entity;
+    if (r.action === "set_value" && r.value !== undefined && this.inverted("dial") && id && (r.target ? r.target === "dial" : r.entity === id)) {
+      const n = this.num(id, "dial");
+      return !!n && Math.abs(n.value - r.value) < Math.max((Number(n.step) || 1) / 2, 1e-6) + 1e-9;
+    }
+    return isItemActive(r, this.stateOf(r.entity));
+  }
+
   /** Otočený posuvník nebo ovladač karty Režim (invert_slider / invert_dial). */
   private inverted(key: string): boolean {
     const c = this.config;
@@ -547,8 +561,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     value: number,
   ): Promise<void> {
     if (!id) return;
-    this.rememberChange(key, id);
-    this.hold(key, value);
+    const muted = this.undoMuted;   // předvolba zapisuje Vrátit sama; příznak spadne dřív, než doběhne dotaz
     let sent = value;
     if (this.inverted(key)) {
       const n = readNum(this.hass, id, this.kindOf(key));
@@ -560,6 +573,13 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       this.kindOf(key),
       this.adjustValue(key, sent),
     );
+    // Posuvník, který světlo zapne nebo vypne (tažení z nuly či na nulu), se ptá jako přepínač.
+    if ((service === "turn_on" || service === "turn_off") && (service === "turn_on") !== (this.statusOf(id) === "on") && !(await this.confirmPower(service))) {
+      this.requestUpdate();
+      return;
+    }
+    if (!muted) this.rememberChange(key, id);
+    this.hold(key, value);
     await this.callService(domain, service, { ...data, ...this.serviceExtra(domain, service) }, [key]);
   }
 
@@ -650,11 +670,8 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     return this.undoer.render();
   }
 
-  protected async togglePower(): Promise<void> {
-    const id = this.config?.entity;
-    if (!id) return;
-    const on = this.mainStatus() === "on";
-    const action = on ? "turn_off" : "turn_on";
+  /** Potvrzení hlavního vypínače (confirm, confirm_hours); false = uživatel akci zrušil. */
+  protected async confirmPower(action: "turn_on" | "turn_off"): Promise<boolean> {
     const text = confirmText(
       this.config?.confirm,
       action,
@@ -664,8 +681,16 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       },
       { name: this.cardTitle(), state: this.stateText(this.mainStatus()) },
     );
-    if ((text || this.inConfirmHours(action === "turn_on")) && !(await this.confirmGate(text, action === "turn_on", { name: this.cardTitle() }))) return;
-    await this.callService(id.split(".")[0], action, { entity_id: id });
+    return !(text || this.inConfirmHours(action === "turn_on")) || this.confirmGate(text, action === "turn_on", { name: this.cardTitle() });
+  }
+
+  protected async togglePower(): Promise<void> {
+    const id = this.config?.entity;
+    if (!id) return;
+    const action = this.mainStatus() === "on" ? "turn_off" : "turn_on";
+    if (!(await this.confirmPower(action))) return;
+    const svc = serviceFor({ entity: id, action } as ResolvedItem);
+    if (svc) await this.callService(svc[0], svc[1], svc[2]);
   }
 
   /** Třída „bez pozadí vybrané položky“ (Vzhled → Barvy; návrh 24: platí ve všech podobách karet). */
@@ -1525,7 +1550,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
         }
       }
       flush();
-      return html`<div class=${o.compact ? "controls vrow" : "vlayout"}>${items}</div>`;
+      return html`${g.parts.includes("slider") ? this.sliderHeader() : nothing}<div class=${o.compact ? "controls vrow" : "vlayout"}>${items}</div>`;
     })}`;
   }
 
@@ -1716,7 +1741,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       (typeof stateObj?.attributes?.icon === "string"
         ? stateObj.attributes.icon
         : "") ||
-      "mdi:party-popper");
+      (c.entity ? defaultsFor(c.entity).icon : "mdi:party-popper"));
     const subtitle = this.headerSubtitle(
       c.subtitle ?? (c.entity ? entityArea(this.hass, c.entity) : ""));
 
@@ -1745,7 +1770,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       forSlider(r)
         ? // Během tažení posuvníku předvolby neproblikávají; rozsvítí se až po puštění (koment 410).
           this.sliderPreview === undefined && Math.abs((r.value as number) - sliderValue) < step / 2 + 1e-9
-        : (r.action === "set_value" || r.action === "select_option") && isItemActive(r, this.stateOf(r.entity)),
+        : (r.action === "set_value" || r.action === "select_option") && this.itemActive(r),
     );
     const nearest = paused ? undefined : sliderPresets.reduce<
       { name: string; value: number } | undefined
@@ -1771,7 +1796,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       icon: hideIcon(r) ? undefined : r.display === "icon" ? r.icon : undefined,
       lead: hideIcon(r) ? undefined : r.leadIcon,
       iconSize: iconSizeOf(r),
-      on: i !== activeIndex && !forSlider(r) && isItemActive(r, this.stateOf(r.entity)),
+      on: i !== activeIndex && !forSlider(r) && this.itemActive(r),
       still: r.animation === "none",
       classic,
       ...this.look(r),

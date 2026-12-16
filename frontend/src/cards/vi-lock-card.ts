@@ -229,7 +229,7 @@ export class ViLockCard extends ViCoverCard {
       width: "min(960px, 96vw)",
       cards: [
         { type: "custom:vi-camera-card", entity: c.camera_entity, camera_view: "live", in_popup: true, aspect_ratio: "auto", texts: { name: false, subtitle: false } },
-        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), layout: "compact" },
+        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), ...(c.confirm ? { confirm: c.confirm } : {}), ...(c.lock ? { lock: c.lock } : {}), ...(c.min_position !== undefined ? { min_position: c.min_position } : {}), ...(c.max_position !== undefined ? { max_position: c.max_position } : {}), ...(c.limit_buttons !== undefined ? { limit_buttons: c.limit_buttons } : {}), ...(c.invert !== undefined ? { invert: c.invert } : {}), ...(c.confirm_hours ? { confirm_hours: c.confirm_hours } : {}), ...(c.elements ? { elements: c.elements } : {}), ...((c as { style?: unknown }).style ? { style: (c as { style?: unknown }).style } : {}), layout: "compact" },
       ],
     });
   }

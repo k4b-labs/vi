@@ -1342,6 +1342,7 @@ export class ViMediaCard extends ViModeCard {
     const iconG = this.gestures("icon", c.entity, title, info);
     const nameG = this.gestures("name", c.entity, title, info);
     const tp = press(nameG.tap, nameG.hold);
+    const ip = press(iconG.tap, iconG.hold);
     const titles = (state: boolean) => html`<div class="titles" role="button" tabindex="0" @pointerdown=${tp.down} @pointermove=${tp.move} @pointerup=${tp.up} @pointercancel=${tp.up} @click=${tp.click} @contextmenu=${tp.contextmenu} @keydown=${tp.keydown}>
       ${this.textShown("name") ? html`<div class="title" part="title">${title}</div>` : nothing}
       ${state && this.textShown("state") ? html`<div class="status" part="status"><span class="stg"><span class="dot" part="dot"></span><span class="state" part="state">${this.stateText(status)}</span></span></div>` : nothing}
@@ -1400,7 +1401,7 @@ export class ViMediaCard extends ViModeCard {
         })}
         <div class="pdgrid ${c.player?.cover === "left" ? "cleft" : ""}">
           <div class="pdleft">${this.playerDial()}</div>
-          <div class="art" part="cover" role="button" tabindex="0" aria-label=${title} @click=${iconG.tap}>
+          <div class="art" part="cover" role="button" tabindex="0" aria-label=${title} @pointerdown=${ip.down} @pointermove=${ip.move} @pointerup=${ip.up} @pointercancel=${ip.up} @click=${ip.click} @contextmenu=${ip.contextmenu} @keydown=${ip.keydown}>
             ${img ? html`<img src=${img} alt="" />` : html`<vi-icon .icon=${icon} ?on=${on}></vi-icon>`}
           </div>
         </div>
@@ -1417,7 +1418,7 @@ export class ViMediaCard extends ViModeCard {
       ${this.statusAt("top")}
       ${this.playerSwitch()}
       <div class="pl">
-        <div class="art" part="cover" role="button" tabindex="0" aria-label=${title} @click=${iconG.tap}>
+        <div class="art" part="cover" role="button" tabindex="0" aria-label=${title} @pointerdown=${ip.down} @pointermove=${ip.move} @pointerup=${ip.up} @pointercancel=${ip.up} @click=${ip.click} @contextmenu=${ip.contextmenu} @keydown=${ip.keydown}>
           ${img ? html`<img src=${img} alt="" />` : html`<vi-icon .icon=${icon} ?on=${on}></vi-icon>`}
         </div>
         <div class="side">

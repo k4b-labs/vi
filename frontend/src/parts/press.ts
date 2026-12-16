@@ -80,6 +80,10 @@ export function press(onTap?: () => void, onHold?: () => void): PressHandlers {
     },
     // Klávesnice: Enter nebo mezera = ťuknutí, Shift+Enter nebo klávesa nabídky = podržení.
     keydown: (e) => {
+      // Klávesa na vnořeném tlačítku (vypínač v dlaždici) patří jemu, ne celé ploše.
+      const from = e.composedPath?.()[0] ?? e.target;
+      const inner = from instanceof Element ? from.closest('button,a[href],input,select,textarea,[role="button"],[role="switch"],[role="slider"]') : null;
+      if (inner && inner !== e.currentTarget && e.currentTarget instanceof Element && e.currentTarget.contains(inner)) return;
       if (onHold && ((e.key === "Enter" && e.shiftKey) || e.key === "ContextMenu")) {
         e.preventDefault();
         onHold();

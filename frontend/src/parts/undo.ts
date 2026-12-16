@@ -39,7 +39,7 @@ export function undoTargets(list: Pick<UndoEntry, "t" | "states" | "attrs">[], e
     const own = entry.attrs ?? Object.keys(st).filter((k) => k !== "state");
     const left = own.filter((k) => !taken.has(k));
     if (entry.attrs && !left.length) continue;
-    if (!entry.attrs && over.length && !left.length) continue;
+    if (!entry.attrs && over.length && own.length && !left.length) continue;
     const keep = entry.attrs ? left : Object.keys(st).filter((k) => k !== "state" && !taken.has(k));
     out[id] = { ...("state" in st ? { state: st.state } : {}), ...Object.fromEntries(keep.filter((k) => k in st).map((k) => [k, st[k]])) };
   }
@@ -109,10 +109,15 @@ export class UndoController implements ReactiveController {
     if (!(secs > 0) || !Object.keys(e.states).length) return;
     const now = Date.now();
     this.list = this.live();
-    const same = merge ? this.list.find((x) => x.key === e.key) : undefined;
+    const found = merge ? [...this.list].reverse().find((x) => x.key === e.key && Object.keys(x.states).length === Object.keys(e.states).length && Object.keys(e.states).every((id) => id in x.states)) : undefined;   // nejnovější záznam téhož klíče a týchž cílů (shoda množin cílů; jiná roleta je samostatný záznam)
+    // Mezitím stejné hodnoty změnilo něco jiného (předvolba, scéna): nová změna je samostatný záznam.
+    const over = found && this.list.some((x) => x.t > found.t && Object.keys(e.states).some((id) => id in x.states) && (!x.attrs || !e.attrs || x.attrs.some((a) => e.attrs!.includes(a))));
+    const same = over ? undefined : found;
     if (same) same.until = now + secs * 1000;
     else {
-      this.list.push({ ...e, t: now, until: now + secs * 1000 });
+      // Dvě změny ve stejné milisekundě: pořadí musí zůstat poznat (undoTargets porovnává `t`).
+      const t = Math.max(now, ...this.list.map((x) => x.t + 1));
+      this.list.push({ ...e, t, until: now + secs * 1000 });
     }
     this.schedule();
     this.host.requestUpdate();

@@ -130,6 +130,7 @@ export class ViSensorCard extends ViModeCard {
   private hist = new Map<string, Point[]>();
   private histAt = 0;
   private histKey = "";
+  private histSeq = 0;
 
   static getConfigElement(): HTMLElement {
     return document.createElement(SENSOR_CARD_EDITOR);
@@ -217,17 +218,23 @@ export class ViSensorCard extends ViModeCard {
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
     if (!changed.has("hass") && !changed.has("config")) return;
-    if (!this.needsHistory()) return;
+    if (!this.hass || !this.needsHistory()) return;
     const ids = [this.sc.entity, ...sensorExtras(this.sc).map((x) => x.entity)].filter((x): x is string => !!x);
     const key = `${ids.join(",")}|${this.hours()}`;
     // Historie se načte znovu po změně entit nebo období, jinak nejvýš jednou za 5 minut.
     if (key === this.histKey && Date.now() - this.histAt < 5 * 60_000) return;
     this.histKey = key;
     this.histAt = Date.now();
+    const seq = ++this.histSeq;   // jen poslední dotaz smí zapsat (i při návratu ke stejnému klíči)
     const hours = this.hours();
     void Promise.all(ids.map(async (id) => [id, await loadHistory(this.hass, id, hours)] as const)).then((res) => {
+      // Mezitím se změnily entity nebo období: pozdní odpověď nepoužít.
+      if (key !== this.histKey || seq !== this.histSeq) return;
       for (const [id, pts] of res) this.hist.set(id, pts);
       this.requestUpdate();
+    }, () => {
+      // Chyba: zkusit znovu za minutu, ne při každé změně stavu.
+      if (key === this.histKey && seq === this.histSeq) this.histAt = Date.now() - 4 * 60_000;
     });
   }
 
@@ -411,7 +418,7 @@ export class ViSensorCard extends ViModeCard {
       return html`<div class="card sensor gonly ${unavailable ? "unavailable" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
         ${extrasG.length && c.multi !== "graph"
           ? this.renderCells()
-          : html`<div class="gtap" @pointerdown=${gp0.down} @pointermove=${gp0.move} @pointerup=${gp0.up} @pointercancel=${gp0.up} @click=${gp0.click} @contextmenu=${gp0.contextmenu}>${this.renderGraphPart(false)}</div>`}
+          : html`<div class="gtap" role="button" tabindex="0" aria-label=${this.cardTitle()} @keydown=${gp0.keydown} @pointerdown=${gp0.down} @pointermove=${gp0.move} @pointerup=${gp0.up} @pointercancel=${gp0.up} @click=${gp0.click} @contextmenu=${gp0.contextmenu}>${this.renderGraphPart(false)}</div>`}
       </div>`;
     }
     const st = this.stateOf(c.entity);
@@ -502,7 +509,7 @@ export class ViSensorCard extends ViModeCard {
         ? html`<div class="status" part="status"><span class="stg"><span class="dot" part="dot"></span><span class="state" part="state">${statusParts.join(" · ")}</span></span></div>`
         : nothing}
     </div>`;
-    const graphTpl = html`<div class="gtap" @pointerdown=${gp.down} @pointermove=${gp.move} @pointerup=${gp.up} @pointercancel=${gp.up} @click=${gp.click} @contextmenu=${gp.contextmenu}>${this.renderGraphPart(compact)}</div>`;
+    const graphTpl = html`<div class="gtap" role=${graphG.tap || graphG.hold ? "button" : nothing} tabindex=${graphG.tap || graphG.hold ? 0 : nothing} aria-label=${graphG.tap || graphG.hold ? this.cardTitle() : nothing} @keydown=${graphG.tap || graphG.hold ? gp.keydown : nothing} @pointerdown=${gp.down} @pointermove=${gp.move} @pointerup=${gp.up} @pointercancel=${gp.up} @click=${gp.click} @contextmenu=${gp.contextmenu}>${this.renderGraphPart(compact)}</div>`;
     const order = partOrder(c.order, ["graph" as never, "values"]).filter((p) => (p as string) === "graph" || p === "values");
     return html`<div
       class="card sensor ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""} ${compact ? "compact" : ""} ${minimal ? "min" : ""} ${multiCells ? "multi" : ""}"

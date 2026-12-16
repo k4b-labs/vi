@@ -278,11 +278,14 @@ export class ViGraphCard extends ViModeCard {
   private hist = new Map<string, Point[]>();
   private stats = new Map<string, StatPoint[]>();
   private loadKey = "";
+  private loadSeq = 0;
   private loadAt = 0;
   /** Období vybrané přepínačem na kartě (neukládá se). */
   private pickedPeriod?: PeriodId;
   private hiddenSeries?: Set<number>;
   private cursorT?: number;
+  /** Graf (z grafů nad sebou), nad kterým je kurzor. */
+  private cursorPanel = 0;
   private dragging = false;
   private dragMoved = false;
   private dragX = 0;
@@ -439,7 +442,13 @@ export class ViGraphCard extends ViModeCard {
   private panelOf(x: GraphItem | undefined): GraphPanel | undefined {
     const ps = this.panels();
     if (ps.length < 2 || !x) return ps[0]?.cfg;
-    return ps[Math.min(ps.length - 1, Math.max(0, Math.floor(Number(x.panel) || 0)))].cfg;
+    return ps[this.panelIndex(x)].cfg;
+  }
+
+  /** Index panelu řady oříznutý do rozsahu (-1 a 0 je týž panel; při jednom panelu vždy 0). */
+  private panelIndex(x: GraphItem): number {
+    const n = this.panels().length;
+    return n < 2 ? 0 : Math.min(n - 1, Math.max(0, Math.floor(Number(x.panel) || 0)));
   }
 
   /** Okno entity: okno jejího grafu. */
@@ -556,10 +565,23 @@ export class ViGraphCard extends ViModeCard {
     const from = Math.min(fromOf(this.baseWindow(now)), ...items.map((x) => fromOf(winOf(x))));
     this.loadForecasts(items, now);
     const bands = [...(Array.isArray(this.gc.bands) ? this.gc.bands : []), ...(Array.isArray(this.gc.panels) ? this.gc.panels.flatMap((p) => (Array.isArray(p?.bands) ? p.bands : [])) : []), ...graphEvents(this.gc)].filter((b) => b?.entity);
-    const key = `${items.map((x) => `${x.entity}.${x.attribute ?? ""}.${this.statsUnit(x, winOf(x)) ?? ""}`).join(",")}|${bands.map((b) => b.entity).join(",")}|${this.period()}|${this.customHours() ?? ""}|${this.range ? `${this.range.from}-${this.range.to}` : ""}|${panelKey}|${this.shift}|${this.gc.group ?? ""}|${this.gc.compare ? 1 : 0}`;
+    const key = `${items.map((x) => `${x.entity}.${x.attribute ?? ""}.${this.statsUnit(x, winOf(x)) ?? ""}.${this.panelIndex(x)}`).join(",")}|${bands.map((b) => b.entity).join(",")}|${this.period()}|${this.customHours() ?? ""}|${this.range ? `${this.range.from}-${this.range.to}` : ""}|${panelKey}|${this.shift}|${this.gc.group ?? ""}|${this.gc.compare ? 1 : 0}`;
     if (key === this.loadKey && now - this.loadAt < 5 * 60_000) return;
     this.loadKey = key;
     this.loadAt = now;
+    // Pozdní odpověď staršího načtení (i se stejným klíčem po A→B→A) nesmí přepsat novější data.
+    const seq = ++this.loadSeq;
+    const live = () => this.loadKey === key && this.loadSeq === seq;
+    // Statistiky se ukládají podle entity a jednotky; panely s různým obdobím sdílí nejširší načtený úsek.
+    const span = new Map<string, { from: number; to: number }>();
+    for (const x of items) {
+      const w = winOf(x);
+      const su = this.statsUnit(x, w);
+      if (!su) continue;
+      const sk = this.statKey(x, su);
+      const o = span.get(sk);
+      span.set(sk, { from: Math.min(o?.from ?? Infinity, fromOf(w)), to: Math.max(o?.to ?? -Infinity, w.to) });
+    }
     const hours = Math.ceil((now - from) / H) + 1;
     const hass = this.hass;
     void Promise.all([
@@ -568,15 +590,22 @@ export class ViGraphCard extends ViModeCard {
         const su = this.statsUnit(x, w);
         const k = this.dataKey(x);
         if (su) {
-          const s = await loadStatistics(hass, x.entity, fromOf(w), w.to, su);
-          this.stats.set(k, s);
+          const sp = span.get(this.statKey(x, su)) ?? { from: fromOf(w), to: w.to };
+          const s = await loadStatistics(hass, x.entity, sp.from, sp.to, su);
+          // Mezitím se přepnulo období nebo entity: pozdní odpověď nesmí přepsat novější data.
+          if (!live()) return;
+          this.stats.set(this.statKey(x, su), s);
           // Bez statistik (nová entita) zkusí historii.
           if (s.length) return;
         }
-        this.hist.set(k, await loadHistory(hass, x.entity, hours, now, x.attribute));
+        const h = await loadHistory(hass, x.entity, hours, now, x.attribute);
+        if (live()) this.hist.set(k, h);
       }),
-      ...bands.map(async (b) => this.hist.set(`${b.entity}.`, await loadHistory(hass, b.entity, hours, now))),
-    ]).then(() => this.requestUpdate());
+      ...bands.map(async (b) => {
+        const h = await loadHistory(hass, b.entity, hours, now);
+        if (live()) this.hist.set(`${b.entity}.`, h);
+      }),
+    ]).then(() => this.requestUpdate(), () => undefined);
   }
 
   /** Předpovědi (návrh 22, bod 3): počasí jednou za 30 minut, senzor z atributů při každé změně. */
@@ -769,6 +798,15 @@ export class ViGraphCard extends ViModeCard {
     return `${x.entity}.${x.attribute ?? ""}`;
   }
 
+  /** Statistiky řady: pro danou jednotku, bez ní (přiblížení pod 2 dny) hodinové. Data jiné jednotky se nevrací. */
+  private statsOf(x: GraphItem, unit: GroupUnit | undefined): StatPoint[] {
+    return this.stats.get(this.statKey(x, unit ?? "hour")) ?? [];
+  }
+
+  private statKey(x: GraphItem, unit: GroupUnit | undefined): string {
+    return `${this.dataKey(x)}|${unit ?? ""}`;
+  }
+
   private currentRaw(x: GraphItem): string | undefined {
     const st = this.hass?.states?.[x.entity];
     if (!st) return undefined;
@@ -778,17 +816,19 @@ export class ViGraphCard extends ViModeCard {
 
   /** Body řady v okně: surové (zredukované), nebo po úsecích (statistiky / seskupená historie). */
   private seriesPoints(x: GraphItem, w: TimeWindow, live: boolean, now = Date.now()): { points: Point[]; unit?: GroupUnit } {
-    const unit = this.unit(w) ?? this.statsUnit(x, w);
     const k = this.dataKey(x);
-    const stats = this.stats.get(k) ?? [];
+    const stats = this.statsOf(x, this.statsUnit(x, w));
     const hist = this.hist.get(k) ?? [];
+    // Přiblížení dlouhého grafu pod 2 dny: načtené jsou jen hodinové statistiky, graf by zůstal prázdný.
+    const onlyStats = !hist.length && stats.length > 0 && !this.unit(w) && !this.statsUnit(x, w);
+    const unit = this.unit(w) ?? this.statsUnit(x, w) ?? (onlyStats ? "hour" : undefined);
     if (!unit) {
       const pts = live ? withCurrent(hist, this.currentRaw(x), Math.ceil((now - w.from) / H) + 1, now) : hist;
       return { points: reducePoints(pts.filter((p) => p.t >= w.from - H && p.t <= w.to), w.from, w.to, CHART_W) };
     }
     const func = this.funcOf(x);
     const starts = bucketStarts(w, unit);
-    if (stats.length && this.statsUnit(x, w)) {
+    if (stats.length && (onlyStats || this.statsUnit(x, w))) {
       const pick = (s: StatPoint) => (func === "delta" || func === "sum" ? s.change : func === "min" ? s.min : func === "max" ? s.max : func === "last" ? (s.state ?? s.mean) : (s.mean ?? s.state));
       const by = new Map(stats.map((s) => [s.t, s]));
       return { unit, points: starts.map((t) => ({ t, v: by.has(t) ? (pick(by.get(t)!) ?? NaN) : NaN, s: "" })) };
@@ -815,7 +855,9 @@ export class ViGraphCard extends ViModeCard {
   }
 
   private fmt(v: number, x: GraphItem): string {
-    const d = x.decimals ?? (x === graphItems(this.gc)[0] ? this.gc.decimals : undefined);
+    // graphItems vrací u textových položek pokaždé nový objekt, proto porovnání podle entity a atributu.
+    const first = graphItems(this.gc)[0];
+    const d = x.decimals ?? (first && this.dataKey(x) === this.dataKey(first) ? this.gc.decimals : undefined);
     try {
       return d === undefined ? v.toLocaleString(this.loc(), { maximumFractionDigits: Math.abs(v) < 100 ? 1 : 0 }) : v.toLocaleString(this.loc(), { minimumFractionDigits: d, maximumFractionDigits: d });
     } catch {
@@ -1197,6 +1239,8 @@ export class ViGraphCard extends ViModeCard {
     };
     const p = press(g.tap, g.hold);
     const cursorOn = c.cursor !== false && !compact;
+    // Bublina je u prvního grafu; s vlastním obdobím u toho pod kurzorem (jinak by čas neseděl s osou).
+    const tipPanel = this.panels().some((x) => x.cfg.period || x.cfg.hours) ? this.cursorPanel : 0;
     const pos = (e: PointerEvent) => {
       const el = ((e.currentTarget as HTMLElement).querySelector(".gin") as HTMLElement | null) ?? (e.currentTarget as HTMLElement);
       const r = el.getBoundingClientRect();
@@ -1205,6 +1249,7 @@ export class ViGraphCard extends ViModeCard {
     };
     const show = (t: number) => {
       this.cursorT = Math.min(t, w.calendar ? now : w.to);
+      this.cursorPanel = k;
       if (this.cursorTimer) window.clearTimeout(this.cursorTimer);
       this.requestUpdate();
     };
@@ -1269,6 +1314,10 @@ export class ViGraphCard extends ViModeCard {
     return html`<div class="gwrap ${compact ? "spark" : ""} ${k > 0 ? "next" : ""}" style=${style}>
       ${n > 1 && cfg.name ? html`<div class="pname">${cfg.name}</div>` : nothing}
       <div
+        role=${g.tap || g.hold ? "button" : nothing}
+        tabindex=${g.tap || g.hold ? 0 : nothing}
+        aria-label=${g.tap || g.hold ? cfg.name || this.cardTitle() : nothing}
+        @keydown=${g.tap || g.hold ? p.keydown : nothing}
         class="gplot ${cursorOn ? "cur" : ""} ${tl ? "ytl" : ""} ${tr ? "ytr" : ""} ${between ? "between" : ""}"
         @wheel=${zoomOn ? onWheel : nothing}
         @touchstart=${zoomOn ? onTouch : nothing}
@@ -1327,7 +1376,7 @@ export class ViGraphCard extends ViModeCard {
           ${src ? html`<span class="gsrc" part="source">${this.t(`graph.u_${src}`)}</span>` : nothing}
           ${plot}
           ${markTpl}
-          ${cursorOn && k === 0 && this.cursorT !== undefined ? this.renderTip(this.tipList(w, now), w) : nothing}
+          ${cursorOn && k === tipPanel && this.cursorT !== undefined ? this.renderTip(this.tipList(w, now), w) : nothing}
         </div>
       </div>
       ${lastPanel && !compact ? this.renderEvents(w, now, pl, pr) : nothing}
@@ -1396,7 +1445,7 @@ export class ViGraphCard extends ViModeCard {
     const items = graphItems(c);
     if (c.legend === false || (items.length < 2 && c.legend !== true)) return nothing;
     const hidden = this.hiddenSet();
-    return html`<div class="legend ${c.legend_layout === "fill" ? "fill" : ""}" part="legend" role="list">
+    return html`<div class="legend ${c.legend_layout === "fill" ? "fill" : ""}" part="legend" role="group">
       ${items.map((x, i) => {
         // Sloupce spotřeby: v legendě součet za období (ne stav měřiče).
         const sum = this.chart() === "bars" && (this.funcOf(x) === "delta" || this.funcOf(x) === "sum") ? this.aggSum(x) : undefined;
@@ -1413,7 +1462,6 @@ export class ViGraphCard extends ViModeCard {
         );
         return html`<button
           type="button"
-          role="listitem"
           class="lg ${off ? "off" : ""}"
           aria-pressed=${off ? "false" : "true"}
           @pointerdown=${p.down}
@@ -1602,7 +1650,7 @@ export class ViGraphCard extends ViModeCard {
     const hi = Math.max(0, ...all);
     const span = hi - lo || 1;
     const zero = (-lo / span) * 100;
-    return html`<div class="rlist ${two ? "two" : ""}" role="list">
+    return html`<div class="rlist ${two ? "two" : ""}" role="group">
       ${rows.map((r) => {
         const pr = r.entity ? press(() => this.moreInfoOf(r.entity!), () => this.moreInfoOf(r.entity!)) : undefined;
         const bar = html`<span class="rbar">${r.segs.map((sg) => {
@@ -1612,7 +1660,6 @@ export class ViGraphCard extends ViModeCard {
         })}${zero > 0 && zero < 100 ? html`<b class="rzero" style=${`left: ${zero}%`}></b>` : nothing}</span>`;
         return html`<button
           type="button"
-          role="listitem"
           class="rrow"
           aria-label=${`${r.name}: ${r.segs.map((sg) => sg.text).join(" / ") || "—"}`}
           @pointerdown=${pr?.down}
@@ -1647,7 +1694,7 @@ export class ViGraphCard extends ViModeCard {
         ${renderShares({ parts, shape: c.share_shape === "pie" ? "pie" : "ring", label: this.cardTitle() })}
         ${center && main ? html`<span class="shc"><b>${c.short_numbers ? this.short(total, main) : this.fmt(total, main)}</b>${unit ? html`<small>${unit}</small>` : nothing}</span>` : nothing}
       </div>
-      <div class="shl" role="list">
+      <div class="shl" role="group">
         ${list.map((q, k) => {
           const off = hidden.has(q.i);
           const pr = press(
@@ -1665,7 +1712,6 @@ export class ViGraphCard extends ViModeCard {
           const pt = Number.isFinite(pct) ? `${Math.round(pct)} %` : "";
           return html`<button
             type="button"
-            role="listitem"
             class="lg shr ${off ? "off" : ""}"
             aria-pressed=${off ? "false" : "true"}
             @pointerdown=${pr.down}
@@ -1698,7 +1744,7 @@ export class ViGraphCard extends ViModeCard {
 
   private renderProgressRows(compact: boolean): TemplateResult {
     const items = graphItems(this.gc);
-    return html`<div class="prows ${compact ? "compact" : ""}" role="list">
+    return html`<div class="prows ${compact ? "compact" : ""}" role="group">
       ${items.map((x, i) => {
         const v = this.valueText(x);
         const p = this.rowPress(x);
@@ -1707,7 +1753,6 @@ export class ViGraphCard extends ViModeCard {
         const name = this.itemName(x);
         return html`<button
           type="button"
-          role="listitem"
           class="prow ${!st || v.text === "—" ? "na" : ""}"
           aria-label=${`${name}: ${v.text} ${v.unit}`}
           @pointerdown=${p.down}
@@ -1730,14 +1775,13 @@ export class ViGraphCard extends ViModeCard {
 
   private renderRings(compact: boolean): TemplateResult {
     const items = graphItems(this.gc);
-    return html`<div class="rings ${compact ? "compact" : ""}" role="list">
+    return html`<div class="rings ${compact ? "compact" : ""}" role="group">
       ${items.map((x, i) => {
         const v = this.valueText(x);
         const p = this.rowPress(x);
         const name = this.itemName(x);
         return html`<button
           type="button"
-          role="listitem"
           class="rg"
           aria-label=${`${name}: ${v.text} ${v.unit}`}
           @pointerdown=${p.down}

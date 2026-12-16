@@ -195,6 +195,8 @@ export const TOKEN_DEFAULTS = {
   "icon-tint": "off",
   // Hlavní ikona karty: on = zobrazit, off = bez ikony (Tvar dlaždice → Žádná).
   "icon-visible": "on",
+  /** Tečka před textem stavu (hodnota je přímo CSS display): block / none. */
+  "dot-visible": "block",
   /** Animace ikon (otáčení, pulzování): running / paused. */
   "icon-animation": "paused",
   /** Hmatová odezva posuvníků a kruhových ovladačů (vibrace při změně hodnoty): on / off. */

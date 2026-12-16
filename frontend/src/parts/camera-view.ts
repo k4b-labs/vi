@@ -3,7 +3,7 @@
 // otevřená (tablet, baterie); nový snímek se načte na pozadí a vymění bez probliknutí. Živě: proud HLS, když
 // ho kamera (supported_features & 2) i prohlížeč umí, jinak MJPEG přes HA (camera_proxy_stream); zastaví se,
 // když obraz zmizí z obrazovky. Chyba = tmavá plocha s ikonou, nikdy výjimka.
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { HassEntity, HomeAssistant } from "../core/types";
 import { tv } from "../tokens/tokens";
@@ -16,6 +16,9 @@ export type CameraStream = "auto" | "hls" | "mjpeg";
 
 /** Kamery, u kterých HLS nešel: dál rovnou MJPEG (HA jinak každý pokus zapíše do logu jako chybu). */
 const noHls = new Set<string>();
+/** Pořadí posledního úspěšného požadavku HLS entity (v kterémkoli přehrávači). */
+const hlsOk = new Map<string, number>();
+let hlsRequest = 0;
 
 /** Adresa snímku: entity_picture (s platným tokenem), jinak camera_proxy s access_token; `tick` obejde mezipaměť. */
 export function snapshotUrl(st: HassEntity | undefined, tick = 0): string {
@@ -85,6 +88,9 @@ export class ViCameraView extends LitElement {
   private io?: IntersectionObserver;
   private mjpeg = "";
   private loading = false;
+  private loadingEntity = "";
+  private shotSeq = 0;
+  private liveSeq = 0;
   /** Nenačtené snímky za sebou: po dvou se ukáže „Obraz se nenačetl“ (vypnutá kamera), zkouší se dál. */
   private misses = 0;
   private onVis = () => this.sync();
@@ -172,6 +178,9 @@ export class ViCameraView extends LitElement {
   private stop(): void {
     if (this.timer !== undefined) window.clearInterval(this.timer);
     this.timer = undefined;
+    // Rozběhnutý snímek už neplatí (přepnutí na živý obraz, skrytí) a příští kamera nemá na co čekat.
+    this.shotSeq++;
+    this.loading = false;
     // MJPEG drží spojení: bez obrazu se zavře (src pryč).
     if (this.mjpeg || this.hls) {
       this.mjpeg = "";
@@ -182,41 +191,72 @@ export class ViCameraView extends LitElement {
 
   /** Nový snímek se načte na pozadí a vymění, až je celý (žádné probliknutí). */
   private nextShot(): void {
-    if (this.loading || !this.active) return;
+    if ((this.loading && this.loadingEntity === this.entity) || !this.active) return;
     const url = snapshotUrl(this.st, Date.now());
     if (!url) return;
     this.loading = true;
+    const entity = this.entity;
+    this.loadingEntity = entity;
+    const seq = ++this.shotSeq;   // jen odpověď posledního dotazu smí cokoli změnit (i při A → B → A)
     const img = new Image();
     img.onload = () => {
+      if (seq !== this.shotSeq) return;
       this.loading = false;
+      if (this.entity !== entity) return;   // mezitím jiná kamera: starý snímek se nezobrazí
       this.src = url;
       this.shotAt = Date.now();
       this.failed = false;
       this.misses = 0;
     };
     img.onerror = () => {
+      if (seq !== this.shotSeq) return;
       this.loading = false;
+      if (this.entity !== entity) return;
       this.misses++;
       if (!this.src || this.misses >= 2) this.failed = true;
     };
     img.src = url;
   }
 
+  /** Kamera a druh proudu, pro které se právě čeká na adresu proudu (jeden dotaz naráz). */
+  private starting = "";
+
+  private liveKey(): string {
+    return `${this.entity}|${this.stream}`;
+  }
+
   private async startLive(): Promise<void> {
+    const key = this.liveKey();
+    if (this.starting === key) return;
+    this.starting = key;
+    const seq = ++this.liveSeq;
+    try {
+      await this.openLive(this.entity, key, seq);
+    } finally {
+      // Uvolnit jen vlastní dotaz: novější dotaz téže kamery (A → B → A) si klíč drží.
+      if (this.starting === key && this.liveSeq === seq) this.starting = "";
+    }
+  }
+
+  private async openLive(entity: string, key: string, seq: number): Promise<void> {
     const st = this.st;
     if (canHls(st, this.stream) && this.hass?.callWS && !noHls.has(this.entity)) {
+      const request = ++hlsRequest;
       try {
-        const r = await this.hass.callWS<{ url?: string }>({ type: "camera/stream", entity_id: this.entity });
+        const r = await this.hass.callWS<{ url?: string }>({ type: "camera/stream", entity_id: entity });
+        if (r?.url) hlsOk.set(entity, Math.max(hlsOk.get(entity) ?? 0, request));
+        // Mezitím se přepnulo na jinou kameru nebo druh proudu: odpověď už neplatí.
+        if (this.liveKey() !== key || this.liveSeq !== seq) return;
         if (r?.url && this.active && this.live) {
           this.hls = r.url;
           return;
         }
       } catch {
         // Proud HLS nejde: MJPEG (a příště rovnou).
-        noHls.add(this.entity);
+        if (this.liveSeq === seq && (hlsOk.get(entity) ?? 0) <= request) noHls.add(entity);   // chyba staršího požadavku (i z jiného přehrávače) nevypne HLS po novějším úspěchu
       }
     }
-    if (!this.active || !this.live) return;
+    if (this.liveKey() !== key || this.liveSeq !== seq || !this.active || !this.live) return;
     this.mjpeg = mjpegUrl(this.st);
     this.src = this.mjpeg;
     this.failed = !this.src;
@@ -288,7 +328,7 @@ export class ViCameraView extends LitElement {
             @click=${(e: Event) => (e.stopPropagation(), (this.muted = !this.muted))}
             @pointerdown=${(e: Event) => e.stopPropagation()}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path>${this.muted ? html`<path d="M16 9l5 6M21 9l-5 6"></path>` : html`<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"></path>`}</svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path>${this.muted ? svg`<path d="M16 9l5 6M21 9l-5 6"></path>` : svg`<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"></path>`}</svg>
           </button>`
         : nothing}
       <slot></slot>

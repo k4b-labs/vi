@@ -2,6 +2,32 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.1.1
+
+Security and bug fix release. Most of the bugs were reported, with fixes and tests, by [@jarek-nas-zaloha](https://github.com/jarek-nas-zaloha) ([#1](https://github.com/k4b-labs/vi/issues/1)).
+
+### Security
+- Timed Boost and the TV timer check the user's rights to the entity, and services run on behalf of that user. Lists show only entities the user may see.
+- Only people allowed to lock the TV can change locking after the timer and the remote. The timer itself keeps working for everyone else.
+- The folder with own weather icons can no longer point to another server.
+
+### Fixed
+- **Tapping** did nothing on the Notifications, People and Calendar cards.
+- **Confirmation** could be skipped: lights with a second light, sliders, lock window with a door camera, irrigation, covers and garage doors, Entities rows, Car, Robot spot cleaning, Charger, window actions. A button in the Settings window now asks unless confirmation is turned off, as its editor shows.
+- **Lock and TV:** the TV lock is no longer lost when the timer ends.
+- **Robot:** a program whose rooms are not found no longer cleans the whole home.
+- **Heating curve:** slope changes by 0.1 and respects the limits of the entity.
+- **Icons:** cards without an own icon show the icon of the device instead of a party popper.
+- **Camera:** one stream request at a time, correct picture after switching cameras, more reliable detection window.
+- **Graph and Sensor:** late answers no longer overwrite newer data, zooming a long graph is not empty, failed loading is retried.
+- **Batteries:** the summary counts all batteries, not only the visible rows.
+- **Editors** no longer lose settings when an item is removed, moved or its type changes.
+- **Undo** for covers and lights, timers after returning to a page, keyboard and screen reader use, crashes with incomplete YAML.
+
+### Added
+- **Status dot** before the state text can be turned off: for one card in its editor (Content → Status dot) or for all cards in Vi Settings.
+- Rules for contributors, security policy and issue forms.
+
 ## 1.1.0
 
 ### Added

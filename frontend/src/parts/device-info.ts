@@ -21,7 +21,9 @@ export function deviceBattery(hass: HomeAssistant | undefined, entity: string | 
   const sib = deviceSiblings(hass, entity);
   const id = batteryEntity || sib.find((x) => x.startsWith("sensor.") && hass?.states?.[x]?.attributes?.device_class === "battery");
   const st = id ? hass?.states?.[id] : undefined;
-  const raw = st ? Number(st.state) : Number(hass?.states?.[entity ?? ""]?.attributes?.battery_level);
+  const level = st ? st.state : hass?.states?.[entity ?? ""]?.attributes?.battery_level;
+  // Number(null) i Number("") je 0: neznámá baterie by se hlásila jako vybitá.
+  const raw = level === null || level === undefined || level === "" ? NaN : Number(level);
   const chg = sib.find((x) => x.startsWith("binary_sensor.") && hass?.states?.[x]?.attributes?.device_class === "battery_charging");
   return { value: Number.isFinite(raw) ? Math.round(raw) : undefined, entity: id || undefined, charging: chg ? hass?.states?.[chg]?.state === "on" : undefined };
 }

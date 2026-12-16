@@ -196,6 +196,7 @@ export const partsStyles = css`
     color: ${tv("color-text-muted")};
   }
   .dot {
+    display: ${tv("dot-visible")};
     width: ${tv("size-dot")};
     height: ${tv("size-dot")};
     border-radius: 50%;

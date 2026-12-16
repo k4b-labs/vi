@@ -218,7 +218,7 @@ export class ViSettingsCard extends ViModeCard {
         return html`<div class="srow">${this.head(r, sub)}<b class="stext" style=${color ? `color:${color}` : ""}>${this.valueText(r)}${since}</b></div>`;
       }
       case "button":
-        return html`<button type="button" class="sbig" @click=${() => (r.tap_action ? this.runAction(r.tap_action, r.entity, name) : r.entity ? void this.toggle({ ...r, confirm: r.confirm ?? false }) : undefined)}>
+        return html`<button type="button" class="sbig" @click=${() => (r.tap_action ? this.runAction(r.tap_action, r.entity, name) : r.entity ? void this.toggle(r) : undefined)}>
           ${r.icon ? html`<vi-icon .icon=${r.icon}></vi-icon>` : nothing}<span>${name}</span>
         </button>`;
       case "modes": {

@@ -413,7 +413,8 @@ export class ViVentilationCard extends ViModeCard {
     const st = this.stateOf(this.vc.entity);
     const bl = this.boostLeft();
     if (!st || st.state === "off") return bl ? `${this.t("card.off")} · ${this.t("vent.boost")} · ${this.t("vent.boost_left", { n: String(Math.ceil(bl / 60)) })}` : this.t("card.off");
-    const pct = Number(st.attributes?.percentage);
+    // Ventilátor jen s předvolbami má percentage null: to není 0 %.
+    const pct = st.attributes?.percentage == null ? NaN : Number(st.attributes.percentage);
     const preset = typeof st.attributes?.preset_mode === "string" && !["none", "auto"].includes(st.attributes.preset_mode) ? this.presetName(st.attributes.preset_mode) : "";
     const eff = this.efficiency();
     const left = bl;
@@ -571,6 +572,12 @@ export class ViVentilationCard extends ViModeCard {
     this.requestUpdate();
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    // Po návratu na stránku znovu rozběhnout odpočet Boostu.
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     if (this.boostTick) clearInterval(this.boostTick);
@@ -580,26 +587,35 @@ export class ViVentilationCard extends ViModeCard {
   private boostRefresh(): void {
     if (!this.hass?.callWS || !this.boostTimed() || !this.boostTarget() || Date.now() - this.boostFetched < 30000) return;
     this.boostFetched = Date.now();
-    this.hass.callWS<{ timers?: Record<string, { end: number }>; now?: number }>({ type: "vi/boost/get" }).then((r) => this.applyBoost(r), () => undefined);
+    const gen = this.boostGen;
+    // Čtení, které začalo před spuštěním či zastavením Boostu, jeho výsledek nepřepíše.
+    this.hass.callWS<{ timers?: Record<string, { end: number }>; now?: number }>({ type: "vi/boost/get" }).then((r) => (gen === this.boostGen ? this.applyBoost(r) : undefined), () => undefined);
   }
 
+  private boostGen = 0;
+
   private async boostStart(minutes: number): Promise<void> {
+    const gen = ++this.boostGen;
     const t = this.boostTarget();
     const calls = t ? boostCalls(t.kind, t.preset, this.stateOf(t.entity)) : undefined;
     if (!t || !calls || !this.hass?.callWS) return;
     try {
-      this.applyBoost(await this.hass.callWS({ type: "vi/boost/start", entity: t.entity, minutes, start: calls.start, restore: calls.restore }));
+      const r = await this.hass.callWS<{ timers?: Record<string, { end: number }>; now?: number }>({ type: "vi/boost/start", entity: t.entity, minutes, start: calls.start, restore: calls.restore });
+      if (gen === this.boostGen) this.applyBoost(r);   // pozdní odpověď po novějším startu či zastavení se zahodí
     } catch {
+      if (gen !== this.boostGen) return;
       // Integrace bez časovače (starší verze): Boost aspoň zapnout.
       void this.callService(t.entity.split(".")[0], calls.start.service, { entity_id: t.entity, ...(calls.start.data ?? {}) });
     }
   }
 
   private async boostStop(): Promise<void> {
+    const gen = ++this.boostGen;
     const t = this.boostTarget();
     if (!t || !this.hass?.callWS) return;
     try {
-      this.applyBoost(await this.hass.callWS({ type: "vi/boost/stop", entity: t.entity }));
+      const r = await this.hass.callWS<{ timers?: Record<string, { end: number }>; now?: number }>({ type: "vi/boost/stop", entity: t.entity });
+      if (gen === this.boostGen) this.applyBoost(r);
     } catch {
       /* nic */
     }
@@ -662,7 +678,7 @@ export class ViVentilationCard extends ViModeCard {
   }
 
   private renderBoostMenu(): unknown {
-    if (floatSupported && this.boostTarget() && this.boostTimed()) return renderFloat({ id: "vent-boost", label: this.t("vent.boost_for"), content: html`${this.boostList()}` as never });
+    if (floatSupported && !this.boostMenu && this.boostTarget() && this.boostTimed()) return renderFloat({ id: "vent-boost", label: this.t("vent.boost_for"), content: html`${this.boostList()}` as never });
     if (!this.boostMenu) return nothing;
     const close = (e: Event) => (e.currentTarget as HTMLElement).closest("dialog")?.close();
     return html`<dialog class="vent-dlg boost" @close=${() => ((this.boostMenu = false), this.requestUpdate())} @click=${(e: Event) => e.target === e.currentTarget && (e.target as HTMLDialogElement).close()}>
@@ -691,7 +707,7 @@ export class ViVentilationCard extends ViModeCard {
   protected renderCard() {
     this.boostRefresh();
     const running = !!this.boostLeft();
-    if (running && !this.boostTick) this.boostTick = window.setInterval(() => this.requestUpdate(), 1000);
+    if (running && !this.boostTick && this.isConnected) this.boostTick = window.setInterval(() => this.requestUpdate(), 1000);
     if (!running && this.boostTick) {
       clearInterval(this.boostTick);
       this.boostTick = undefined;
@@ -768,7 +784,8 @@ export class ViVentilationCard extends ViModeCard {
 
   protected updated(ch: PropertyValues): void {
     super.updated(ch);
-    this.shadowRoot?.querySelectorAll<HTMLDialogElement>("dialog.vent-dlg").forEach((d) => !d.open && d.showModal?.());
+    // Odpojená karta: showModal by vyhodil výjimku.
+    if (this.isConnected) this.shadowRoot?.querySelectorAll<HTMLDialogElement>("dialog.vent-dlg").forEach((d) => !d.open && d.showModal?.());
   }
 
   /** Klepnutí na teplotu (v Dalších hodnotách i ve schématu) otevře graf, když je v podrobnostech. */

@@ -13,7 +13,7 @@ import type { StatusChip } from "../parts/status-chips";
 import { autoColumns, textPx, withWidth, type CardWidth, type EntityStatus } from "../core/card-base";
 import { press } from "../parts/press";
 import { closePopup, isPopupOpen, onSharedHass, openPopup } from "../parts/popup";
-import { dashboardConfig } from "../parts/popup-router";
+import { dashboardConfig, invalidateDashboardConfig } from "../parts/popup-router";
 import { inHours, type ConfirmHours } from "../parts/confirm";
 import { relTime } from "../core/value-items";
 import { type CameraItem, cameraGridStyles, cameraItems, renderCameraGrid, type CameraGridLayout } from "../parts/camera-grid";
@@ -124,10 +124,17 @@ export function liveCardConfig(c: CameraCardConfig, entity = c.entity): Record<s
 // ---------- Bod 4: okno po detekci (na každé stránce dashboardu) ----------
 /** Karty Kamera s detect_popup: z karet na stránce (registerDetect) a z celé konfigurace dashboardu. */
 const detectCards = new Map<string, CameraCardConfig>();
+/** Pořadí vypnutí a načtení dashboardu: starší načítání vypnuté hlídání nevrátí. */
+const detectOff = new Map<string, number>();
+/** Připojené karty s hlídáním; každá vlastní pouze svou registraci. */
+const detectOwner = new Map<object, CameraCardConfig>();
 const detectPrev = new Map<string, string | undefined>();
 const detectQuiet = new Map<string, number>();
+/** Naposledy známá konfigurace kamery: otevřené okno se zavře po klidu i když kartu už nikdo nezná (odpojená, mimo dashboard). */
+const detectKnown = new Map<string, CameraCardConfig>();
 let detectStarted = false;
-let detectDash: { at: number; list: Promise<CameraCardConfig[]> } | undefined;
+let detectRevision = 0;
+let detectDash: { at: number; seq: number; list: Promise<CameraCardConfig[]> } | undefined;
 
 function walkCameraCards(o: unknown, out: CameraCardConfig[], seen = new Set<unknown>()): CameraCardConfig[] {
   if (!o || typeof o !== "object" || seen.has(o)) return out;
@@ -142,48 +149,156 @@ function walkCameraCards(o: unknown, out: CameraCardConfig[], seen = new Set<unk
   return out;
 }
 
+const detectTimers = new Map<string, number>();
+let detectHass: HomeAssistant | undefined;
+
+let detectRun = 0;
+
 async function checkDetect(hass: HomeAssistant): Promise<void> {
-  if (!detectDash || Date.now() - detectDash.at > 15_000) detectDash = { at: Date.now(), list: dashboardConfig(hass).then((cfg) => walkCameraCards(cfg, [])).catch(() => []) };
-  const all = new Map<string, CameraCardConfig>(detectCards);
-  for (const c of await detectDash.list) if (c.entity && !all.has(c.entity)) all.set(c.entity, c);
+  detectHass = hass;
+  const run = ++detectRun;
+  if (!detectDash || Date.now() - detectDash.at > 15_000) {
+    detectDash = {
+      at: Date.now(),
+      seq: ++detectRevision,
+      list: dashboardConfig(hass).then((cfg) => walkCameraCards(cfg, [])).catch(() => []),
+    };
+  }
+  const dash = detectDash;
+  const fromDash = await dash.list;
+  const stale = run !== detectRun;
+
+  // Jen tyto kamery jsou stále známé kartě nebo aktuálně použitému dashboardu.
+  const live = new Map<string, CameraCardConfig>(detectCards);
+  for (const c of detectOwner.values()) if (c.entity) live.set(c.entity, c);
+  for (const c of fromDash) {
+    if (c.entity && !live.has(c.entity) && !((detectOff.get(c.entity) ?? -1) >= dash.seq)) {
+      live.set(c.entity, c);
+    }
+  }
+
+  const all = new Map(live);
+  if (!stale) {
+    for (const [cam, c] of live) detectKnown.set(cam, c);
+    // Neznámou kameru zpracovat pouze kvůli jejímu dosud otevřenému oknu.
+    for (const [cam, c] of detectKnown) {
+      if (!live.has(cam) && !detectOff.has(cam) && isPopupOpen(`vi-camera-detect-${cam}`)) {
+        all.set(cam, c);
+      }
+    }
+  }
+
   for (const [cam, c] of all) {
     const ids = detectPopupIds(c);
     const id = `vi-camera-detect-${cam}`;
     let anyOn = false;
     let rising = false;
+
     for (const e of ids) {
       const now = hass.states?.[e]?.state;
       const key = `${cam}|${e}`;
       const had = detectPrev.has(key);
       const prev = detectPrev.get(key);
+
+      if (stale) {
+        // Odpověď z již zneplatněného načtení nesmí obnovit odstraněné stavy.
+        if (dash === detectDash && !had) detectPrev.set(key, now);
+        continue;
+      }
+
       detectPrev.set(key, now);
       const on = ["on", "detected"].includes(String(now));
       if (on) anyOn = true;
-      // První pohled jen zapamatuje stav (po načtení stránky se okno samo neotevře).
       if (had && on && !["on", "detected"].includes(String(prev))) rising = true;
     }
+
+    if (stale) continue;
     const q = typeof c.detect_popup === "object" ? c.detect_popup : {};
     const timeOk = !(q.from && q.to) || inHours(q);
     if (rising && timeOk && !isPopupOpen(id) && !isPopupOpen(`vi-camera-${cam}`)) {
-      openPopup({ id, title: String(c.name ?? hass.states?.[cam]?.attributes?.friendly_name ?? cam), icon: "mdi:cctv", hass, width: "min(960px, 96vw)", cards: [liveCardConfig(c)] });
+      openPopup({
+        id,
+        title: String(c.name ?? hass.states?.[cam]?.attributes?.friendly_name ?? cam),
+        icon: "mdi:cctv",
+        hass,
+        width: "min(960px, 96vw)",
+        cards: [liveCardConfig(c)],
+      });
     }
-    // Zavřít po klidu (výchozí 30 s od posledního vypnutí čidel).
-    if (anyOn) detectQuiet.delete(id);
-    else if (isPopupOpen(id)) {
+
+    if (anyOn || !isPopupOpen(id)) {
+      detectQuiet.delete(id);
+      window.clearTimeout(detectTimers.get(id));
+      detectTimers.delete(id);
+    } else {
       const since = detectQuiet.get(id) ?? Date.now();
       detectQuiet.set(id, since);
       const after = Math.max(5, Number(q.close_after) || 30) * 1000;
       if (Date.now() - since >= after) {
         closePopup(id);
         detectQuiet.delete(id);
-      } else window.setTimeout(() => void checkDetect(hass), after - (Date.now() - since) + 50);
+      } else {
+        window.clearTimeout(detectTimers.get(id));
+        detectTimers.set(id, window.setTimeout(() => {
+          detectTimers.delete(id);
+          void checkDetect(detectHass ?? hass);
+        }, after - (Date.now() - since) + 50));
+      }
+    }
+  }
+
+  if (!stale) {
+    for (const key of [...detectPrev.keys()]) {
+      if (!live.has(key.split("|")[0])) detectPrev.delete(key);
+    }
+    for (const cam of [...detectKnown.keys()]) {
+      if (!live.has(cam) && !isPopupOpen(`vi-camera-detect-${cam}`)) {
+        detectKnown.delete(cam);
+      }
     }
   }
 }
 
-function registerDetect(c: CameraCardConfig): void {
-  if (!c.entity || c.in_popup || !c.detect_popup) return;
+function registerDetect(c: CameraCardConfig, owner?: object): void {
+  if (owner) {
+    const before = detectOwner.get(owner);
+    detectOwner.delete(owner);
+    if (before?.entity && before.detect_popup && (before.entity !== c.entity || !c.detect_popup || c.in_popup) && ![...detectOwner.values()].some((x) => x.entity === before.entity)) {
+      // Změna konfigurace vypne staré hlídání; pouhé odpojení karty nikoli (kamera může být na jiné stránce).
+      detectOff.set(before.entity, ++detectRevision);
+      const id = `vi-camera-detect-${before.entity}`;
+      window.clearTimeout(detectTimers.get(id));
+      detectTimers.delete(id);
+      detectQuiet.delete(id);
+    }
+    if (!c.entity || c.in_popup || !c.detect_popup) return;
+    detectOwner.set(owner, c);
+    detectOff.delete(c.entity);
+    return;
+  }
+  if (!c.entity || c.in_popup) return;
+  if (!c.detect_popup) {
+    // Volání bez vlastníka zůstává výslovným vypnutím (používají ho také stávající testy).
+    for (const [key, value] of detectOwner) if (value.entity === c.entity) detectOwner.delete(key);
+    detectCards.delete(c.entity);
+    detectOff.set(c.entity, ++detectRevision);
+    // Vypnuté hlídání zruší i už naplánované zavření okna.
+    const id = `vi-camera-detect-${c.entity}`;
+    window.clearTimeout(detectTimers.get(id));
+    detectTimers.delete(id);
+    detectQuiet.delete(id);
+    return;
+  }
+  detectOff.delete(c.entity);
   detectCards.set(c.entity, c);
+}
+
+function unregisterDetect(owner: object): void {
+  if (!detectOwner.delete(owner)) return;
+  // Odpojená karta mohla být odebrána z konfigurace: dashboard se načte znovu a rozběhnutá kontrola už nic neotevře.
+  detectDash = undefined;
+  invalidateDashboardConfig();
+  ++detectRun;
 }
 
 /** Hlídání detekcí běží od načtení Vi (okno se otevře na každé stránce dashboardu). */
@@ -196,11 +311,19 @@ startDetect();
 
 /** Jen pro testy. */
 export const _checkDetect = checkDetect;
+export const _detectTimerCount = (): number => detectTimers.size;
+export const _registerDetect = registerDetect;
 export function _resetDetect(): void {
+  for (const t of detectTimers.values()) window.clearTimeout(t);
+  detectTimers.clear();
   detectCards.clear();
+  detectOff.clear();
+  detectOwner.clear();
   detectPrev.clear();
   detectQuiet.clear();
+  detectKnown.clear();
   detectDash = undefined;
+  ++detectRun;
 }
 
 /** Je v Médiích HA zdroj záznamů? (jednou za načtení stránky) */
@@ -245,11 +368,16 @@ export class ViCameraCard extends ViModeCard {
       // Vypínač kamery jen po zapnutí v Rozložení (bod 8).
       elements: { ...(c.elements ?? {}), power_button: c.elements?.camera_power === true },
     } as CameraCardConfig);
+    this.detectConfig = c;
     this.gridOwn = !c.entity && cams.length > 0;
     this.zoomed = -1;
-    registerDetect(c);
+    if (this.isConnected) {
+      if (this.hasAttribute("data-in-editor")) unregisterDetect(this);
+      else registerDetect(c, this);
+    }
   }
 
+  private detectConfig?: CameraCardConfig;
   /** Mřížka bez vlastní kamery (název „Kamery“, stav = počet a pohyb). */
   private gridOwn = false;
   /** Zvětšená kamera v mřížce (index), -1 = mřížka. */
@@ -261,6 +389,7 @@ export class ViCameraCard extends ViModeCard {
 
   connectedCallback(): void {
     super.connectedCallback();
+    if (!this.hasAttribute("data-in-editor") && this.detectConfig) registerDetect(this.detectConfig, this);
     // Kdy naposledy (před 3 min) se obnoví po minutě.
     this.tick = window.setInterval(() => {
       if (detectionIds(this.cc).length) this.requestUpdate();
@@ -271,6 +400,10 @@ export class ViCameraCard extends ViModeCard {
     super.disconnectedCallback();
     if (this.tick !== undefined) window.clearInterval(this.tick);
     this.tick = undefined;
+    // Přesun v DOM kartu hned připojí zpět: hlídání ani časovač zavření se nesmí přerušit.
+    queueMicrotask(() => {
+      if (!this.isConnected) unregisterDetect(this);
+    });
   }
 
   protected updated(changed: PropertyValues): void {
@@ -475,11 +608,11 @@ export class ViCameraCard extends ViModeCard {
     const max = Math.min(10, Math.max(1, Number(c.detections_count) || 3));
     const list = withLive(this.dets, detectionIds(c), this.hass?.states).slice(0, max);
     const names = new Map((c.detections ?? []).filter((x): x is { entity: string; name?: string } => typeof x === "object" && !!x?.name).map((x) => [x.entity, x.name!]));
-    return html`<div class="dets" role="list" aria-label=${this.t("camera.detections")}>
+    return html`<div class="dets" role="group" aria-label=${this.t("camera.detections")}>
       ${list.length
         ? list.map((d) => {
             const p = press(() => (this.hasRec ? this.openRecordings() : this.openMoreInfo(d.entity)), () => this.openMoreInfo(d.entity));
-            return html`<div class="det" role="listitem button" tabindex="0" @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
+            return html`<div class="det" role="button" tabindex="0" @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
               <vi-icon class="di" .icon=${DETECT_ICONS[d.kind]} still></vi-icon>
               <span class="dn">${names.get(d.entity) ?? this.t(`camera.kind_${d.kind}`)}</span>
               <span class="dt">${relTime(new Date(d.at).toISOString(), this.hass)}</span>

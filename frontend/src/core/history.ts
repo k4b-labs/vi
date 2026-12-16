@@ -27,6 +27,7 @@ const toPoint = (s: string, t: number): Point => ({ t, v: s.trim() === "" ? NaN 
 export async function loadHistory(hass: HomeAssistant | undefined, entity: string, hours: number, now = Date.now(), attr?: string): Promise<Point[]> {
   if (!hass?.callWS || !entity) return [];
   const key = `${entity}|${hours}|${attr ?? ""}`;
+  let failed = false;
   const hit = cache.get(key);
   if (hit && now - hit.at < TTL) return hit.loading ?? hit.points;
   const start = new Date(now - hours * 3600_000).toISOString();
@@ -50,10 +51,19 @@ export async function loadHistory(hass: HomeAssistant | undefined, entity: strin
         })
         .filter((p) => Number.isFinite(p.t));
     })
-    .catch(() => [] as Point[]);
+    .catch(() => {
+      failed = true;
+      return hit?.points ?? ([] as Point[]);
+    });
   cache.set(key, { at: now, points: hit?.points ?? [], loading });
   const points = await loading;
-  cache.set(key, { at: now, points });
+  // Mezitím začal novější dotaz na stejný klíč: jeho záznam v cache se nepřepisuje.
+  if (cache.get(key)?.loading !== loading) return points;
+  // Chyba se neukládá jako úspěch na 5 minut: příští pokus se zeptá znovu a zatím zůstanou předchozí body.
+  if (failed) {
+    if (hit) cache.set(key, hit);
+    else cache.delete(key);
+  } else cache.set(key, { at: now, points });
   return points;
 }
 
@@ -108,18 +118,25 @@ export class HistoryLoader {
   private data = new Map<string, Point[]>();
   private key = "";
   private at = 0;
+  private seq = 0;
 
   constructor(private redraw: () => void) {}
 
   /** Položky: entita a volitelně atribut (aktuální teplota termostatu). */
   update(hass: HomeAssistant | undefined, items: { id: string; attr?: string }[], hours: number): void {
     const list = items.filter((x) => !!x.id);
-    if (!list.length || !hass) return;
+    if (!list.length || !hass) {
+      this.seq++;   // rozběhnutý dotaz už nic nezapíše; návrat ke stejné sadě se načte znovu
+      this.key = "";
+      return;
+    }
     const key = `${list.map((x) => `${x.id}.${x.attr ?? ""}`).join(",")}|${hours}`;
     if (key === this.key && Date.now() - this.at < 5 * 60_000) return;
     this.key = key;
     this.at = Date.now();
+    const seq = ++this.seq;
     void Promise.all(list.map(async (x) => [`${x.id}.${x.attr ?? ""}`, await loadHistory(hass, x.id, hours, Date.now(), x.attr)] as const)).then((res) => {
+      if (seq !== this.seq) return;   // novější dotaz už běží: stará odpověď data nepřepíše
       for (const [k, pts] of res) this.data.set(k, pts);
       this.redraw();
     });
@@ -157,6 +174,7 @@ export async function loadStatistics(
 ): Promise<StatPoint[]> {
   if (!hass?.callWS || !entity) return [];
   const key = `${entity}|${from}|${to}|${period}`;
+  let failed = false;
   const now = Date.now();
   const hit = statCache.get(key);
   if (hit && now - hit.at < TTL) return hit.loading ?? hit.points;
@@ -182,9 +200,17 @@ export async function loadStatistics(
         }))
         .filter((p) => Number.isFinite(p.t)),
     )
-    .catch(() => [] as StatPoint[]);
+    .catch(() => {
+      failed = true;
+      return hit?.points ?? ([] as StatPoint[]);
+    });
   statCache.set(key, { at: now, points: hit?.points ?? [], loading });
   const points = await loading;
-  statCache.set(key, { at: now, points });
+  if (statCache.get(key)?.loading !== loading) return points;
+  // Chyba se neukládá jako úspěch na 5 minut.
+  if (failed) {
+    if (hit) statCache.set(key, hit);
+    else statCache.delete(key);
+  } else statCache.set(key, { at: now, points });
   return points;
 }

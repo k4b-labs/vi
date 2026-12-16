@@ -56,13 +56,13 @@ export function renderCameraGrid(o: {
   small?: boolean;
 }): TemplateResult {
   const cols = gridColumns(o.layout, o.items.length);
-  return html`<div class="cgrid ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${cols > 2 ? "many" : ""}" part="camera-grid" role="list" aria-label=${o.label} style="--_cols:${cols}">
+  return html`<div class="cgrid ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${cols > 2 ? "many" : ""}" part="camera-grid" role="group" aria-label=${o.label} style="--_cols:${cols}">
     ${o.items.map((it, i) => {
       const p = press(o.onTap ? () => o.onTap!(it, i) : undefined, o.onHold ? () => o.onHold!(it, i) : undefined);
       const motion = it.motion_entity ? isOn(o.hass?.states?.[it.motion_entity]) : false;
       return html`<div
         class="ccell ${motion ? "motion" : ""}"
-        role="listitem button"
+        role="button"
         tabindex="0"
         aria-label=${o.name(it)}
         @pointerdown=${p.down}

@@ -125,6 +125,8 @@
     "source_cache": "browsercache (integratie niet beschikbaar)"
   },
   "editor": {
+    "status_dot": "Statusstip",
+    "status_dot_hint": "Gekleurde stip voor de statustekst, alleen op deze kaart.",
     "invert_dial": "Omgekeerde draaiknop (meer = minder)",
     "invert_slider": "Omgekeerde schuifregelaar (meer = minder)",
     "invert_hint": "De waarde wordt omgekeerd getoond: vol = laagste waarde van de entiteit (klep, schuif: meer = dicht). De entiteit krijgt de omgerekende waarde.",
@@ -1344,6 +1346,7 @@
     "glass": "Glas"
   },
   "panel2": {
+    "status_dot_hint": "Gekleurde stip voor de statustekst op alle kaarten. Een kaart kan hiervan afwijken.",
     "preview": "Voorbeeld",
     "preview_width": "Voorbeeldbreedte",
     "width_phone": "Telefoon",

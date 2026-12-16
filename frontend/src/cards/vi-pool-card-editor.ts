@@ -289,7 +289,10 @@ export class ViPoolCardEditor extends ViModeCardEditor {
           ${c.slider_entity ? switchField({ label: t("pool.target"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) }) : nothing}
           ${c.slider_entity && el("slider") !== false ? switchField({ label: t("pool.ed_gradient"), checked: c.target_gradient !== false, onChange: (v) => this.set("target_gradient", v ? undefined : false) }) : nothing}
           ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => {
+              if (v && c.presets === false) this.set("presets", undefined);
+              this.set("elements.presets", v ? undefined : false);
+            } })}
           ${this.miniGraphField(t("pool.ed_graph"))}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;

@@ -24,3 +24,13 @@ jobs:
       - run: npm ci
       - name: Lint, testy, sestavení, kontrola zveřejňovaných souborů
         run: npm run check
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Testy integrace
+        run: python -B -m unittest discover -s tests

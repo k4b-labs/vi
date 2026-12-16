@@ -125,6 +125,8 @@
     "source_cache": "caché del navegador (integración no disponible)"
   },
   "editor": {
+    "status_dot": "Punto de estado",
+    "status_dot_hint": "Punto de color delante del texto de estado, solo en esta tarjeta.",
     "invert_dial": "Dial invertido (más = menos)",
     "invert_slider": "Control deslizante invertido (más = menos)",
     "invert_hint": "El valor se muestra invertido: lleno = valor más bajo de la entidad (válvula, compuerta: más = cerrado). La entidad recibe el valor convertido.",
@@ -1344,6 +1346,7 @@
     "glass": "Cristal"
   },
   "panel2": {
+    "status_dot_hint": "Punto de color delante del texto de estado en todas las tarjetas. Cada tarjeta puede ser distinta.",
     "preview": "Vista previa",
     "preview_width": "Ancho de vista previa",
     "width_phone": "Teléfono",

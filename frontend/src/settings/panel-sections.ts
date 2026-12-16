@@ -43,6 +43,16 @@ function choice(o: { label: string; hint?: string; checked: boolean; preview?: T
   </button>`;
 }
 
+/** undefined = výchozí hodnota Vi; když výchozí vzhled domu nastavuje jinou, musí se zapsat výslovně. */
+function resolved(c: PanelCtx, tokens: Partial<Record<TokenName, string | undefined>>): Partial<Record<TokenName, string | undefined>> {
+  return Object.fromEntries(
+    Object.entries(tokens).map(([k, v]) => {
+      const def = TOKEN_DEFAULTS[k as TokenName];
+      return [k, v ?? (c.inherited(k as TokenName) === def ? undefined : def)];
+    }),
+  );
+}
+
 /** Skupina dlaždic: předvolba = sada tokenů; vybraná je ta, jejíž hodnoty platí. */
 function presets<T extends string>(
   c: PanelCtx,
@@ -50,11 +60,11 @@ function presets<T extends string>(
   items: { id: T; tokens: Partial<Record<TokenName, string | undefined>>; preview?: TemplateResult; hint?: string }[],
 ): TemplateResult {
   const active = items.find((p) =>
-    Object.entries(p.tokens).every(([k, v]) => (v === undefined ? c.draft[k] === undefined : now(c, k as TokenName) === v)),
+    Object.entries(p.tokens).every(([k, v]) => (now(c, k as TokenName) === (v ?? TOKEN_DEFAULTS[k as TokenName]))),
   );
   return html`<div class="tiles" role="radiogroup" aria-label=${label}>
     ${items.map((p) =>
-      choice({ label: c.t(`panel2.${p.id}`), hint: p.hint, checked: active?.id === p.id, preview: p.preview, onClick: () => patch(c, p.tokens) }),
+      choice({ label: c.t(`panel2.${p.id}`), hint: p.hint, checked: active?.id === p.id, preview: p.preview, onClick: () => patch(c, resolved(c, p.tokens)) }),
     )}
   </div>`;
 }
@@ -303,6 +313,14 @@ export function renderShapeTab(c: PanelCtx): TemplateResult {
           { id: "size_large", tokens: scaled(1.15) },
         ])}
       `,
+    )}
+    ${block(
+      c.t("editor.status_dot"),
+      c.t("panel2.status_dot_hint"),
+      presets(c, c.t("editor.status_dot"), [
+        { id: "haptic_on", tokens: { "dot-visible": undefined } },
+        { id: "haptic_off", tokens: { "dot-visible": "none" } },
+      ]),
     )}
     ${block(
       c.t("panel2.shape_details"),

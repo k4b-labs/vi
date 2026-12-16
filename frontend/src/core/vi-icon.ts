@@ -19,6 +19,33 @@ export class ViIcon extends LitElement {
   /** Bez prázdného místa nad a pod kresbou (Velký obrázek, koment 590); velikost kresby se nemění. */
   @property({ type: Boolean }) trim = false;
 
+  private sizeObserver?: ResizeObserver;
+
+  private waitVisible(): void {
+    if (this.sizeObserver || !this.isConnected || typeof ResizeObserver === "undefined") return;
+    this.sizeObserver = new ResizeObserver(() => {
+      if (!this.offsetWidth) return;
+      this.stopWaiting();
+      this.trimSvg();
+    });
+    this.sizeObserver.observe(this);
+  }
+
+  private stopWaiting(): void {
+    this.sizeObserver?.disconnect();
+    this.sizeObserver = undefined;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (this.trim && this.hasUpdated) this.trimSvg();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopWaiting();
+  }
+
   /** Ořízne výřez kresby na výšku. Měří se jen po změně ikony, ať se karta se stavem nehýbe. */
   private trimSvg(): void {
     const svg = this.renderRoot.querySelector<SVGSVGElement>("svg.vi-svg");
@@ -28,9 +55,9 @@ export class ViIcon extends LitElement {
     let bottom = 48;
     if (this.trim) {
       const box = typeof svg.getBBox === "function" ? svg.getBBox() : undefined;
-      // Ještě bez rozměru (skrytá karta): zkusit v dalším snímku.
+      // Ještě bez rozměru (skrytá karta): změřit, až se ukáže.
       if (!box?.height) {
-        if (this.isConnected) requestAnimationFrame(() => this.trimSvg());
+        this.waitVisible();
         return;
       }
       top = Math.max(0, box.y - 2);

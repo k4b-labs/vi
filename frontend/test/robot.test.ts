@@ -293,6 +293,29 @@ describe("Karta Robot", () => {
     expect(call).toHaveBeenCalledWith("vacuum", "send_command", { entity_id: "vacuum.r", command: "app_segment_clean", params: [{ segments: [17], repeat: 1 }] });
   });
 
+  it("program s nenalezenou místností nezmění výkon ani volby", async () => {
+    const call = vi.fn(async () => undefined);
+    const h = mk(call, { "input_select.voda": { state: "low", attributes: { options: ["low", "high"], friendly_name: "Voda" } } });
+    const el = await mount(
+      { entity: "vacuum.r", selects: ["input_select.voda"], rooms: [{ name: "Kuchyň", segment: 17 }], programs: [{ name: "Stará", rooms: ["Přejmenovaná"], fan_speed: "turbo", options: { "input_select.voda": "high" } }] },
+      h,
+    );
+    el.shadowRoot!.querySelector<HTMLButtonElement>(".rb-progs .preset")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(call).not.toHaveBeenCalled();
+  });
+
+  it("program s místností bez segmentu nezmění výkon ani volby", async () => {
+    const call = vi.fn(async () => undefined);
+    const h = mk(call);
+    const el = await mount({ entity: "vacuum.r", rooms: [{ name: "Chodba" }], programs: [{ name: "P", rooms: ["Chodba"], fan_speed: "turbo" }] }, h);
+    el.shadowRoot!.querySelector<HTMLButtonElement>(".rb-progs .preset")!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(call).not.toHaveBeenCalled();
+  });
+
   it("návrh 40: místnosti samy z robota", async () => {
     const h = mk();
     (h as unknown as { callWS: unknown }).callWS = async (m: { type: string }) => (m.type === "vacuum/get_segments" ? { segments: [{ id: "16", name: "Obývák" }] } : {});

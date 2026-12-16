@@ -125,6 +125,8 @@
     "source_cache": "cache du navigateur (intégration indisponible)"
   },
   "editor": {
+    "status_dot": "Point d’état",
+    "status_dot_hint": "Point coloré devant le texte d’état, sur cette carte uniquement.",
     "invert_dial": "Cadran inversé (plus = moins)",
     "invert_slider": "Curseur inversé (plus = moins)",
     "invert_hint": "La valeur est affichée inversée : plein = plus petite valeur de l'entité (vanne, clapet : plus = fermé). L'entité reçoit la valeur convertie.",
@@ -1344,6 +1346,7 @@
     "glass": "Verre"
   },
   "panel2": {
+    "status_dot_hint": "Point coloré devant le texte d’état sur toutes les cartes. Chaque carte peut différer.",
     "preview": "Aperçu",
     "preview_width": "Largeur de l’aperçu",
     "width_phone": "Téléphone",

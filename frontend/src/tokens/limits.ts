@@ -69,6 +69,7 @@ const EXACT: Partial<Record<TokenName, Limit>> = {
   "icon-style": { kind: "enum", values: ["vi", "classic"] },
   "icon-tint": { kind: "enum", values: ["off", "on"] },
   "icon-visible": { kind: "enum", values: ["on", "off"] },
+  "dot-visible": { kind: "enum", values: ["block", "none"] },
   "icon-animation": { kind: "enum", values: ["running", "paused"] },
   "confirm-sensitive": { kind: "enum", values: ["card", "always"] },
   "motion-haptic": { kind: "enum", values: ["off", "on"] },

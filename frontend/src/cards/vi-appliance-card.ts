@@ -160,7 +160,7 @@ export class ViApplianceCard extends ViModeCard {
   /** Čidlo stavu: vlastní, nalezené, jinak hlavní entita (když je to čidlo). */
   private statusId(): string | undefined {
     const e = this.ac.entity;
-    return this.pick("status") || (e && /^(sensor|binary_sensor)\./.test(e) ? e : undefined);
+    return this.pick("status") || (e && /^(sensor|binary_sensor|select|input_select)\./.test(e) ? e : undefined);
   }
 
   kind(): ApplianceKind {
@@ -179,7 +179,7 @@ export class ViApplianceCard extends ViModeCard {
     const w = Number(this.stateOf(pw)?.state);
     // Bez čidla stavu (nebo s neznámým stavem) rozhodne příkon zásuvky.
     if ((!st || (p === undefined && id === this.ac.entity && !this.pick("status"))) && pw && Number.isFinite(w)) return w > (this.ac.power_threshold ?? 5) ? "running" : "ready";
-    if (p === undefined && st && id !== this.ac.entity) return "running";
+    if (p === undefined && st && st.state !== "unknown" && st.state !== "" && id !== this.ac.entity) return "running";
     if (p === undefined && this.ac.entity && /^(switch|input_boolean)\./.test(this.ac.entity)) return this.stateOf(this.ac.entity)?.state === "on" ? "running" : "off";
     return p;
   }

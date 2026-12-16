@@ -177,7 +177,7 @@ export function defaultWeatherValues(attrs: Record<string, unknown> | undefined)
 
 /** Vlastní sada ikon: složka v www („/local/pocasi“, „www/pocasi“), soubory podle stavu počasí. */
 export function iconFolder(v: unknown): string | undefined {
-  const s = String(v ?? "").trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  const s = String(v ?? "").trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/\/+$/, "");
   if (!s) return undefined;
   const local = s.replace(/^\/?(config\/)?www(\/|$)/, "/local$2");
   return local.startsWith("/") ? local : `/local/${local}`;

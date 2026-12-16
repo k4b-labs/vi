@@ -193,6 +193,8 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
    * v tomtéž klepnutí (dřív až po dalším ťuknutí – obrazovka problikla); telefon na výšku, tablet na šířku,
    * PC jen celé okno. Otáčení telefonu úpravy už neotvírá.
    */
+  private fsLock?: () => void;
+
   private openSchemaFs(): void {
     this.autoFs = true;
     if (!this.touchDev()) return;
@@ -201,7 +203,11 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const o = (screen as { orientation?: { lock?: (o: string) => Promise<void> } }).orientation;
     const lock = () => void o?.lock?.(small ? "portrait" : "landscape").catch(() => undefined);
     if (document.fullscreenElement) lock();
-    else document.addEventListener("fullscreenchange", lock, { once: true });
+    else {
+      if (this.fsLock) document.removeEventListener("fullscreenchange", this.fsLock);
+      this.fsLock = lock;
+      document.addEventListener("fullscreenchange", lock, { once: true });
+    }
   }
 
   /** Esc ukončí úpravy a nezavře editor karty (komentář 213). */
@@ -634,7 +640,13 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     window.removeEventListener(IMG_EDIT_EVENT, this.onImgEdit);
     window.removeEventListener("resize", this.onImgResize);
     window.removeEventListener("keydown", this.onImgKey, true);
+    if (this.fsLock) document.removeEventListener("fullscreenchange", this.fsLock);
+    this.fsLock = undefined;
     imgFullscreen(false);
+    // Výběr cesty nebo hodnoty je společný pro celou stránku: další otevřený editor by začal uprostřed úprav.
+    const st = imgEditState();
+    if (st.sel || st.msel || st.fs) setImgEdit(undefined, false);
+    schemaHist.undo = schemaHist.redo = 0;
   }
 
   /** Krok zpět vrací vše, co jde upravit ve schématu (i ruční potrubí, tlačítka, pilulky a plochy, koment 505). */
@@ -646,6 +658,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     "links",
     "buttons",
     "schema_marks",
+    "anim_rules",
   ] as const;
 
   private snapshot(): string {
@@ -940,7 +953,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
         const b = base.find((x) => x.id === n.id);
         if (!b) return n;
         const diff: Record<string, unknown> = { id: n.id };
-        for (const k of ["side", "pos", "kind", "to", "name"] as const) if (n[k] !== undefined && n[k] !== b[k]) diff[k] = n[k];
+        for (const k of ["side", "pos", "kind", "to", "name", "color"] as const) if (n[k] !== undefined && n[k] !== b[k]) diff[k] = n[k];
         return Object.keys(diff).length > 1 ? (diff as unknown as NodeConfig) : undefined;
       })
       .filter(Boolean) as NodeConfig[];
@@ -1619,7 +1632,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const body = new FormData();
     body.append("file", file);
     const res = await this.hass?.fetchWithAuth?.("/api/image/upload", { method: "POST", body }).catch(() => undefined);
-    const id = res?.ok ? ((await res.json()) as { id?: string }).id : undefined;
+    const id = res?.ok ? ((await res.json().catch(() => undefined)) as { id?: string } | undefined)?.id : undefined;
     this.uploadState = id ? "" : "error";
     if (id) onPick(`/api/image/serve/${id}/original`);
     this.requestUpdate();
@@ -2018,12 +2031,14 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     // Nová cesta se hned vybere a kreslí; do konfigurace přijde až s prvním bodem (komentáře 196, 214).
     const add = () => newImgFlow(flows);
     const maxP = (this.hc as { energy?: { max_power?: number } }).energy?.max_power;
+    // Plochy jsou ve stejném poli: pořadí se počítá jen z cest, které jsou v seznamu vidět.
+    const vis = flows.filter((f) => !f.area);
     const rows = flows.map((f, i) => {
       if (f.area) return nothing;
       const shown = st.sel === f.id;
       return listRow({
         cls: `irow ${shown ? "shown" : ""}`,
-        drag: { label: t("editor.item_move"), index: i, count: flows.length, move: (a, b) => { this.remember(); this.set("flows", moveItem(flows, a, b)); } },
+        drag: { label: t("editor.item_move"), index: vis.indexOf(f), count: vis.length, move: (a, b) => { this.remember(); this.set("flows", [...moveItem(vis, a, b), ...flows.filter((x) => x.area)]); } },
         name: f.name || (f.part ? partOpts.find((o) => o.value === f.part)?.label : f.entity) || `${t("heat.img_flow")} ${f.id.replace(/^f/, "")}`,
         open: shown,
         body: this.flowFields(f, i, partOpts, setFlow),
@@ -2201,17 +2216,21 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
         .map((m, i) => ({ m, i }))
         .filter(({ m }) => !this.isDeviceMark(m) && kindOf(m) === kind);
     const rows = (list: { m: ImgMark; i: number }[]) =>
-      list.map(({ m, i }) => {
+      list.map(({ m, i }, pos) => {
         const mshown = msel === m.id;
         return listRow({
           cls: `irow ${mshown ? "shown" : ""}`,
           drag: {
             label: t("editor.item_move"),
-            index: i,
-            count: marks.length,
+            index: pos,
+            count: list.length,
             move: (a, b) => {
               this.remember();
-              this.set("marks", moveItem(marks, a, b));
+              // Seznam ukazuje jen jeden druh: přeskládá se na místech, která v poli zabírá.
+              const moved = moveItem(list.map((x) => x.m), a, b);
+              const next = [...marks];
+              list.forEach((x, j) => (next[x.i] = moved[j]));
+              this.set("marks", next);
             },
           },
           name:
@@ -2535,6 +2554,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       parts: this.parts().filter((q) => q.type !== "label").map((q) => ({ id: q.id, name: q.name ?? this.t(`heat.type_${q.type}`) })),
       rules: (k, entity) => this.rulesFor(`st${k}`, entity),
       moveRules: (from, to, count) => this.moveKeyedRules("st", count, from, to),
+      dropRules: (k) => this.dropKeyedRules("st", k),
       hasFaultRule: (e) => (this.animRules().card ?? []).some((r) => r.entity === e),
       onFaultRule: (e) => {
         const all = this.animRules();
@@ -2873,6 +2893,7 @@ ${pipesBox}
             @item-remove=${(e: CustomEvent<{ index: number }>) => {
               this.remember();
               this.openBtn = undefined;
+              this.dropKeyedRules("btn", e.detail.index);
               save(list.filter((_, j) => j !== e.detail.index));
             }}
             @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
@@ -3000,7 +3021,16 @@ ${pipesBox}
         if (!v) delete next[g];
         // Starší barvy jednotlivých toků skupiny se zahodí, ať barva platí všude.
         const pset = { ...(this.hc.pipe_settings ?? {}) };
-        for (const [k, val] of Object.entries(pset)) if (val?.color) pset[k] = { ...val, color: undefined };
+        for (const x of this.pipeLinks()) {
+          const k = linkId(x);
+          if (!pset[k]?.color || x.when.type !== "power") continue;
+          const from = (x.when as { part?: string }).part;
+          if (energyGroup(this.parts().find((p) => p.id === from)?.type) !== g) continue;
+          const { color: _old, ...rest } = pset[k];
+          void _old;
+          if (Object.keys(rest).length) pset[k] = rest;
+          else delete pset[k];
+        }
         this.set("pipe_settings", Object.keys(pset).length ? pset : undefined);
         this.set("energy_colors", Object.keys(next).length ? next : undefined);
       },
@@ -3119,6 +3149,29 @@ ${pipesBox}
         // Energie má seznam řádků přímo u volby Řádky v Rozložení (komentář 263).
         return html`${name}${header}${this.view === "list" && !this.imageAllowed() ? sub(t("heat.ed_tiles_list"), this.tilesEditor(true), true) : nothing}${tags}${this.view === "schema" ? sub(t("heat.ed_replay"), this.replayEditor()) : nothing}${buttons}${this.imageAllowed() ? nothing : sub(t("robot.ed_parts"), this.wearEditor())}`;
     }
+  }
+
+  /** Uloží upravenou hodnotu; řádky, které úpravou zanikly (prázdná entita), posunou pravidla animací jako křížek. */
+  private saveValueRow(list: MiniItem[], k: number, m: MiniItem | undefined, save: (l: MiniItem[]) => void): void {
+    const mapped = list.map((x, j) => (j === k ? (m ?? {}) : x));
+    const keep = (x: MiniItem) => !!(x.entity || x.part);
+    // Od nejvyššího indexu, aby se předchozí posun nepletl do dalšího; neodvozuje se z délky celého seznamu.
+    for (let j = mapped.length - 1; j >= 0; j--) if (!keep(mapped[j])) this.dropKeyedRules("val", j);
+    save(mapped.filter(keep));
+  }
+
+  /** Smazání položky seznamu: její pravidla animací „<předpona><číslo>“ zmizí a další se posunou. */
+  private dropKeyedRules(prefix: string, k: number): void {
+    const all = this.animRules();
+    const re = new RegExp(`^${prefix}(\\d+)$`);
+    if (!Object.keys(all).some((x) => re.test(x))) return;
+    const next: Record<string, AnimRule[]> = {};
+    for (const [key, rules] of Object.entries(all)) {
+      const n = re.exec(key)?.[1];
+      if (n === undefined || Number(n) < k) next[key] = rules;
+      else if (Number(n) > k) next[`${prefix}${Number(n) - 1}`] = rules;
+    }
+    this.set("anim_rules", Object.keys(next).length ? next : undefined);
   }
 
   /** Přesun pravidel animací „<předpona><číslo>“ spolu s položkou seznamu. */
@@ -3389,6 +3442,7 @@ ${pipesBox}
         @item-open=${(e: CustomEvent<{ index: number }>) => this.setOpenItem("dev", this.openItem.dev === e.detail.index ? undefined : e.detail.index)}
         @item-remove=${(e: CustomEvent<{ index: number }>) => {
           this.setOpenItem("dev", undefined);
+          this.dropKeyedRules("dev", e.detail.index);
           save(list.filter((_, j) => j !== e.detail.index));
         }}
         @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
@@ -3455,6 +3509,7 @@ ${pipesBox}
         @item-open=${(e: CustomEvent<{ index: number }>) => this.setOpenItem("val", this.openItem.val === e.detail.index ? undefined : e.detail.index)}
         @item-remove=${(e: CustomEvent<{ index: number }>) => {
           this.setOpenItem("val", undefined);
+          this.dropKeyedRules("val", e.detail.index);
           save(list.filter((_, j) => j !== e.detail.index));
         }}
         @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
@@ -3466,7 +3521,7 @@ ${pipesBox}
           save(next);
         }}
         .open=${k}
-        >${k >= 0 ? html`<div slot="open" class="group"><p class="group-head">${k + 1}. ${nameOf(list[k])}</p>${this.miniEditor(list[k], (m) => save(list.map((x, j) => (j === k ? (m ?? {}) : x)).filter((x) => x.entity)), false, `val${k}`)}</div>` : nothing}</vi-action-list
+        >${k >= 0 ? html`<div slot="open" class="group"><p class="group-head">${k + 1}. ${nameOf(list[k])}</p>${this.miniEditor(list[k], (m) => this.saveValueRow(list, k, m, save), false, `val${k}`)}</div>` : nothing}</vi-action-list
       >
       ${list.length < 6 ? html`<button type="button" class="secondary" @click=${() => { this.setOpenItem("val", list.length); save([...list, { entity: "" }]); }}>${t("heat.ed_mini_add")}</button>` : nothing}`;
   }
@@ -3639,11 +3694,11 @@ export function curveFields(ed: { hass?: HomeAssistant; t(k: string, v?: Record<
       ? html`${(cv.points ?? []).map((q, i) => html`<div class="pair">
             ${numberField({ label: t("curve.point_out"), value: q.out, onChange: (v) => set({ points: (cv.points ?? []).map((x, j) => (j === i ? { ...x, out: v ?? 0 } : x)) }) })}
             ${numberField({ label: t("curve.point_water"), value: q.water, onChange: (v) => set({ points: (cv.points ?? []).map((x, j) => (j === i ? { ...x, water: v ?? 0 } : x)) }) })}
-            <button type="button" class="secondary" @click=${() => set({ points: (cv.points ?? []).filter((_, j) => j !== i) })}>×</button>
+            <button type="button" class="secondary" aria-label=${t("heat.ed_node_remove")} title=${t("heat.ed_node_remove")} @click=${() => set({ points: (cv.points ?? []).filter((_, j) => j !== i) })}>×</button>
           </div>`)}
           <button type="button" class="secondary" ?disabled=${(cv.points ?? []).length >= 6} @click=${() => set({ points: [...(cv.points ?? []), { out: 0, water: 32 }] })}>${t("curve.point_add")}</button>`
       : nothing}
-    ${MODE_KEYS[(cv.mode ?? "two_point") as CurveMode].map((k) => {
+    ${(MODE_KEYS[cv.mode as CurveMode] ?? MODE_KEYS.two_point).map((k) => {
       const st = cv.steps?.[k] ?? {};
       const setStep = (patch: Record<string, unknown>) => {
         const next = { ...st, ...patch } as Record<string, unknown>;

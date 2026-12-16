@@ -125,6 +125,8 @@
     "source_cache": "browser cache (integration unavailable)"
   },
   "editor": {
+    "status_dot": "Status dot",
+    "status_dot_hint": "Coloured dot before the state text, on this card only.",
     "invert_dial": "Reversed dial (more = less)",
     "invert_slider": "Reversed slider (more = less)",
     "invert_hint": "The value is shown reversed: full = the entity's lowest value (valve, damper: more = closed). The entity gets the converted value.",
@@ -1344,6 +1346,7 @@
     "glass": "Glass"
   },
   "panel2": {
+    "status_dot_hint": "Coloured dot before the state text on all cards. A single card can differ.",
     "preview": "Preview",
     "preview_width": "Preview width",
     "width_phone": "Phone",

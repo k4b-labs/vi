@@ -130,6 +130,8 @@ export class ViPrinterCard extends ViApplianceCard {
     const st = this.stateOf(this.pick("status") || c.entity);
     const p = printerPhase(st?.state);
     if (p) return p;
+    // Tiskárna není dostupná: starý průběh neznamená, že tiskne.
+    if (st?.state === "unavailable") return "off";
     // Bez srozumitelného stavu: zásuvka a příkon, jinak průběh mezi 0 a 100 %.
     const w = this.numOf(this.pick("power"));
     if (!this.pick("status") && w !== undefined) return w > (c.power_threshold ?? 30) ? "printing" : "ready";

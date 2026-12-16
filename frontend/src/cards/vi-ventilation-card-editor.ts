@@ -82,6 +82,11 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
         ev.stopPropagation();
         const next = { ...((ev as CustomEvent).detail?.config ?? {}) } as Record<string, unknown>;
         for (const k of VENT_HOST_KEYS) delete next[k];
+        // Vlastní prvky schématu zůstanou, karta Rekuperace dodává jen skryté záhlaví.
+        const els = { ...((next.elements ?? {}) as Record<string, unknown>) };
+        delete els.header;
+        if (Object.keys(els).length) next.elements = els;
+        else delete next.elements;
         this.schemaEdKey = "";
         this.set("schema_card", Object.keys(next).length ? next : undefined);
       });

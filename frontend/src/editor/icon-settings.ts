@@ -2,7 +2,7 @@
 // Sdílí ho editor karty (Vzhled → Ikony) i Nastavení Vi (sekce Ikony); zapisuje jen tokeny.
 // Tvar dlaždice není token: je to volba, která nastaví radius-tile, color-tile a icon-tile-border.
 import { html, nothing, type TemplateResult } from "lit";
-import type { TokenName } from "../tokens/tokens";
+import { TOKEN_DEFAULTS, type TokenName } from "../tokens/tokens";
 import { segmentedField, tokenField } from "./fields";
 
 type LampKind = "warm" | "cool" | "bulb" | "custom";
@@ -89,9 +89,22 @@ export function renderIconSettings(o: IconSettingsOptions): TemplateResult {
         ["paused", o.t("editor.icon_animation_off")],
       ])}`;
   // Barva světla z ikon: teplá bílá, studená bílá, podle žárovky, vlastní (token color-lamp).
-  const lampNow = o.style?.["color-lamp"];
+  // Výsledná barva (vlastní nebo zděděná): jinak by editor ukazoval „teplou bílou“ i při zděděné vlastní barvě.
+  const lampNow = value("color-lamp");
+  const warmDefault = TOKEN_DEFAULTS["color-lamp"].toLowerCase();
   const lamp: LampKind =
-    value("icon-tint") === "on" ? "bulb" : !lampNow ? "warm" : lampNow.toLowerCase() === value("color-lamp-cool").toLowerCase() ? "cool" : "custom";
+    value("icon-tint") === "on"
+      ? "bulb"
+      : !lampNow || lampNow.toLowerCase() === warmDefault
+        ? "warm"
+        : lampNow.toLowerCase() === value("color-lamp-cool").toLowerCase()
+          ? "cool"
+          : "custom";
+  // „Vlastní“ musí vyjít jako vlastní: výchozí teplá ani studená barva by se hned vyhodnotila zpět jako teplá/studená.
+  const customStart = (): string => {
+    const cur = value("color-lamp");
+    return cur.toLowerCase() === warmDefault || cur.toLowerCase() === value("color-lamp-cool").toLowerCase() ? "#ffd9a7" : cur;
+  };
   // Pořadí (23. 11. 2026): barva světla z ikon nad tvarem dlaždice, animace výchozí vypnutá.
   return html`
     ${o.only === "rest" ? nothing : style}
@@ -101,8 +114,16 @@ export function renderIconSettings(o: IconSettingsOptions): TemplateResult {
       options: (["warm", "cool", "bulb", "custom"] as LampKind[]).map((k) => ({ value: k, label: o.t(`editor.lamp_${k}`) })),
       onChange: (k) =>
         patch({
-          "icon-tint": k === "bulb" ? "on" : undefined,
-          "color-lamp": k === "cool" ? value("color-lamp-cool") : k === "custom" ? value("color-lamp") : undefined,
+          // Zapnuté v Nastavení Vi: smazání by ho nepřebilo, proto výslovné „off“.
+          "icon-tint": k === "bulb" ? "on" : o.inherited("icon-tint") === "on" ? "off" : undefined,
+          "color-lamp":
+            k === "cool"
+              ? value("color-lamp-cool")
+              : k === "custom"
+                ? customStart()
+                : k === "warm" && o.inherited("color-lamp") && o.inherited("color-lamp").toLowerCase() !== warmDefault
+                  ? TOKEN_DEFAULTS["color-lamp"]
+                  : undefined,
         }),
     })}
     ${lamp === "custom" ? field("color-lamp") : nothing}

@@ -106,6 +106,11 @@ export async function listPopups(hass?: HomeAssistant): Promise<PopupDef[]> {
 
 const cache = new Map<string, { at: number; config: Promise<unknown> }>();
 
+/** Zahodí uloženou konfiguraci dashboardu: příští čtení ji načte znovu (např. po odebrání karty). */
+export function invalidateDashboardConfig(): void {
+  cache.clear();
+}
+
 export async function dashboardConfig(given?: HomeAssistant): Promise<unknown> {
   const hass = given ?? currentHass();
   if (!hass?.callWS) return undefined;
@@ -118,12 +123,23 @@ export async function dashboardConfig(given?: HomeAssistant): Promise<unknown> {
   return config;
 }
 
+/** Adresa popupu z adresy stránky; chybně zapsané % nesmí vyhodit výjimku. */
+function currentHash(): string {
+  const raw = location.hash;
+  if (raw.length < 2) return "";
+  try {
+    return normalizeHash(decodeURIComponent(raw));
+  } catch {
+    return normalizeHash(raw);
+  }
+}
+
 let started = false;
 let firstCheck = true;
 
 /** Po zavření okna odebrat adresu popupu (zpět, když ji přidala akce; jinak jen nahradit). */
 function clearHash(hash: string, byNavigation: boolean): void {
-  if (location.hash !== hash) return;
+  if (currentHash() !== hash) return;
   if (byNavigation) {
     history.back();
     return;
@@ -132,7 +148,7 @@ function clearHash(hash: string, byNavigation: boolean): void {
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: true } }));
 }
 
-/** Akce popupu (při otevření, při zavření) – bez potvrzení, cíl je celé HA. */
+/** Akce popupu (při otevření, při zavření); cíl je celé HA, potvrzení jen když ho akce má nastavené. */
 function runDefAction(a: HaAction | undefined, def: PopupDef): void {
   if (!a) return;
   const hass = currentHass();
@@ -140,9 +156,10 @@ function runDefAction(a: HaAction | undefined, def: PopupDef): void {
     el: (document.querySelector("home-assistant") as HTMLElement | null) ?? document.body,
     hass,
     name: def.name ?? String(def.hash),
-    confirmText: "",
+    confirmText: def.name ?? String(def.hash),
     actionLabel: (x) => x,
-    ask: async () => true,
+    // Akce s nastaveným potvrzením se zeptá (okno prohlížeče: popup nemá hostitele pro vlastní dialog).
+    ask: async (text) => window.confirm(text),
     call: (d, s, data) => hass?.callService?.(d, s, data) ?? Promise.resolve(),
   }).catch(() => undefined);
 }
@@ -176,15 +193,14 @@ export function showPopupDef(def: PopupDef, opts: { byNavigation?: boolean; prev
 }
 
 async function check(): Promise<void> {
-  const raw = location.hash;
-  const hash = raw.length > 1 ? normalizeHash(decodeURIComponent(raw)) : "";
+  const hash = currentHash();
   const byNavigation = !firstCheck;
   firstCheck = false;
   // Zavřít popupy z adresy, která už neplatí.
   for (const id of openPopupIds()) if (id.startsWith("hash:") && id !== popupId(hash)) closePopup(id);
   if (!hash || isPopupOpen(popupId(hash))) return;
   const def = registry.get(hash) ?? findPopupDef(await dashboardConfig(), hash);
-  if (!def || location.hash.length < 2 || normalizeHash(decodeURIComponent(location.hash)) !== hash || isPopupOpen(popupId(hash))) return;
+  if (!def || currentHash() !== hash || isPopupOpen(popupId(hash))) return;
   showPopupDef(def, { byNavigation });
 }
 

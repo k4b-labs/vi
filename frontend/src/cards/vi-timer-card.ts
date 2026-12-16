@@ -94,6 +94,12 @@ export class ViTimerCard extends ViModeCard {
     return withWidth(c.width, { columns: autoColumns(52 + textPx(name, 18) + 160, "half"), min_columns: 6, rows: "auto" }, "half");
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    // Po návratu na stránku znovu rozběhnout odpočet.
+    if (this.hasUpdated) this.requestUpdate();
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopTick();
@@ -113,7 +119,7 @@ export class ViTimerCard extends ViModeCard {
     this.prevState = st?.state;
     this.lastLeft = st?.state === "active" ? this.left() : undefined;
     const run = st?.state === "active" || this.done();
-    if (run && !this.tick) this.tick = window.setInterval(() => this.requestUpdate(), 1000);
+    if (run && !this.tick && this.isConnected) this.tick = window.setInterval(() => this.requestUpdate(), 1000);
     if (!run) this.stopTick();
   }
 

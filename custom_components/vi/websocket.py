@@ -25,9 +25,10 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.components import websocket_api
 import time
 
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
+from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import boost as vi_boost
@@ -167,6 +168,15 @@ async def ws_presets_set(
     connection.send_result(msg["id"], settings.presets_for(msg["key"]))
 
 
+def _may(connection: websocket_api.ActiveConnection, entity: str, policy: str) -> bool:
+    """Má přihlášený uživatel k entitě právo (číst / ovládat)? Vi volá služby za něj, proto se ptá předem."""
+    return connection.user.permissions.check_entity(entity, policy)
+
+
+def _denied(connection: websocket_api.ActiveConnection, msg_id: int) -> None:
+    connection.send_error(msg_id, websocket_api.ERR_UNAUTHORIZED, "Not allowed")
+
+
 # Časovač vypnutí a zámek TV: jeden díl (tvguard.py), uložený na disk, po restartu HA pokračuje.
 def _guard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int):
     guard = vi_tvguard.get(hass)
@@ -189,16 +199,21 @@ PLAYER = vol.Match(vi_tvguard.PLAYER_RE.pattern)
 async def ws_sleep_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (guard := _guard(hass, connection, msg["id"])) is None:
         return
-    if not guard.can_timer(msg["entity_id"], connection.user):
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed")
+    entity = msg["entity_id"]
+    if not _may(connection, entity, POLICY_CONTROL) or not guard.can_timer(entity, connection.user):
+        _denied(connection, msg["id"])
         return
-    await guard.async_set(msg["entity_id"], minutes=msg["minutes"], lock_after=False)
+    # Zamknutí po doběhnutí smí měnit jen ten, kdo smí měnit zámek.
+    await guard.async_set(entity, minutes=msg["minutes"], lock_after=False if guard.can_edit(entity, connection.user) else None)
     connection.send_result(msg["id"], {"end": guard.snapshot(msg["entity_id"], connection.user)["end"]})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "vi/sleep/get", vol.Required("entity_id"): str})
 @callback
 def ws_sleep_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if not _may(connection, msg["entity_id"], POLICY_READ):
+        _denied(connection, msg["id"])
+        return
     if (guard := _guard(hass, connection, msg["id"])) is not None:
         connection.send_result(msg["id"], {"end": guard.snapshot(msg["entity_id"], connection.user)["end"]})
 
@@ -210,6 +225,9 @@ def ws_tv_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     if (guard := _guard(hass, connection, msg["id"])) is None:
         return
     entity = msg["entity_id"]
+    if not _may(connection, entity, POLICY_READ):
+        _denied(connection, msg["id"])
+        return
 
     @callback
     def _forward(changed: str) -> None:
@@ -237,11 +255,22 @@ async def ws_tv_set(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         return
     entity = msg["entity_id"]
     # Zámek jen správce a vybraní uživatelé; časovač u nechráněného přehrávače kdokoli.
-    allowed = guard.can_edit(entity, connection.user) if "locked" in msg else guard.can_timer(entity, connection.user)
-    if not allowed:
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed")
+    can_edit = guard.can_edit(entity, connection.user)
+    allowed = can_edit if "locked" in msg else guard.can_timer(entity, connection.user)
+    if not allowed or not _may(connection, entity, POLICY_CONTROL):
+        _denied(connection, msg["id"])
         return
-    await guard.async_set(entity, locked=msg.get("locked"), minutes=msg.get("minutes"), lock_after=msg.get("lock_after"), remote=msg.get("remote"))
+    lock_after, remote = msg.get("lock_after"), msg.get("remote")
+    # Ovladač se později vypíná za uživatele, proto k němu musí mít právo.
+    if remote and not _may(connection, remote, POLICY_CONTROL):
+        remote = None
+    if not can_edit:
+        # Karta posílá lock_after a remote s každým časovačem: odmítnutí by rozbilo i dovolený časovač,
+        # proto se jen vynechají. Ovladač se doplní, jen když ještě žádný není (jinak by TV nešla vypnout).
+        lock_after = None
+        if guard.remote(entity):
+            remote = None
+    await guard.async_set(entity, locked=msg.get("locked"), minutes=msg.get("minutes"), lock_after=lock_after, remote=remote)
     connection.send_result(msg["id"], guard.snapshot(entity, connection.user))
 
 
@@ -351,11 +380,16 @@ def _boost(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_
     return timers
 
 
+def _timers(timers: vi_boost.BoostTimers, connection: websocket_api.ActiveConnection) -> dict[str, Any]:
+    """Časovače jen u entit, které uživatel smí vidět."""
+    return {k: v for k, v in timers.snapshot().items() if _may(connection, k, POLICY_READ)}
+
+
 @websocket_api.websocket_command({vol.Required("type"): "vi/boost/get"})
 @callback
 def ws_boost_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (timers := _boost(hass, connection, msg["id"])) is not None:
-        connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})
+        connection.send_result(msg["id"], {"timers": _timers(timers, connection), "now": time.time()})
 
 
 @websocket_api.websocket_command(
@@ -371,10 +405,13 @@ def ws_boost_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 async def ws_boost_start(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (timers := _boost(hass, connection, msg["id"])) is None:
         return
-    if not await timers.async_start(msg["entity"], msg["minutes"], msg["start"], msg["restore"]):
+    if not _may(connection, msg["entity"], POLICY_CONTROL):
+        _denied(connection, msg["id"])
+        return
+    if not await timers.async_start(msg["entity"], msg["minutes"], msg["start"], msg["restore"], connection.context(msg)):
         connection.send_error(msg["id"], "invalid", "Boost call not allowed")
         return
-    connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})
+    connection.send_result(msg["id"], {"timers": _timers(timers, connection), "now": time.time()})
 
 
 @websocket_api.websocket_command(
@@ -384,5 +421,8 @@ async def ws_boost_start(hass: HomeAssistant, connection: websocket_api.ActiveCo
 async def ws_boost_stop(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     if (timers := _boost(hass, connection, msg["id"])) is None:
         return
-    await timers.async_stop(msg["entity"], msg["restore"])
-    connection.send_result(msg["id"], {"timers": timers.snapshot(), "now": time.time()})
+    if not _may(connection, msg["entity"], POLICY_CONTROL):
+        _denied(connection, msg["id"])
+        return
+    await timers.async_stop(msg["entity"], msg["restore"], context=connection.context(msg))
+    connection.send_result(msg["id"], {"timers": _timers(timers, connection), "now": time.time()})

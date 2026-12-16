@@ -221,7 +221,7 @@ export function roomsCall(entity: string, segments: (number | string)[], repeat:
   const action = svc?.action && svc.action.includes(".") ? svc.action : "vacuum.send_command";
   const [domain, service] = action.split(".", 2);
   const data = svc?.action
-    ? (fill(svc.data ?? {}) as Record<string, unknown>)
+    ? (fill(svc.data ?? (action === "vacuum.send_command" ? { command: "app_segment_clean", params: [{ segments, repeat }] } : {})) as Record<string, unknown>)
     : { command: "app_segment_clean", params: [{ segments, repeat }] };
   return { domain, service, data: { entity_id: entity, ...data } };
 }
@@ -594,6 +594,11 @@ export class ViRobotCard extends ViCoverCard {
     return this.togglePower();
   }
 
+  /** Akce místnosti: vlastní potvrzení se vynechá, jen když se už ptala karta. */
+  private roomAction(r: RobotRoom): HaAction {
+    return (this.rc.confirm?.turn_on ? { ...r.tap_action!, confirmation: undefined } : r.tap_action!) as HaAction;
+  }
+
   /** Příkaz s potvrzením; Uklidit s vybranými místnostmi = úklid místností. */
   async run(cmd: RobotCmd): Promise<void> {
     const c = this.rc;
@@ -608,15 +613,17 @@ export class ViRobotCard extends ViCoverCard {
       if (!call && !acts.length) return;
       const names = picked.map((r) => this.roomName(r)).join(", ");
       if (!(await this.confirmGate(c.confirm?.turn_on === true || typeof c.confirm?.turn_on === "string" ? this.t("robot.confirm_rooms", { rooms: names }) : undefined, true, { name }))) return;
-      for (const r of acts) this.runAction({ ...r.tap_action!, confirmation: undefined } as HaAction, c.entity, this.roomName(r));
+      for (const r of acts) this.runAction(this.roomAction(r), c.entity, this.roomName(r));
       if (!call || (await this.callService(call.domain, call.service, call.data))) {
         this.picked.clear();
         this.requestUpdate();
       }
       return;
     }
-    const conf = cmd === "start" ? c.confirm?.turn_on : cmd === "dock" || cmd === "stop" ? c.confirm?.turn_off : undefined;
-    if (!(await this.confirmGate(conf === true ? this.t(`robot.confirm_${cmd === "start" ? "start" : "stop"}`, { name }) : typeof conf === "string" ? conf.replace(/\{name\}/g, name) : undefined, cmd === "start", { name }))) return;
+    // Úklid místa také rozjede robota.
+    const go = cmd === "start" || cmd === "spot";
+    const conf = go ? c.confirm?.turn_on : cmd === "dock" || cmd === "stop" ? c.confirm?.turn_off : undefined;
+    if (!(await this.confirmGate(conf === true ? this.t(`robot.confirm_${go ? "start" : "stop"}`, { name }) : typeof conf === "string" ? conf.replace(/\{name\}/g, name) : undefined, go, { name }))) return;
     const [d, s] = robotService(c.entity, cmd);
     await this.callService(d, s, { entity_id: c.entity });
   }
@@ -861,14 +868,19 @@ export class ViRobotCard extends ViCoverCard {
     if (!c.entity) return;
     const name = p.name || this.cardTitle();
     if (!(await this.confirmGate(c.confirm?.turn_on === true || typeof c.confirm?.turn_on === "string" ? this.t("robot.confirm_program", { name }) : undefined, true, { name }))) return;
-    if (p.fan_speed) await this.callService("vacuum", "set_fan_speed", { entity_id: c.entity, fan_speed: p.fan_speed });
-    for (const [id, option] of Object.entries(p.options ?? {}))
-      if (option) await this.callService(id.startsWith("input_select.") ? "input_select" : "select", "select_option", { entity_id: id, option });
     const rooms = this.rooms();
     const idx = programRooms(p, rooms, (r, i) => this.roomName(r, i));
     const picked = idx.map((i) => rooms[i]);
+    // Program má místnosti, ale žádná se nenašla (přejmenovaná, nenačtená): neuklízet místo nich celý byt.
+    if (p.rooms?.length && !picked.length) return;
     const call = picked.length ? roomsPlan(c.entity, picked.filter((r) => !r.tap_action), this.attrs(), Math.max(1, Math.round(p.repeat ?? c.rooms_repeat ?? 1)), c.rooms_service) : undefined;
-    for (const r of picked.filter((x) => x.tap_action)) this.runAction({ ...r.tap_action!, confirmation: undefined } as HaAction, c.entity, this.roomName(r));
+    // Plán nic nespustí (místnosti bez segmentů a bez vlastní akce): výkon ani volby neměnit.
+    if (picked.length && !call && !picked.some((r) => r.tap_action)) return;
+    // Nastavení výkonu a voleb až teď: program bez nalezených místností nesmí nic změnit.
+    if (p.fan_speed) await this.callService("vacuum", "set_fan_speed", { entity_id: c.entity, fan_speed: p.fan_speed });
+    for (const [id, option] of Object.entries(p.options ?? {}))
+      if (option) await this.callService(id.startsWith("input_select.") ? "input_select" : "select", "select_option", { entity_id: id, option });
+    for (const r of picked.filter((x) => x.tap_action)) this.runAction(this.roomAction(r), c.entity, this.roomName(r));
     if (call) await this.callService(call.domain, call.service, call.data);
     else if (!picked.length) {
       const [d, s] = robotService(c.entity, "start");

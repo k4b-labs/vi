@@ -125,6 +125,8 @@
     "source_cache": "Browser-Cache (Integration nicht verfügbar)"
   },
   "editor": {
+    "status_dot": "Statuspunkt",
+    "status_dot_hint": "Farbiger Punkt vor dem Statustext, nur auf dieser Karte.",
     "invert_dial": "Umgekehrter Regler (mehr = weniger)",
     "invert_slider": "Umgekehrter Schieberegler (mehr = weniger)",
     "invert_hint": "Der Wert wird umgekehrt angezeigt: voll = kleinster Wert der Entität (Ventil, Klappe: mehr = zu). Die Entität erhält den umgerechneten Wert.",
@@ -1344,6 +1346,7 @@
     "glass": "Glas"
   },
   "panel2": {
+    "status_dot_hint": "Farbiger Punkt vor dem Statustext auf allen Karten. Einzelne Karten können abweichen.",
     "preview": "Vorschau",
     "preview_width": "Vorschaubreite",
     "width_phone": "Telefon",

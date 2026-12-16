@@ -2,7 +2,7 @@
 // Návrh 39 (7. 12. 2026): mřížka kamer, detekce, záznamy, okno po detekci, varianty Kamery; kamery u Zabezpečení,
 // kamera a kdo / čím u Zámku, obal alba u Audia.
 import { afterEach, describe, expect, it } from "vitest";
-import { ViCameraCard, detectPopupIds, detectionIds, liveCardConfig, _checkDetect, _resetDetect } from "../src/cards/vi-camera-card";
+import { ViCameraCard, detectPopupIds, detectionIds, liveCardConfig, _checkDetect, _resetDetect, _detectTimerCount, _registerDetect } from "../src/cards/vi-camera-card";
 import { ViLockCard, lockBy, lockMethod } from "../src/cards/vi-lock-card";
 import { ViAlarmCard } from "../src/cards/vi-alarm-card";
 import { cameraItems, gridColumns } from "../src/parts/camera-grid";
@@ -95,6 +95,59 @@ describe("Návrh 39 – Kamera", () => {
     expect(isPopupOpen("vi-camera-detect-camera.vjezd")).toBe(false);
     const on = mk({ "binary_sensor.vjezd_person": { entity_id: "binary_sensor.vjezd_person", state: "on", attributes: {} } });
     await _checkDetect(on);
+    expect(isPopupOpen("vi-camera-detect-camera.vjezd")).toBe(true);
+    closePopup("vi-camera-detect-camera.vjezd");
+  });
+
+  it("časovač zavření se po vypnutí hlídání zruší a po spuštění uvolní", async () => {
+    _resetDetect();
+    const cfg = { type: "custom:vi-camera-card", entity: "camera.vjezd", detections: ["binary_sensor.vjezd_person"], detect_popup: { close_after: 5 } };
+    await mount<ViCameraCard>("vi-camera-card", cfg);
+    const on = mk({ "binary_sensor.vjezd_person": { entity_id: "binary_sensor.vjezd_person", state: "on", attributes: {} } });
+    await _checkDetect(mk());
+    await _checkDetect(on);
+    expect(isPopupOpen("vi-camera-detect-camera.vjezd")).toBe(true);
+    await _checkDetect(mk());
+    expect(_detectTimerCount()).toBe(1);
+    _registerDetect({ ...cfg, detect_popup: false } as never);
+    expect(_detectTimerCount()).toBe(0);
+    closePopup("vi-camera-detect-camera.vjezd");
+  });
+
+  it("obnovená detekce zruší naplánované zavření okna", async () => {
+    _resetDetect();
+    const cfg = { type: "custom:vi-camera-card", entity: "camera.vjezd", detections: ["binary_sensor.vjezd_person"], detect_popup: { close_after: 5 } };
+    await mount<ViCameraCard>("vi-camera-card", cfg);
+    const on = mk({ "binary_sensor.vjezd_person": { entity_id: "binary_sensor.vjezd_person", state: "on", attributes: {} } });
+    await _checkDetect(mk());
+    await _checkDetect(on);
+    await _checkDetect(mk());
+    expect(_detectTimerCount()).toBe(1);
+    await _checkDetect(on);
+    expect(_detectTimerCount()).toBe(0);
+    closePopup("vi-camera-detect-camera.vjezd");
+  });
+
+  it("detekce vypnutá během čekání na dashboard okno neotevře", async () => {
+    _resetDetect();
+    const cfg = { type: "custom:vi-camera-card", entity: "camera.vjezd", detections: ["binary_sensor.vjezd_person"], detect_popup: { close_after: 5 } };
+    await mount<ViCameraCard>("vi-camera-card", cfg);
+    await _checkDetect(mk());   // výchozí stav: vypnuto
+    const on = mk({ "binary_sensor.vjezd_person": { entity_id: "binary_sensor.vjezd_person", state: "on", attributes: {} } });
+    const p = _checkDetect(on);
+    _registerDetect({ ...cfg, detect_popup: false } as never);
+    await p;
+    expect(isPopupOpen("vi-camera-detect-camera.vjezd")).toBe(false);
+  });
+
+  it("starší souběžná kontrola uloží výchozí stav čidla a první náběžná hrana se neztratí", async () => {
+    _resetDetect();
+    const cfg = { type: "custom:vi-camera-card", entity: "camera.vjezd", detections: ["binary_sensor.vjezd_person"], detect_popup: { close_after: 5 } };
+    await mount<ViCameraCard>("vi-camera-card", cfg);
+    const on = mk({ "binary_sensor.vjezd_person": { entity_id: "binary_sensor.vjezd_person", state: "on", attributes: {} } });
+    const p1 = _checkDetect(mk());   // starší kontrola: čidlo vypnuté
+    const p2 = _checkDetect(on);     // novější: zapnuté
+    await Promise.all([p1, p2]);
     expect(isPopupOpen("vi-camera-detect-camera.vjezd")).toBe(true);
     closePopup("vi-camera-detect-camera.vjezd");
   });

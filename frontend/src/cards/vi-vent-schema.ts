@@ -21,7 +21,7 @@ export interface VentSchemaHost {
   house_image?: string;
 }
 
-export const VENT_HOST_KEYS = ["type", "fan_entity", "air_temps", "house", "house_image", "elements", "texts", "embedded"];
+export const VENT_HOST_KEYS = ["type", "fan_entity", "air_temps", "house", "house_image", "hide_tools", "embedded"];
 
 /** Výchozí části: dvě místnosti s odtahem, dvě s přívodem, jednotka a venku (z entit karty Rekuperace). */
 export function ventSchemaParts(o: { fan?: string; outdoor?: string; supply?: string; extract?: string; name?: string; t: (k: string) => string }): HeatPartConfig[] {
@@ -72,7 +72,7 @@ export class ViVentSchema extends ViHeatingCard {
   /** Rychlost toku podle procent ventilátoru. */
   protected airFlow(): number | undefined {
     const st = this.vh.fan_entity ? this.hass?.states?.[this.vh.fan_entity] : undefined;
-    const p = Number(st?.attributes?.percentage);
+    const p = st?.attributes?.percentage == null ? NaN : Number(st.attributes.percentage);
     return st && st.state !== "off" && Number.isFinite(p) ? p / 100 : undefined;
   }
 

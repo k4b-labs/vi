@@ -45,7 +45,7 @@ export class ViPersonCardEditor extends ViModeCardEditor {
             hass: this.hass,
             title: t("person.ed_people"),
             hint: t("person.ed_people_hint"),
-            value: c.entities,
+            value: c.entities ?? (c.entity ? [c.entity] : undefined),
             domains: ["person", "device_tracker"],
             itemLabel: t("person.ed_person"),
             addLabel: t("person.ed_add"),

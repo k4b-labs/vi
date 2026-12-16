@@ -241,8 +241,9 @@ export class ViIrrigationCard extends ViModeCard {
   protected async togglePower(): Promise<void> {
     const m = this.found().master;
     if (!m) return;
-    const on = this.stateOf(m)?.state === "on";
-    await this.callService("switch", on ? "turn_off" : "turn_on", { entity_id: m });
+    const action = this.stateOf(m)?.state === "on" ? "turn_off" : "turn_on";
+    if (!(await this.confirmPower(action))) return;
+    await this.callService("switch", action, { entity_id: m });
   }
 
   protected minimalValue(): string | undefined {

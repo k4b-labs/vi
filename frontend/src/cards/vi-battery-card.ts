@@ -172,20 +172,26 @@ export class ViBatteryCard extends ViEntitiesCard {
     return withWidth(this.bc.width, { columns: autoColumns(300, "third"), min_columns: 4, rows: "auto" }, "third");
   }
 
+  /** Všechny baterie bez ohledu na počet zobrazených řádků (max_rows), pro souhrn a stav karty. */
+  private everything(): BatteryRow[] {
+    return batteryRows(this.hass, { ...this.bc, only_low: false, max_rows: undefined });
+  }
+
   protected headerIcon(icon: string): string {
     if (this.bc.icon) return icon;
-    return this.list.some((r) => r.low) ? "mdi:battery-alert-variant-outline" : "mdi:battery-high";
+    return this.everything().some((r) => r.low) ? "mdi:battery-alert-variant-outline" : "mdi:battery-high";
   }
 
   /** Zvýrazněná (zapnutá) karta = něco je slabé. */
   protected mainStatus(): EntityStatus {
-    return this.list.some((r) => r.low) ? "on" : "off";
+    return this.everything().some((r) => r.low) ? "on" : "off";
   }
 
   /** „2 slabé z 14“ / „Vše v pořádku · 14 baterií“. */
   protected stateText(): string {
-    const all = this.bc.only_low ? batteryRows(this.hass, { ...this.bc, only_low: false, max_rows: undefined }).length : this.list.length;
-    const n = this.list.filter((r) => r.low).length;
+    const rows = this.everything();
+    const all = rows.length;
+    const n = rows.filter((r) => r.low).length;
     if (!all) return this.t("battery.none");
     const text = n ? this.t("battery.low_count", { n: String(n), all: String(all) }) : this.t("battery.all_ok", { all: String(all) });
     const own = this.bc.state_text;

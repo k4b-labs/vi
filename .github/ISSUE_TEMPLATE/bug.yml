@@ -1,0 +1,40 @@
+name: Bug / Chyba
+description: Something does not work. / Něco nefunguje.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens and what should happen / Co se děje a co se mělo stát
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: Card / Karta
+      placeholder: Light, Heating…
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it / Jak chybu vyvolat
+  - type: textarea
+    id: yaml
+    attributes:
+      label: Card YAML / YAML karty
+      description: Remove private data first. / Nejdřív odstraňte soukromé údaje.
+      render: yaml
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of Vi and Home Assistant / Verze Vi a Home Assistantu
+      placeholder: Vi 1.1.1, HA 2026.11.2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser or app / Zařízení a prohlížeč nebo aplikace
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots, console errors / Snímky, chyby z konzole

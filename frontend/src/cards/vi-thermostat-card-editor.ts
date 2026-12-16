@@ -297,7 +297,10 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           ${switchField({ label: t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
           ${switchField({ label: t("thermo.el_stepper"), checked: el("stepper") !== false, onChange: (v) => this.set("elements.stepper", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => {
+            if (v && c.presets === false) this.set("presets", undefined);
+            this.set("elements.presets", v ? undefined : false);
+          } })}
           ${switchField({ label: t("editor.section_modes"), checked: el("modes") !== false, onChange: (v) => this.set("elements.modes", v ? undefined : false) })}
           ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>

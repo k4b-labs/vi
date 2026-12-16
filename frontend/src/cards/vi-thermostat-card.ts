@@ -155,7 +155,7 @@ export class ViThermostatCard extends ViModeCard {
   }
 
   protected watchedEntities() {
-    return [...super.watchedEntities(), this.tc.temperature_entity, this.tc.second_entity, ...windowIds(this.tc), ...this.foundValues().map((v) => v.entity)];
+    return [...super.watchedEntities(), this.tc.temperature_entity, this.tc.second_entity, this.tc.schedule, this.tc.graph?.forecast, ...windowIds(this.tc), ...this.foundValues().map((v) => v.entity)];
   }
 
   /** Vlhkost a venkovní teplota: vybrané, jinak nalezené u zařízení. */
@@ -416,7 +416,8 @@ export class ViThermostatCard extends ViModeCard {
       if (c.modes?.show === false || c.elements?.modes === false || c.layout === "compact" || list.length < 2) return nothing;
       const pick = (m: string) => void this.callService("climate", "set_hvac_mode", { entity_id: c.entity, hvac_mode: m });
       const disp = c.modes?.display ?? "buttons";
-      if (disp === "menu" || (disp === "auto" && list.length >= 5)) {
+      // Bez plovoucí nabídky (starší prohlížeč) zůstanou tlačítka, jinak by režim nešel změnit.
+      if (floatSupported && (disp === "menu" || (disp === "auto" && list.length >= 5))) {
         // Plovoucí nabídka jako zdroje u Audia: na kartě jen aktuální režim.
         const cur = st?.state ?? "";
         const r = ruleStyle(pickRule(c.modes?.rules?.[cur], this.hass, c.entity));

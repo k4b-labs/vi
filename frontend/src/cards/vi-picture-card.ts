@@ -233,8 +233,9 @@ export class ViPictureCard extends ViHeatingCard {
     const id = f.entity || (f.part ? undefined : this.own.flow_entity);
     const st = id ? this.hass?.states?.[id] : undefined;
     // Ventilátor (Rekuperace): rychlost toku podle procent, 100 % = plný tok.
-    const pct = Number(st?.attributes?.percentage);
-    if (st && Number.isFinite(pct) && !Number.isFinite(Number(st.state))) return (f.invert ? -1 : 1) * (st.state === "off" ? 0 : pct * 10);
+    const raw = st?.attributes?.percentage;
+    const pct = raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
+    if (st && Number.isFinite(pct) && !Number.isFinite(Number(st.state))) return (f.invert ? -1 : 1) * (["off", "unavailable", "unknown"].includes(st.state) ? 0 : pct * 10);
     if (st && !Number.isFinite(Number(st.state))) return ["on", "charging"].includes(st.state.toLowerCase()) ? (f.invert ? -1000 : 1000) : 0;
     return super.flowPower({ ...f, entity: id });
   }

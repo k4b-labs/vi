@@ -205,8 +205,10 @@ export class WheelController implements ReactiveController {
   private step(key: string, el: HTMLElement, dir: number): void {
     this.snap(key, el, this.aim(key) + dir);
     this.idle(key);
-    const c = el.children[this.center(key, el.children.length)] as HTMLElement | undefined;
-    if (el.contains(document.activeElement) || this.host.shadowRoot?.activeElement) c?.focus({ preventScroll: true });
+    // Kolotoč dojíždí animací, proto cílová položka, ne ta, která je zrovna uprostřed.
+    const n = el.children.length;
+    const c = el.children[((this.aim(key) % n) + n) % n] as HTMLElement | undefined;
+    if (el.contains(this.host.shadowRoot?.activeElement ?? document.activeElement)) c?.focus({ preventScroll: true });
   }
 
   handlers(key: string) {

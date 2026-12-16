@@ -125,6 +125,8 @@
     "source_cache": "cache do navegador (integração indisponível)"
   },
   "editor": {
+    "status_dot": "Ponto de estado",
+    "status_dot_hint": "Ponto colorido antes do texto de estado, só neste cartão.",
     "invert_dial": "Botão invertido (mais = menos)",
     "invert_slider": "Controle deslizante invertido (mais = menos)",
     "invert_hint": "O valor é mostrado invertido: cheio = menor valor da entidade (válvula, registo: mais = fechado). A entidade recebe o valor convertido.",
@@ -1344,6 +1346,7 @@
     "glass": "Vidro"
   },
   "panel2": {
+    "status_dot_hint": "Ponto colorido antes do texto de estado em todos os cartões. Cada cartão pode ser diferente.",
     "preview": "Pré-visualização",
     "preview_width": "Largura da pré-visualização",
     "width_phone": "Telemóvel",

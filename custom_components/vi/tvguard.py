@@ -66,6 +66,7 @@ class TvGuard:
         self._watch: dict[str, CALLBACK_TYPE] = {}
         self._poll: CALLBACK_TYPE | None = None
         self._last_off: dict[str, float] = {}
+        self._rev: dict[str, int] = {}
         self._listeners: list[Listener] = []
         self._started = False
 
@@ -139,6 +140,9 @@ class TvGuard:
             "now": time.time() * 1000,
         }
 
+    def remote(self, entity: str) -> str | None:
+        return (self.items.get(entity) or {}).get("remote")
+
     def users(self, entity: str) -> list[str]:
         return list((self.items.get(entity) or {}).get("users", []))
 
@@ -172,6 +176,9 @@ class TvGuard:
         remote: str | None = None,
     ) -> None:
         item = self._item(entity)
+        # Doběh zneplatní jen nový či zrušený časovač a výslovné (od)zamčení; změna ovladače nebo lock_after ne.
+        if minutes is not None or locked is not None:
+            self._rev[entity] = self._rev.get(entity, 0) + 1
         if remote and REMOTE_RE.match(remote):
             item["remote"] = remote
         if lock_after is not None:
@@ -261,26 +268,35 @@ class TvGuard:
             _LOGGER.warning("Vi TV: vypnutí %s se nepovedlo: %s", entity, err)
 
     def _schedule(self, entity: str) -> None:
-        end = datetime.fromtimestamp(max(self.items[entity]["end"], time.time() + 1), tz=timezone.utc)
+        planned = self.items[entity]["end"]
+        end = datetime.fromtimestamp(max(planned, time.time() + 1), tz=timezone.utc)
 
         @callback
         def _done(_now: datetime) -> None:
             self._timers.pop(entity, None)
-            self.hass.async_create_task(self._expired(entity))
+            self.hass.async_create_task(self._expired(entity, planned))
 
         self._timers[entity] = async_track_point_in_utc_time(self.hass, _done, end)
 
-    async def _expired(self, entity: str) -> None:
+    async def _expired(self, entity: str, planned: float | None = None) -> None:
         item = self.items.get(entity)
-        if not item:
+        # Mezitím se časovač spustil znovu nebo zrušil: tento doběh už neplatí.
+        if not item or (planned is not None and item["end"] != planned):
             return
         item["end"] = 0.0
         item["minutes"] = 0
         if item["lock_after"]:
             item["locked"] = True
+            # Bez toho by _save() záznam TV bez vybraných uživatelů zahodil a zámek by nedržel.
+            item["guarded"] = True
         self._arm(entity)
+        rev = self._rev.get(entity, 0)
         await self._save()
         self._notify(entity)
+        # Během uložení přišla změna (nový časovač, odemčení): TV pak nevypínat. Záznam nechráněného
+        # přehrávače _save() vyřadí z self.items, proto se nesrovnává jeho identita, ale číslo změny.
+        if self._rev.get(entity, 0) != rev:
+            return
         remote = self.hass.states.get(item["remote"]) if item["remote"] else None
         if is_on(self.hass.states.get(entity), remote):
             self._last_off[entity] = time.monotonic()

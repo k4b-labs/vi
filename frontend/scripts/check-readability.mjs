@@ -166,6 +166,8 @@ try {
               const cs = getComputedStyle(el);
               // Kruhový ovladač (SVG) má obdélník větší než kreslenou plochu – tlačítka uvnitř kruhu nejsou překryv.
               if (el instanceof SVGElement) continue;
+              // Hodnoty a ikony na obrázku schématu: polohu určuje uživatel (jako tlačítka pro klávesnici se hlásí od 1.1.1).
+              if (el.classList.contains("imark")) continue;
               if (cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none" || el.disabled) continue;
               const r = el.getBoundingClientRect();
               if (r.width > 1 && r.height > 1) hits.push({ el, r, g: grow(el, r) });

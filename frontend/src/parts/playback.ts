@@ -152,7 +152,7 @@ function tile(o: { name: string; image?: string; icon: string; sub?: string; lab
   return html`<button type="button" class="stile mtile" role="listitem" title=${o.name} aria-label=${o.label ?? o.name}
     @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
     <span class="mimg" aria-hidden="true">${o.image
-      ? html`<img src=${o.image} alt="" loading="lazy" @error=${(e: Event) => ((e.currentTarget as HTMLElement).hidden = true)} /><vi-icon class="sic" .icon=${o.icon} still></vi-icon>`
+      ? html`<img src=${o.image} alt="" loading="lazy" @load=${(e: Event) => ((e.currentTarget as HTMLElement).hidden = false)} @error=${(e: Event) => ((e.currentTarget as HTMLElement).hidden = true)} /><vi-icon class="sic" .icon=${o.icon} still></vi-icon>`
       : html`<vi-icon class="sic" .icon=${o.icon} still></vi-icon>`}</span>
     <span class="sn">${o.name}</span>${o.sub ? html`<span class="ss">${o.sub}</span>` : nothing}
   </button>`;
@@ -186,7 +186,10 @@ export class MediaBrowser {
   private busy = false;
   private failed = false;
   private searched = false;
+  private searching = false;
   private entity = "";
+  /** Číslo posledního dotazu: opožděná odpověď staršího se zahodí. */
+  private seq = 0;
 
   constructor(private readonly update: () => void) {}
 
@@ -209,10 +212,13 @@ export class MediaBrowser {
 
   private async load(hass: HomeAssistant | undefined, id?: string, type?: string): Promise<void> {
     this.busy = true;
+    this.searching = false;
     this.failed = false;
     this.searched = false;
     this.update();
+    const seq = ++this.seq;
     const r = await browseMedia(hass, this.entity, id, type);
+    if (seq !== this.seq) return;
     this.busy = false;
     if (r) this.stack.push(r);
     else this.failed = true;
@@ -221,15 +227,26 @@ export class MediaBrowser {
 
   private async search(hass: HomeAssistant | undefined): Promise<void> {
     if (!this.query.trim()) {
+      if (this.searching) {
+        this.seq++;   // běžící hledání už nemá co ukázat (procházení složek se nezruší)
+        this.busy = false;
+        this.searching = false;
+      }
+      this.searched = false;
+      this.failed = false;
       this.results = undefined;
       this.update();
       return;
     }
     this.busy = true;
+    this.searching = true;
     this.failed = false;
     this.update();
     const cur = this.stack[this.stack.length - 1];
+    const seq = ++this.seq;
     const r = await searchMedia(hass, this.entity, this.query, this.stack.length > 1 ? cur : undefined);
+    if (seq !== this.seq) return;
+    this.searching = false;
     this.busy = false;
     this.results = r ?? [];
     this.failed = !r;
@@ -254,6 +271,11 @@ export class MediaBrowser {
       } else if (it.can_play) o.onPick(it);
     };
     const back = () => {
+      this.seq++;
+      this.busy = false;
+      this.searching = false;
+      this.failed = false;
+      this.searched = false;
       if (this.results) this.results = undefined;
       else this.stack.pop();
       this.update();

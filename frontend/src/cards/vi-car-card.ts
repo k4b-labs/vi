@@ -427,6 +427,12 @@ export function carStatList(c: Pick<CarCardConfig, "stats" | "layout" | "tabs"> 
   ];
 }
 
+/** Části, které podoba karty sama vypíná (jdou v Rozložení doplnit). */
+export const CAR_LAYOUT_OFF: Record<string, string[]> = {
+  overview: ["buttons", "actions", "charge", "openings", "tires"],
+  stats: ["picture", "range", "buttons", "actions", "charge", "openings", "tires", "values"],
+};
+
 export class ViCarCard extends ViCoverCard {
   static getConfigElement(): HTMLElement {
     return document.createElement(CAR_CARD_EDITOR);
@@ -447,7 +453,7 @@ export class ViCarCard extends ViCoverCard {
     const c = (config && typeof config === "object" ? config : {}) as CarCardConfig;
     const layout = c.layout as string | undefined;
     // Přehled: jen obrázek, dojezd a proužky. Statistiky: jen statistiky. Obojí jde v Rozložení doplnit.
-    const off = layout === "overview" ? ["buttons", "actions", "charge", "openings", "tires"] : layout === "stats" ? ["picture", "range", "buttons", "actions", "charge", "openings", "tires", "values"] : [];
+    const off = (Object.hasOwn(CAR_LAYOUT_OFF, layout ?? "") ? CAR_LAYOUT_OFF[layout ?? ""] : []);
     const elements: Record<string, boolean | undefined> = { ...(c.elements as Record<string, boolean> | undefined) };
     for (const k of off) if (elements[k] === undefined) elements[k] = false;
     super.setConfig((off.length ? { ...c, elements } : c) as CarCardConfig);
@@ -1024,9 +1030,22 @@ export class ViCarCard extends ViCoverCard {
     const d = id.split(".")[0];
     const conf = this.ac.confirm?.change;
     const label = name ?? String(this.stateOf(id)?.attributes?.friendly_name ?? id);
-    if (!(await this.confirmGate(conf === true ? this.t("car.confirm_action", { name: label }) : typeof conf === "string" ? conf.replace(/\{name\}/g, label) : undefined, true, { name: label }))) return;
+    // Zámek (kufr, vlastní dlaždice): stejné potvrzení a kód jako hlavní zámek auta.
+    if (d === "lock") {
+      // Vlastní potvrzení tlačítka (`change`) platí i pro zámek, jen když karta nemá výslovné potvrzení zamknutí / odemknutí.
+      const own = this.ac.confirm;
+      return this.locker.toggle(id, label, conf ? { ...own, turn_on: own?.turn_on ?? conf, turn_off: own?.turn_off ?? conf } : own);
+    }
+    // Kryt (vrata, kufr): jedno potvrzení jako u karty Rolety (vlastní `change`, výchozí z Nastavení Vi, hodiny); směr podle stavu.
+    if (d === "cover") {
+      const sc = this.stateOf(id);
+      const dir = sc?.state === "closed" || sc?.state === "closing" ? "open" : "close";
+      const own = this.ac.confirm;
+      const base = conf ? { ...own, turn_on: own?.turn_on ?? conf, turn_off: own?.turn_off ?? conf } : own;
+      if (!(await this.confirmMove(id, dir, label, String(sc?.state ?? ""), base))) return;
+    } else if (!(await this.confirmGate(conf === true ? this.t("car.confirm_action", { name: label }) : typeof conf === "string" ? conf.replace(/\{name\}/g, label) : undefined, true, { name: label }))) return;
     const call: [string, string] =
-      d === "button" || d === "input_button" ? [d, "press"] : d === "script" || d === "scene" ? [d, "turn_on"] : d === "lock" ? [d, this.stateOf(id)?.state === "locked" ? "unlock" : "lock"] : d === "cover" ? [d, "toggle"] : ["homeassistant", "toggle"];
+      d === "button" || d === "input_button" ? [d, "press"] : d === "script" || d === "scene" ? [d, "turn_on"] : d === "cover" ? [d, "toggle"] : ["homeassistant", "toggle"];
     await this.callService(call[0], call[1], { entity_id: id });
   }
 
@@ -1200,8 +1219,10 @@ export class ViCarCard extends ViCoverCard {
     if (!this.full() || this.ac.map_show !== "card" || !id) return nothing;
     if (this.mapKey !== id) {
       this.mapKey = id;
+      this.mapEl = undefined;
       void createCard({ type: "map", entities: [id], hours_to_show: 0, aspect_ratio: "16:9" })
         .then((el) => {
+          if (this.mapKey !== id) return;
           this.mapEl = el;
           this.requestUpdate();
         })

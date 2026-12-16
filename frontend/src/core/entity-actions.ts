@@ -247,11 +247,26 @@ export function hexRgb(hex: string | undefined): [number, number, number] | unde
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Atribut s nastavenou hodnotou u entit, které ji nemají ve stavu. */
+const VALUE_ATTR: Record<string, string> = {
+  fan: "percentage",
+  cover: "current_position",
+  valve: "current_position",
+  climate: "temperature",
+  water_heater: "temperature",
+  humidifier: "humidity",
+};
+
+function currentValue(domain: string, st: HassEntity): number {
+  const attr = VALUE_ATTR[domain];
+  return parseFloat(String(attr ? st.attributes?.[attr] : st.state));
+}
+
 /** Je položka „aktivní“ (svítí jako vybraná)? */
 export function isItemActive(r: ResolvedItem, st: HassEntity | undefined, step = 1): boolean {
   if (!st) return false;
   if (r.action === "set_value") {
-    const v = domainOf(r.entity) === "light" ? brightnessPct(st) : parseFloat(st.state);
+    const v = domainOf(r.entity) === "light" ? brightnessPct(st) : currentValue(domainOf(r.entity), st);
     return r.value !== undefined && !isNaN(v) && Math.abs(v - r.value) < step / 2 + 1e-9;
   }
   if (r.action === "select_option")
@@ -270,7 +285,7 @@ export function isItemActive(r: ResolvedItem, st: HassEntity | undefined, step =
     const L = r.light;
     const a = st.attributes ?? {};
     if (L.brightness !== undefined && Math.abs(brightnessPct(st) - L.brightness) > 2) return false;
-    if (L.kelvin !== undefined && Math.abs(Number(a.color_temp_kelvin) - L.kelvin) > 60) return false;
+    if (L.kelvin !== undefined && !(Math.abs(Number(a.color_temp_kelvin) - L.kelvin) <= 60)) return false;
     if (L.effect !== undefined && a.effect !== L.effect) return false;
     if (L.color) {
       const want = hexRgb(L.color);
@@ -340,11 +355,13 @@ export function serviceFor(r: ResolvedItem): [string, string, Record<string, unk
     case "turn_on":
       if (domain === "cover") return ["cover", "open_cover", base];
       if (domain === "valve") return ["valve", "open_valve", base];
-      return [domain, "turn_on", base];
+      // Skupina vlastní službu nemá.
+      return [domain === "group" ? "homeassistant" : domain, "turn_on", base];
     case "turn_off":
       if (domain === "cover") return ["cover", "close_cover", base];
       if (domain === "valve") return ["valve", "close_valve", base];
-      return [domain, "turn_off", base];
+      // Skupina vlastní službu nemá.
+      return [domain === "group" ? "homeassistant" : domain, "turn_off", base];
     case "select_option":
       if (r.option === undefined) return undefined;
       // Termostat: předvolba (doma, eco, pryč…).

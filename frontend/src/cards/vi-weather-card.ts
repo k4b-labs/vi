@@ -707,7 +707,7 @@ export class ViWeatherCard extends ViModeCard {
           return html`${this.tapHours()
               ? html`<div role="listitem"><button type="button" class="wx-day wx-hrow tap ${on ? "active sel" : ""}" part="hour" aria-pressed=${on} aria-label=${this.hourLabel(p)} @click=${() => this.pickHour(p)}>${body}</button></div>`
               : html`<div class="wx-day wx-hrow" part="hour" role="listitem">${body}</div>`}
-          ${on ? this.renderHourDetail(list) : nothing}
+          ${on ? html`<div role="listitem" style="display:contents">${this.renderHourDetail(list)}</div>` : nothing}
           ${marks
             .filter((m) => m.t >= p.t && m.t < p.t + 3_600_000)
             .map(

@@ -311,6 +311,7 @@ export class PhotoPlayer {
     else this.views.delete(view);
     if (this.views.size > 0 && !had) {
       if (this.status === "idle") void this.start();
+      else if (this.status === "failed") void this.show(this.index + 1, 1);
       else this.schedule();
     } else if (!this.views.size) this.stop();
   }
@@ -409,7 +410,7 @@ export class PhotoPlayer {
     }
     this.status = "failed";
     this.emit();
-    this.timer = window.setTimeout(() => void this.show(at + 1, 1), 30_000);
+    if (this.views.size) this.timer = window.setTimeout(() => void this.show(at + 1, 1), 30_000);
   }
 }
 

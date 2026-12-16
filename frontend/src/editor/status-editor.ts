@@ -23,6 +23,8 @@ export function statusEditor(o: {
   rules?: (k: number, entity: string | undefined) => TemplateResult;
   /** Přesun pravidel animací se štítkem. */
   moveRules?: (from: number, to: number, count: number) => void;
+  /** Smazání položky: její pravidla animací zmizí a další se posunou. */
+  dropRules?: (index: number) => void;
   /** Jen porucha (Minimalistická podoba). */
   faultOnly?: boolean;
   /** Bez polohy vlevo / vpravo (karta je nemá). */
@@ -100,6 +102,7 @@ export function statusEditor(o: {
           .labels=${{ move: t("editor.item_move"), remove: t("heat.ed_node_remove"), open: t("editor.item_open") }}
           @item-open=${(e: CustomEvent<{ index: number }>) => o.setOpen(k === e.detail.index ? undefined : e.detail.index)}
           @item-remove=${(e: CustomEvent<{ index: number }>) => {
+            o.dropRules?.(e.detail.index);
             o.setOpen(undefined);
             save(list.filter((_, j) => j !== e.detail.index));
           }}

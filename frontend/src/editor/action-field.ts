@@ -52,7 +52,8 @@ function targetField(t: (key: string) => string, hass: HomeAssistant | undefined
       label: t("tap.target_kind"),
       value: kind,
       options: TARGET_KINDS.map((k) => ({ value: k, label: t(`tap.tk_${k}`) })),
-      onChange: (k) => set(k === kind ? target : { [k]: "" }),
+      // Prázdný seznam, ne "": prázdný text by pruneConfig smazal a volba by skočila zpět na entitu.
+      onChange: (k) => set(k === kind ? target : k === "entity_id" ? undefined : { [k]: [] }),
     })}
     ${field}`;
 }

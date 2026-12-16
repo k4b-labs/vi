@@ -27,7 +27,7 @@ import type { ActionItem } from "../core/entity-actions";
 import { renderModes } from "../parts/modes";
 import { renderTile } from "../parts/header";
 import { press } from "../parts/press";
-import { renderConfirm, confirmText, sensitiveConfirm } from "../parts/confirm";
+import { renderConfirm, confirmText, sensitiveConfirm, coverMembersDeep, type ConfirmConfig } from "../parts/confirm";
 import { cssVar, TOKEN_DEFAULTS, tv } from "../tokens/tokens";
 
 export const COVER_CARD_TYPE = "vi-cover-card";
@@ -212,8 +212,8 @@ export class ViCoverCard extends ViModeCard {
     t: (k, v) => this.t(k, v),
     apply: (states) => this.applyCoverUndo(states),
   }));
-  /** Předvolba poloha + lamely: lamely se pošlou po dojetí (nebo nejpozději za 2 minuty). */
-  private pendingTilt?: { value: number; entities: string[]; from: number };
+  /** Lamely čekající na dojetí, nejdéle 2 minuty (předvolba poloha + lamely; po Vrátit má každá roleta svou hodnotu). */
+  private pendingTilt: { value: number; entities: string[]; from: number }[] = [];
   /** Náhled posuvníku řádku seznamu během tažení. */
   private rowPreview: Record<string, number> = {};
 
@@ -271,8 +271,15 @@ export class ViCoverCard extends ViModeCard {
     return typeof p === "number" ? p : undefined;
   }
 
+  /** Novější příkaz uživatele (i Stop) nebo odpojení karty zastaví rozběhnuté Vrátit a zahodí čekající lamely. */
+  private cancelUndo(): void {
+    this.undoGen++;
+    this.pendingTilt = [];
+  }
+
   /** Zapamatuje polohu a lamely před změnou (jen první změna v okně ↶ Vrátit). */
   private snapshot(entities: string[]): void {
+    this.cancelUndo();
     const states: UndoStates = {};
     for (const e of entities) {
       const a = this.stateOf(e)?.attributes ?? {};
@@ -286,33 +293,55 @@ export class ViCoverCard extends ViModeCard {
     this.cvUndo.push({ key: "pos", label: text, text, states, attrs: ["current_position", "current_tilt_position"] }, Number(this.cc.undo ?? 0));
   }
 
+  private undoGen = 0;
+
   private async applyCoverUndo(states: UndoStates): Promise<void> {
-    this.pendingTilt = undefined;
+    this.pendingTilt = [];
+    const gen = ++this.undoGen;
     for (const [entity, x] of Object.entries(states)) {
       const pos = x.current_position as number | undefined;
       const tilt = x.current_tilt_position as number | undefined;
-      if (pos !== undefined) await this.callService("cover", "set_cover_position", { entity_id: entity, position: pos });
+      // Vrácení polohy respektuje směrový zámek: směr z aktuální polohy, bez ní jakýkoli zamčený směr blokuje.
+      if (pos !== undefined) {
+        const now = this.stateOf(entity)?.attributes?.current_position;
+        const blocked = typeof now === "number" ? (pos > now && this.locked("open")) || (pos < now && this.locked("close")) : this.locked("open") || this.locked("close");
+        if (blocked) continue;
+      }
+      const moved = pos === undefined ? undefined : await this.callService("cover", "set_cover_position", { entity_id: entity, position: pos });
+      if (!this.isConnected || gen !== this.undoGen) return;   // karta zmizela nebo začala novější změna během volání: nic nezařazovat ani nenačasovat
       if (tilt !== undefined) {
-        if (pos !== undefined) this.pendingTilt = { value: tilt, entities: [entity], from: Date.now() };
-        else await this.callService("cover", "set_cover_tilt_position", { entity_id: entity, tilt_position: tilt });
+        if (moved === false) continue;   // poloha se neobnovila: lamely se nesmí pohnout samy
+        if (pos !== undefined) this.pendingTilt.push({ value: tilt, entities: [entity], from: Date.now() });
+        else {
+          await this.callService("cover", "set_cover_tilt_position", { entity_id: entity, tilt_position: tilt });
+          if (!this.isConnected || gen !== this.undoGen) return;
+        }
       }
     }
-    if (this.pendingTilt) window.setTimeout(() => this.requestUpdate(), 1600);
+    if (this.isConnected && this.pendingTilt.length) window.setTimeout(() => this.requestUpdate(), 1600);
   }
 
   protected renderUndo(): TemplateResult | typeof nothing {
     return this.cvUndo.render();
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.cancelUndo();   // opožděné lamely by po návratu karty mohly jet staré roletě
+  }
+
   /** Lamely předvolby po dojetí: roleta už nejede a od odeslání uplynula chvíle (nebo 2 minuty). */
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
-    const p = this.pendingTilt;
-    if (!p) return;
+    if (!this.pendingTilt.length) return;
     const now = Date.now();
-    const moving = p.entities.some((e) => ["opening", "closing"].includes(String(this.stateOf(e)?.state)));
-    if ((now - p.from > 1500 && !moving) || now - p.from > 120_000) {
-      this.pendingTilt = undefined;
+    const ready = this.pendingTilt.filter((p) => {
+      const moving = p.entities.some((e) => ["opening", "closing"].includes(String(this.stateOf(e)?.state)));
+      return (now - p.from > 1500 && !moving) || now - p.from > 120_000;
+    });
+    if (!ready.length) return;
+    this.pendingTilt = this.pendingTilt.filter((p) => !ready.includes(p));
+    for (const p of ready) {
       void this.callService("cover", "set_cover_tilt_position", { entity_id: p.entities.length === 1 ? p.entities[0] : p.entities, tilt_position: p.value });
     }
   }
@@ -321,7 +350,8 @@ export class ViCoverCard extends ViModeCard {
   protected presetApplied(r: ResolvedItem): void {
     if (typeof r.tilt !== "number" || !this.feats().tilt) return;
     const v = this.cc.invert ? 100 - r.tilt : r.tilt;
-    this.pendingTilt = { value: v, entities: this.targets(), from: Date.now() };
+    this.undoGen++;   // rozběhnuté Vrátit už lamely nepřidá
+    this.pendingTilt = [{ value: v, entities: this.targets(), from: Date.now() }];
     window.setTimeout(() => this.requestUpdate(), 1600);
   }
 
@@ -419,10 +449,21 @@ export class ViCoverCard extends ViModeCard {
       const [lo, hi] = coverLimits(this.cc);
       v = Math.min(hi, Math.max(lo, v));
       // Zamknutí (bod 9): při zamčeném otevírání jde poloha jen dolů, při zamčeném zavírání jen nahoru.
-      const now = this.posOf(this.cc.entity);
-      if (now !== undefined && ((this.locked("open") && v > now) || (this.locked("close") && v < now))) {
-        this.requestUpdate();
-        return;
+      // Směr se vyhodnotí pro každý cíl zvlášť; cíl s neznámou polohou je při jakémkoli zámku zablokovaný.
+      const lo2 = this.locked("open");
+      const lc2 = this.locked("close");
+      if (lo2 || lc2) {
+        // Nativní skupina HA pošle polohu každému členovi: hlídají se členové (skupina sama má jen souhrnnou polohu).
+        const all = coverMembersDeep(this.hass?.states, this.targets());
+        const ids = all.filter((e) => !Array.isArray(this.stateOf(e)?.attributes?.entity_id));
+        const blocked = (ids.length ? ids : [this.cc.entity]).some((e) => {
+          const now = this.posOf(e);
+          return now === undefined ? true : (lo2 && v > now) || (lc2 && v < now);
+        });
+        if (blocked) {
+          this.requestUpdate();
+          return;
+        }
       }
     }
     const targets = this.targets();
@@ -498,7 +539,20 @@ export class ViCoverCard extends ViModeCard {
   /** Úzká dlaždice: po klepnutí na Stop zůstane Stop chvíli na místě, aby jeho bliknutí bylo vidět (koment 396). */
   private stopHeld?: { dir: "open" | "close"; until: number };
 
+  /** Potvrzení Otevřít / Zavřít (celá karta i jednotlivá roleta v seznamu). */
+  protected async confirmMove(entities: string | string[], cmd: CoverCmd, name: string, state: string, base?: ConfirmConfig): Promise<boolean> {
+    // Garáž, brána a dveře: bez vlastního nastavení platí výchozí z Nastavení Vi (Chování → Potvrzení); stačí jedna taková roleta mezi ovládanými.
+    // Skupina krytů HA nese členy v atributu entity_id: citlivý může být až člen.
+    const all = coverMembersDeep(this.hass?.states, [entities].flat());
+    const sensitive = all.some((e) => ["garage", "gate", "door"].includes(String(this.stateOf(e)?.attributes?.device_class ?? "")));
+    const conf = sensitiveConfirm(base ?? this.cc.confirm, sensitive && this.tokenValue("confirm-sensitive") === "always");
+    const text = confirmText(conf, cmd === "open" ? "turn_on" : "turn_off", { turn_on: this.t("cover.confirm_open"), turn_off: this.t("cover.confirm_close") }, { name, state });
+    if (!text && !this.inConfirmHours(cmd === "open")) return true;
+    return this.confirmGate(text, cmd === "open", { name });
+  }
+
   protected async press(cmd: CoverCmd): Promise<void> {
+    if (cmd === "stop") this.cancelUndo();   // Otevřít a Zavřít ruší Vrátit až po potvrzení a kontrole zámku (snapshot)
     const c = this.cc;
     if (!c.entity) return;
     const mv0 = this.moving();
@@ -509,11 +563,7 @@ export class ViCoverCard extends ViModeCard {
     const f = this.feats();
     const tiltOnly = !f.position && f.tilt;
     if (cmd !== "stop") {
-      // Garáž, brána a dveře: bez vlastního nastavení platí výchozí z Nastavení Vi (Chování → Potvrzení).
-      const dc = String(this.stateOf(c.entity)?.attributes?.device_class ?? "");
-      const conf = sensitiveConfirm(c.confirm, ["garage", "gate", "door"].includes(dc) && this.tokenValue("confirm-sensitive") === "always");
-      const text = confirmText(conf, cmd === "open" ? "turn_on" : "turn_off", { turn_on: this.t("cover.confirm_open"), turn_off: this.t("cover.confirm_close") }, { name: this.cardTitle(), state: this.stateText(this.mainStatus()) });
-      if (text && !(await this.confirm.ask(text))) return;
+      if (!(await this.confirmMove([c.entity, ...this.targets()], cmd, this.cardTitle(), this.stateText(this.mainStatus())))) return;
     }
     if (cmd !== "stop" && this.locked(cmd)) return;
     const targets = this.targets();
@@ -603,13 +653,37 @@ export class ViCoverCard extends ViModeCard {
         this.rowPreview = { ...this.rowPreview, [key]: v };
         this.requestUpdate();
       },
+      // Tah převzalo rolování: náhled pryč, jinak by řádek dál nesledoval skutečnou polohu.
+      onCancel: () => {
+        const rest = { ...this.rowPreview };
+        delete rest[key];
+        this.rowPreview = rest;
+        this.requestUpdate();
+      },
       live: false,
-      onCommit: (v: number) => {
+      onCommit: async (v: number) => {
         const rest = { ...this.rowPreview };
         delete rest[key];
         this.rowPreview = rest;
         const target = inv ? 100 - v : v;
-        if (kind === "pos" && cur !== undefined && ((this.locked("open") && target > cur) || (this.locked("close") && target < cur))) return void this.requestUpdate();
+        if (kind === "pos") {
+          // Směr z aktuální polohy; bez ní podle cíle. Zamčený směr neodešle nic, ostatní jdou přes stejné potvrzení jako šipky.
+          const dirOf = (): "open" | "close" | undefined => {
+            const now = this.stateOf(m.entity)?.attributes?.current_position;
+            return typeof now !== "number" ? (target > 0 ? "open" : "close") : target > now ? "open" : target < now ? "close" : undefined;
+          };
+          const blockedFor = (d: "open" | "close" | undefined) => {
+            const known = typeof this.stateOf(m.entity)?.attributes?.current_position === "number";
+            return known ? d !== undefined && this.locked(d) : this.locked("open") || this.locked("close");
+          };
+          const dir = dirOf();
+          if (blockedFor(dir)) return void this.requestUpdate();
+          if (dir && !(await this.confirmMove(m.entity, dir, name, String(st?.state ?? "")))) return void this.requestUpdate();
+          // Za čekání v dialogu se roleta mohla rozjet: směr se přepočítá z čerstvého stavu a musí sedět s potvrzeným.
+          const again = dirOf();
+          if (dir && again !== dir) return void this.requestUpdate();
+          if (blockedFor(again)) return void this.requestUpdate();
+        }
         this.snapshot([m.entity]);
         void this.callService("cover", kind === "pos" ? "set_cover_position" : "set_cover_tilt_position", { entity_id: m.entity, [kind === "pos" ? "position" : "tilt_position"]: target });
       },
@@ -661,9 +735,12 @@ export class ViCoverCard extends ViModeCard {
         else blocks.push({ vertical: true, items: [item] });
         continue;
       }
-      const send = (cmd: CoverCmd) => {
+      const send = async (cmd: CoverCmd) => {
         if (cmd !== "stop" && this.locked(cmd)) return;
+        if (cmd !== "stop" && !(await this.confirmMove(m.entity, cmd, name, word))) return;
+        if (cmd !== "stop" && this.locked(cmd)) return;   // blokace mohla začít platit během dotazu
         if (cmd !== "stop") this.snapshot([m.entity]);
+        else this.cancelUndo();
         const tiltOnly = !f.position && f.tilt;
         const svc = cmd === "stop" ? (tiltOnly ? "stop_cover_tilt" : "stop_cover") : `${cmd}_cover${tiltOnly ? "_tilt" : ""}`;
         void this.callService("cover", svc, { entity_id: m.entity });
@@ -678,7 +755,7 @@ export class ViCoverCard extends ViModeCard {
           ${nameEl("cv-mname")}
           ${arrows
             ? html`<div class="cbar small">
-                ${renderModes({ items, active: moving, label: name, width: "inline", animate: c.buttons?.animate, disabled: off, flash: true, onSelect: (id) => send(id as CoverCmd) })}
+                ${renderModes({ items, active: moving, label: name, width: "inline", animate: c.buttons?.animate, disabled: off, flash: true, onSelect: (id) => void send(id as CoverCmd) })}
               </div>`
             : nothing}
         </div>

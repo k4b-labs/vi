@@ -193,3 +193,16 @@ export function inHours(q: ConfirmHours | undefined, now = new Date()): boolean 
   const n = now.getHours() * 60 + now.getMinutes();
   return a < b ? n >= a && n < b : n >= a || n < b;
 }
+
+/** Entity a všichni členové skupin (i skupina ve skupině); navštívené se nevracejí znovu. */
+export function coverMembersDeep(states: Record<string, { attributes?: Record<string, unknown> } | undefined> | undefined, ids: string[]): string[] {
+  const seen = new Set<string>();
+  const walk = (e: string) => {
+    if (seen.has(e)) return;
+    seen.add(e);
+    const m = states?.[e]?.attributes?.entity_id;
+    if (Array.isArray(m)) for (const x of m) if (typeof x === "string") walk(x);
+  };
+  ids.forEach(walk);
+  return [...seen];
+}

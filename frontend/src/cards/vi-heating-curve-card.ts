@@ -130,6 +130,19 @@ export interface CurveHost {
 
 /** Hodnoty po stisku šipky, než je potvrdí zařízení (graf se mění hned). */
 const pending = new WeakMap<object, Partial<Record<CurveKey, { v: number; at: number }>>>();
+const stepTimers = new WeakMap<object, number>();
+
+/** Jeden časovač na hostitele, vždy na nejbližší expiraci čekající hodnoty; po ní se přeplánuje na další. */
+export function schedulePendingRedraw(host: { key: object; requestUpdate(): void }): void {
+  window.clearTimeout(stepTimers.get(host.key));
+  const p = pending.get(host.key) ?? {};
+  const ats = Object.values(p).map((x) => x.at + 5000).filter((t) => t > Date.now());
+  if (!ats.length) return;
+  stepTimers.set(host.key, window.setTimeout(() => {
+    host.requestUpdate();
+    schedulePendingRedraw(host);
+  }, Math.min(...ats) - Date.now() + 50));
+}
 
 function num(hass: HomeAssistant | undefined, id: string | undefined): number | undefined {
   const n = Number(id ? hass?.states?.[id]?.state : undefined);
@@ -142,7 +155,8 @@ function values(host: CurveHost, c: CurveConfig): Record<CurveKey, number> {
   for (const k of CURVE_KEYS) {
     const real = num(host.hass, c[k]);
     const pv = p[k];
-    out[k] = pv && Date.now() - pv.at < 5000 && pv.v !== real ? pv.v : real ?? DEFAULTS[k];
+    if (pv && real === pv.v) delete p[k];   // potvrzená hodnota už neplatí jako čekající
+    out[k] = pv && p[k] && Date.now() - pv.at < 5000 && pv.v !== real ? pv.v : real ?? DEFAULTS[k];
   }
   return out;
 }
@@ -164,7 +178,8 @@ export function renderCurve(
   const v = values(host, c);
   const out = num(host.hass, c.outdoor_entity) ?? 0;
   const plc = num(host.hass, c.computed_entity);
-  const corr = v.correction;
+  // Sklon a posun korekci nemá (řádek se neukazuje), zapomenutá entita proto křivku neposouvá.
+  const corr = c.mode === "slope" ? 0 : v.correction;
   const mode: CurveMode = c.mode ?? "two_point";
   const f = curveFn(c, v);
   const pointsList = mode === "points" ? (c.points ?? []).filter((q) => Number.isFinite(q?.out) && Number.isFinite(q?.water)) : [];
@@ -286,7 +301,7 @@ export function renderCurve(
       (k) => html`<div class="crow" part="curve-row">
         <vi-icon .icon=${c.icons?.[k] || CURVE_ICONS[k]} on></vi-icon>
         <span class="cname">${host.t(`curve.${k}`)}</span>
-        ${renderStepper({ onMinus: () => void step(k, -1), onPlus: () => void step(k, 1), minusLabel: host.t("curve.less", { name: host.t(`curve.${k}`) }), plusLabel: host.t("curve.more", { name: host.t(`curve.${k}`) }), value: `${fmt(v[k], lang)} °C` })}
+        ${renderStepper({ onMinus: () => void step(k, -1), onPlus: () => void step(k, 1), minusLabel: host.t("curve.less", { name: host.t(`curve.${k}`) }), plusLabel: host.t("curve.more", { name: host.t(`curve.${k}`) }), value: k === "slope" ? fmt(v[k], lang) : `${fmt(v[k], lang)} °C` })}
       </div>`,
     )}
   </div>`;
@@ -303,18 +318,25 @@ export async function curveStep(
   dir: 1 | -1,
 ): Promise<unknown> {
   const s = c.steps?.[k];
-  const by = s?.step ?? (k === "correction" ? 0.5 : 1);
+  const by = s?.step ?? (k === "correction" ? 0.5 : k === "slope" ? 0.1 : 1);
+  const at = host.hass?.states?.[c[k] ?? ""]?.attributes;
+  const lim = (x: unknown, d: number) => (x === null || x === undefined || !Number.isFinite(Number(x)) ? d : Number(x));
+  const next = Math.min(lim(at?.max, Infinity), Math.max(lim(at?.min, -Infinity), Math.round((v[k] + dir * by) * 100) / 100));
   const p = pending.get(host.key) ?? {};
-  p[k] = { v: Math.round((v[k] + dir * by) * 10) / 10, at: Date.now() };
+  const mine = { v: next, at: Date.now() };
+  p[k] = mine;
   pending.set(host.key, p);
   host.requestUpdate();
+  // Nepotvrzená hodnota po 5 s přestane platit: překreslit na skutečnou.
+  // Jeden časovač na hostitele, naplánovaný na nejbližší expiraci čekající hodnoty.
+  schedulePendingRedraw(host);
   // Tecomat (připomínka 154): krok šipky = zpráva „1“ na tecomat/tc/step/<klíč>/up|down,
   // klíč je ID entity bez druhu a „tc_“ (number.tc_ekv_korekce → ekv_korekce).
   const topic = mqttTopic(dir > 0 ? s?.up_topic : s?.down_topic) ?? (s?.up_action || s?.down_action ? undefined : tecomatTopic(c[k], dir, c.tecomat));
   if (topic) return call("mqtt", "publish", { topic, payload: s?.payload ?? "1" });
   const act = dir > 0 ? s?.up_action : s?.down_action;
   if (act) return run(act, c[k]);
-  if (c[k]) await call(c[k]!.startsWith("input_number.") ? "input_number" : "number", "set_value", { entity_id: c[k], value: p[k]!.v });
+  if (c[k]) await call(c[k]!.startsWith("input_number.") ? "input_number" : "number", "set_value", { entity_id: c[k], value: next });
 }
 
 /** Teplota venku a teplota vody teď (zjednodušená podoba karty, návrh 33, bod 7). */
@@ -322,7 +344,7 @@ export function curveNow(host: CurveHost, c: CurveConfig): { out?: number; water
   const v = values(host, c);
   const out = num(host.hass, c.outdoor_entity);
   const plc = num(host.hass, c.computed_entity);
-  return { out, water: plc ?? curveFn(c, v)(out ?? 0) + v.correction, values: v };
+  return { out, water: plc ?? curveFn(c, v)(out ?? 0) + (c.mode === "slope" ? 0 : v.correction), values: v };
 }
 
 /** Rozsah a barvy gradientu čáry (teplota vody od – do, poloha středu 0–1). */

@@ -105,12 +105,13 @@ export function wasteDays(state: string | undefined, attrs: Record<string, unkno
   if (/^-?\d+(\.\d+)?$/.test(s)) return Math.round(Number(s));
   if (/^(today|dnes|heute)\b/.test(s)) return 0;
   if (/^(tomorrow|zítra|zitra|morgen)\b/.test(s)) return 1;
-  const m = s.match(/(?:in|za|in)\s+(\d+)/);
-  if (m) return Number(m[1]);
   const iso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (iso) return daysFrom(new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])), now);
   const cz = s.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
   if (cz) return daysFrom(new Date(Number(cz[3]), Number(cz[2]) - 1, Number(cz[1])), now);
+  // Až po datech: „bin 2026-12-20“ není „in 2026“.
+  const m = s.match(/(?:^|[\s([,:;–—-])(?:in|za)\s+(\d+)(?!\d*[.,]\d)/);
+  if (m) return Number(m[1]);
   return undefined;
 }
 
@@ -378,10 +379,13 @@ export class ViCalendarCard extends ViModeCard {
     const shown = c.layout === "compact" ? list.slice(0, 3) : list;
     return html`<div class="ws" role="list" aria-label=${this.t("calendar.waste")}>
       ${shown.map(
-        (w) => html`<div class="ws-tile ${w.days <= 1 ? "soon" : ""}" role="listitem" tabindex="0" style="--_wc: ${w.color}" ${press(() => this.moreInfoOf(w.entity))}>
+        (w) => {
+          const p = press(() => this.moreInfoOf(w.entity));
+          return html`<div class="ws-tile ${w.days <= 1 ? "soon" : ""}" role="listitem" tabindex="0" style="--_wc: ${w.color}" @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
           <span class="ws-ic"><vi-icon .icon=${w.icon} still></vi-icon></span>
           <span class="ws-txt"><span class="ws-name">${w.name}</span><span class="ws-when">${this.inDays(w.days)}</span></span>
-        </div>`,
+        </div>`;
+        },
       )}
     </div>`;
   }
@@ -434,7 +438,8 @@ export class ViCalendarCard extends ViModeCard {
       const open = this.openIdx === id;
       const cal = this.calOf(e.cal);
       const live = !e.allDay && e.start <= now && e.end > now;
-      rows.push(html`<div class="ag-ev ${open ? "open" : ""} ${live ? "live" : ""}" role="listitem" tabindex="0" style="--_cc: ${cal?.color ?? CAL_COLORS[0]}" aria-expanded=${e.description || e.location ? String(open) : nothing} ${press(() => ((this.openIdx = open ? undefined : id), this.requestUpdate()))}>
+      const p = press(() => ((this.openIdx = open ? undefined : id), this.requestUpdate()));
+      rows.push(html`<div class="ag-ev ${open ? "open" : ""} ${live ? "live" : ""}" role="listitem" tabindex="0" style="--_cc: ${cal?.color ?? CAL_COLORS[0]}" aria-expanded=${e.description || e.location ? String(open) : nothing} @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
         <span class="ag-bar" aria-hidden="true"></span>
         <span class="ag-time">${e.allDay ? this.eventTime(e) : this.eventTime(e).split("–").map((p, i, a) => html`<span class="nw">${p}${i < a.length - 1 ? "–" : ""}</span>`)}</span>
         <span class="ag-txt">

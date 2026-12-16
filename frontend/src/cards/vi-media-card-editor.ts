@@ -337,8 +337,11 @@ export class ViMediaCardEditor extends ViModeCardEditor {
             ${textField({ label: t("audio.fav_name"), value: f.name, onChange: (v) => put({ ...f, name: v || undefined }) })}
             ${textField({ label: t("audio.fav_image"), value: f.image, placeholder: "/local/vi/radio.png", onChange: (v) => put({ ...f, image: v.trim() || undefined }) })}
             ${iconField({ hass: this.hass, label: t("audio.fav_icon"), value: f.icon, onChange: (v) => put({ ...f, icon: v || undefined }) })}
-            ${f.script
+            ${f.script || (!f.media_content_id && !f.media_content_type)
               ? entityField({ hass: this.hass, label: t("audio.fav_script"), value: f.script, domains: ["script", "scene"], onChange: (v) => put({ ...f, script: v || undefined }) })
+              : nothing}
+            ${f.script
+              ? nothing
               : html`${textField({ label: t("audio.fav_id"), value: f.media_content_id, onChange: (v) => put({ ...f, media_content_id: v.trim() || undefined }) })}
                   ${textField({ label: t("audio.fav_type"), value: f.media_content_type, placeholder: "music", onChange: (v) => put({ ...f, media_content_type: v.trim() || undefined }) })}`}
           `,

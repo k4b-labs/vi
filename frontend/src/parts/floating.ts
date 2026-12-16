@@ -143,6 +143,12 @@ function onToggleFactory(o: FloatOptions) {
       // Na telefonu mění výšku okna i schovávání adresního řádku – zavírat jen při změně šířky.
       const w0 = window.innerWidth;
       const close = (ev: Event) => {
+        // Vrstva zmizela ze stránky otevřená (událost toggle nepřijde): uklidit posluchače.
+        if (!el.isConnected) {
+          el._viOff?.();
+          el._viOff = undefined;
+          return;
+        }
         if (ev.type === "scroll" && ev.composedPath().includes(el)) return;
         if (ev.type === "resize" && window.innerWidth === w0) return;
         try {

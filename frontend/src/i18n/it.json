@@ -125,6 +125,8 @@
     "source_cache": "cache del browser (integrazione non disponibile)"
   },
   "editor": {
+    "status_dot": "Punto di stato",
+    "status_dot_hint": "Punto colorato prima del testo di stato, solo su questa scheda.",
     "invert_dial": "Manopola invertita (più = meno)",
     "invert_slider": "Cursore invertito (più = meno)",
     "invert_hint": "Il valore è mostrato invertito: pieno = valore più basso dell'entità (valvola, serranda: più = chiuso). L'entità riceve il valore convertito.",
@@ -1344,6 +1346,7 @@
     "glass": "Vetro"
   },
   "panel2": {
+    "status_dot_hint": "Punto colorato prima del testo di stato su tutte le schede. Ogni scheda può essere diversa.",
     "preview": "Anteprima",
     "preview_width": "Larghezza anteprima",
     "width_phone": "Telefono",

@@ -188,6 +188,29 @@ export interface MiniItem {
   part?: string;
 }
 
+const ENTITY_RE = /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/;
+const NOT_WATCHED = new Set(["windows", "tap_action", "hold_action", "style", "image", "icon"]);
+const entityCache = new WeakMap<object, string[]>();
+/** Všechny entity kdekoli v konfiguraci karty (bez oken a akcí), pro překreslení při změně. */
+export function configEntities(cfg: object): string[] {
+  const had = entityCache.get(cfg);
+  if (had) return had;
+  const out = new Set<string>();
+  const walk = (v: unknown): void => {
+    if (typeof v === "string") {
+      if (ENTITY_RE.test(v)) out.add(v);
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!NOT_WATCHED.has(k)) walk(x);
+  };
+  walk(cfg);
+  const list = [...out];
+  entityCache.set(cfg, list);
+  return list;
+}
+
+/** Domény, které jde tlačítkem na schématu ovládat; ostatní (čidla…) otevřou podrobnosti. */
+const BUTTON_DOMAINS = ["switch", "input_boolean", "light", "fan", "automation", "siren", "humidifier", "cover", "valve", "media_player", "group", "button", "input_button", "scene", "script", "climate", "water_heater", "remote"];
+
 export const TOGGLE_DOMAINS = ["switch", "input_boolean", "light", "fan", "automation", "siren", "humidifier"];
 const ONOFF_DOMAINS = [...TOGGLE_DOMAINS, "binary_sensor"];
 
@@ -1537,7 +1560,7 @@ export class ViHeatingCard extends ViModeCard {
   /** Stav fotky pro Krok zpět / vpřed: cesty a hodnoty. */
   private imgSnap(): string {
     const c = this.hc;
-    return JSON.stringify({ flows: Array.isArray(c.flows) ? c.flows : [], marks: Array.isArray(c.marks) ? c.marks : [] });
+    return JSON.stringify({ flows: Array.isArray(c.flows) ? c.flows : [], marks: Array.isArray(c.marks) ? c.marks : [], image: c.image });
   }
 
   private histPush(before: string): void {
@@ -1556,7 +1579,7 @@ export class ViHeatingCard extends ViModeCard {
     if (history) {
       const before = this.imgSnap();
       const pend = imgEdit.pending?.id;
-      const after = JSON.stringify({ flows: flows.filter((f) => f.id !== pend), marks });
+      const after = JSON.stringify({ flows: flows.filter((f) => f.id !== pend), marks, image: this.hc.image });
       if (before !== after) this.histPush(before);
     }
     this.emitEdit({ kind: "img", flows, marks });
@@ -1569,10 +1592,12 @@ export class ViHeatingCard extends ViModeCard {
     const st = from.pop();
     if (!st) return;
     to.push(this.imgSnap());
-    const o = JSON.parse(st) as { flows: ImgFlow[]; marks: ImgMark[] };
+    const o = JSON.parse(st) as { flows: ImgFlow[]; marks: ImgMark[]; image?: string };
     this.segAsk = undefined;
     this.imgDraft = { flows: o.flows, marks: o.marks };
-    this.emitImg(o.flows, o.marks, false);
+    // Plátno se mezitím zvětšilo nebo oříznulo: vrátit i obrázek, souřadnice platí pro něj.
+    if (o.image && o.image !== this.hc.image) this.emitEdit({ kind: "img", flows: o.flows, marks: o.marks, image: o.image });
+    else this.emitImg(o.flows, o.marks, false);
     if (this.imgSel && !o.flows.some((f) => f.id === this.imgSel) && imgEdit.pending?.id !== this.imgSel && o.flows.length) setImgEdit(o.flows[o.flows.length - 1].id, this.imgDraw);
     this.requestUpdate();
   }
@@ -1784,6 +1809,9 @@ export class ViHeatingCard extends ViModeCard {
         data-mi=${o.attr === "mi" ? mi : nothing}
         data-smi=${o.attr === "smi" ? m.id : nothing}
         style=${`${o.pos};--_s:${sz};background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;${m.color ? `--_c:${m.color};` : ""}${rule.style}`}
+        role=${o.edit || !g ? nothing : "button"}
+        tabindex=${o.edit || !g ? nothing : 0}
+        @keydown=${o.edit || !g ? nothing : g.keydown}
         @click=${o.edit || !g ? nothing : g.click}
         @pointerdown=${ev(g?.down)}
         @pointerup=${ev(g?.up)}
@@ -1807,7 +1835,9 @@ export class ViHeatingCard extends ViModeCard {
             ? undefined
             : () => this.runAction(m.tap_action!, m.entity, bname)
           : m.entity
-            ? () => void this.toggleEntity(m.entity!, bname, {})
+            ? BUTTON_DOMAINS.includes(m.entity.split(".")[0])
+              ? () => void this.toggleEntity(m.entity!, bname, {})
+              : () => this.moreInfoOf(m.entity)
             : undefined,
         m.hold_action
           ? m.hold_action.action === "none"
@@ -1820,6 +1850,8 @@ export class ViHeatingCard extends ViModeCard {
       return html`<div
         class="imark ibtn ${on ? "on" : ""} ${cls}"
         role=${o.edit ? nothing : "button"}
+        tabindex=${o.edit ? nothing : 0}
+        @keydown=${o.edit ? nothing : bp.keydown}
         aria-pressed=${on ? "true" : "false"}
         data-mi=${o.attr === "mi" ? mi : nothing}
         data-smi=${o.attr === "smi" ? m.id : nothing}
@@ -1840,7 +1872,10 @@ export class ViHeatingCard extends ViModeCard {
       data-mi=${o.attr === "mi" ? mi : nothing}
       data-smi=${o.attr === "smi" ? m.id : nothing}
       style=${`${o.pos};--_c:${col};--_s:${sz};${bg}${rule.style}`}
-      @click=${o.edit || !g ? nothing : g.click}
+      role=${o.edit || !g ? nothing : "button"}
+        tabindex=${o.edit || !g ? nothing : 0}
+        @keydown=${o.edit || !g ? nothing : g.keydown}
+        @click=${o.edit || !g ? nothing : g.click}
       @pointerdown=${ev(g?.down)}
       @pointerup=${ev(g?.up)}
       @pointercancel=${ev(g?.up)}
@@ -2184,6 +2219,15 @@ export class ViHeatingCard extends ViModeCard {
 
   private onImgUp = (e?: Event): void => {
     // Koment 560: výběr, zrušení výběru a nový bod až po zvednutí prstu – sevření dvěma prsty je zruší.
+    // Přerušené gesto (přiblížení, systémové gesto): nic nevkládat ani neukládat.
+    if (e?.type === "pointercancel") {
+      window.clearTimeout(this.pipeHold?.timer);
+      this.pipeHold = undefined;
+      this.imgGuide = undefined;
+      this.imgPinchCancel();
+      this.requestUpdate();
+      return;
+    }
     const tap = this.imgTap;
     this.imgTap = undefined;
     if (tap && e?.type === "pointerup") tap.run();
@@ -2935,6 +2979,8 @@ export class ViHeatingCard extends ViModeCard {
     window.addEventListener("resize", this.onResize);
     window.addEventListener(IMG_EDIT_EVENT, this.onImgEdit);
     window.addEventListener("keydown", this.onKeyDel, true);
+    // Po návratu do stránky znovu sledovat velikost obrázku (fitMarks).
+    if (this.hasUpdated) this.requestUpdate();
   }
 
   disconnectedCallback(): void {
@@ -2944,6 +2990,13 @@ export class ViHeatingCard extends ViModeCard {
     this.replayStop();
     TRIM_CARDS.delete(this);
     this.ro?.disconnect();
+    this.marksRo?.disconnect();
+    this.marksRo = undefined;
+    this.marksBox = undefined;
+    cancelAnimationFrame(this.dragFrame);
+    this.dragFrame = 0;
+    for (const h of [this.mkHold, this.ptHold, this.pipeHold, this.imgSeg]) window.clearTimeout(h?.timer);
+    this.mkHold = this.ptHold = this.pipeHold = this.imgSeg = undefined;
     this.zoomRo?.disconnect();
     this.zoomEl?.removeEventListener("scroll", this.onZoomScroll);
     this.zoomEl = undefined;
@@ -2958,6 +3011,7 @@ export class ViHeatingCard extends ViModeCard {
     // Karta nikdy nevyhodí výjimku: místo seznamu může v konfiguraci být cokoli (ruční YAML).
     const arr = <T,>(v: T[] | undefined): T[] => (Array.isArray(v) ? v : []);
     for (const p of arr(c.parts)) {
+      if (!p) continue;
       ids.push(p.run?.entity, p.value?.entity, p.switch?.entity, p.step?.entity, p.step?.else?.entity, p.step?.when?.entity, p.manual?.entity, p.pump?.entity);
       for (const l of arr(p.lines)) ids.push(l?.entity);
       for (const s of arr(p.stages)) ids.push(s?.entity);
@@ -2966,7 +3020,8 @@ export class ViHeatingCard extends ViModeCard {
     for (const r of arr(c.rules)) ids.push(r?.entity);
     ids.push(...schemaEntities(c.flows, c.marks));
     if (c.curve?.show) ids.push(c.curve.outdoor_entity, c.curve.computed_entity, c.curve.water_high, c.curve.water_low, c.curve.outdoor_low, c.curve.outdoor_high, c.curve.correction);
-    return [...super.watchedEntities(), ...ids, ...serviceList(this.hc as ServiceConfig).map((x) => x.entity)];
+    // Výkon, energie, COP, rychlý ohřev, souhrn, štítky, průtok, animace…: vše ostatní, co je v konfiguraci entita.
+    return [...new Set([...super.watchedEntities(), ...ids, ...configEntities(c), ...serviceList(this.hc as ServiceConfig).map((x) => x.entity)])];
   }
 
   /** Karta má vlastní stav: žádná hlavní entita není potřeba. */
@@ -3540,9 +3595,14 @@ export class ViHeatingCard extends ViModeCard {
   // ---------- akce ----------
 
   private async toggleEntity(entity: string, name: string, confirm: ConfirmConfig): Promise<void> {
-    const on = this.isOn(entity);
+    const dom = entity.split(".")[0];
+    const state = this.stateOf(entity)?.state;
+    // Roleta, ventil a přehrávač nemají stav „on“.
+    const on = dom === "cover" || dom === "valve" ? state === "open" || state === "opening" : dom === "media_player" ? !!state && !["off", "standby", "unavailable", "unknown"].includes(state) : this.isOn(entity);
     const text = confirmText(confirm, on ? "turn_off" : "turn_on", { turn_on: this.t("heat.confirm_on", { name: "{name}" }), turn_off: this.t("heat.confirm_off", { name: "{name}" }) }, { name: name.toLowerCase() });
     if (text && !(await this.confirm.ask(text))) return;
+    if (dom === "cover" || dom === "valve") return void (await this.callService(dom, `${on ? "close" : "open"}_${dom}`, { entity_id: entity }));
+    if (dom === "button" || dom === "input_button") return void (await this.callService(dom, "press", { entity_id: entity }));
     await this.callService("homeassistant", on ? "turn_off" : "turn_on", { entity_id: entity });
   }
 
@@ -5333,7 +5393,7 @@ export class ViHeatingCard extends ViModeCard {
   /** Celé schéma v okně (výchozí ťuknutí Minimalistické podoby). */
   openSchema(): void {
     const c = this.hc;
-    const cfg: Record<string, unknown> = { ...c, type: "custom:vi-heating-card", name: "" };
+    const cfg: Record<string, unknown> = { ...c, type: `custom:${this.localName}`, name: "" };
     delete cfg.view;
     openPopup({ id: "vi-heat-schema", title: c.name ?? this.defaultName(), cards: [cfg], hass: this.hass, history: true });
   }
@@ -6801,7 +6861,7 @@ export class ViHeatingCard extends ViModeCard {
   private imgPinchCancel(): void {
     if (!this.imageMode()) return;
     this.imgTap = undefined;
-    for (const h of [this.ptHold, this.mkHold]) if (h) window.clearTimeout(h.timer);
+    for (const h of [this.ptHold, this.mkHold, this.imgSeg]) if (h) window.clearTimeout(h.timer);
     this.ptHold = undefined;
     this.mkHold = undefined;
     this.imgSeg = undefined;
@@ -6930,6 +6990,11 @@ export class ViHeatingCard extends ViModeCard {
     if (changed.has("config") && !this.imgDrag) this.imgDraft = undefined;
     // Přehrát den: karta kreslí stejným kódem, jen se stavy entit z vybrané chvíle (živý hass zůstává uložený).
     if (changed.has("hass") && this.hass !== this.replayHass) this.liveHass = this.hass;
+    // Přehrávání vypnuté nebo jiná podoba karty: lišta zmizí, proto zpět na živé stavy.
+    if (this.replayT !== undefined && !this.replayOn()) {
+      this.replayStop();
+      this.replayT = undefined;
+    }
     if (this.replayT !== undefined && this.liveHass) {
       this.replayHass = this.buildReplayHass(this.liveHass, this.replayT);
       this.hass = this.replayHass;
@@ -7285,7 +7350,7 @@ export class ViHeatingCard extends ViModeCard {
     const gg = this.gestures("graph", undefined, this.t("heat.cpart_graph"));
     const gp = press(gg.tap, gg.hold);
     const gc = !!(gg.tap || gg.hold);
-    return html`<div class="vgraph egraph ${gc ? "tap" : ""}" part="graph" role=${gc ? "button" : nothing} tabindex=${gc ? 0 : nothing} @pointerdown=${gc ? gp.down : nothing} @pointermove=${gc ? gp.move : nothing} @pointerup=${gc ? gp.up : nothing} @pointercancel=${gc ? gp.up : nothing} style=${`${h ? `--vi-energy-graph-height:${h}px;` : ""}${lw ? `--vi-graph-line-width:${lw}px;` : ""}`}>
+    return html`<div class="vgraph egraph ${gc ? "tap" : ""}" part="graph" role=${gc ? "button" : nothing} tabindex=${gc ? 0 : nothing} @pointerdown=${gc ? gp.down : nothing} @pointermove=${gc ? gp.move : nothing} @pointerup=${gc ? gp.up : nothing} @pointercancel=${gc ? gp.up : nothing} @click=${gc ? gp.click : nothing} @contextmenu=${gc ? gp.contextmenu : nothing} @keydown=${gc ? gp.keydown : nothing} style=${`${h ? `--vi-energy-graph-height:${h}px;` : ""}${lw ? `--vi-graph-line-width:${lw}px;` : ""}`}>
       <div class="eg-head"><span>${label}</span>${g.legend === false ? nothing : html`<span class="eg-leg">${series.map((x) => html`<span><i style=${`background:${x.color}`}></i>${x.name}</span>`)}</span>`}</div>
       <div class="eg-svg">
         ${ticks.map((v) => html`<span class="eg-y" style=${`top:${graphYPercent(v, lo, hi)}%`}>${fmtC(v)}</span>`)}

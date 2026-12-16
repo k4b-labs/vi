@@ -400,6 +400,15 @@ export class ViGraphCardEditor extends ViModeCardEditor {
         const p = idx(x);
         return { ...x, panel: (p === k ? 0 : p > k ? p - 1 : p) || undefined };
       }));
+      if (next.length === 1) {
+        // Zbývá jediný graf: jeho vlastní nastavení přejde na kartu, jinak by se ztratilo.
+        const own: Partial<GraphPanel> = { ...next[0] };
+        // Ťuknutí a podržení přejdou do Chování → Graf (i výslovné „none“), název a výška patřily jen panelu.
+        for (const key of ["name", "height", "tap_action", "hold_action"] as const) delete own[key];
+        for (const key of ["tap_action", "hold_action"] as const) if (next[0]?.[key] !== undefined) this.set(`actions.graph.${key}`, next[0][key]);
+        if (k === 0) for (const key of ["min", "max", "bands", "y_title", "y2_title"] as const) if (c[key] !== undefined && own[key] === undefined) this.set(key, undefined);
+        for (const [key, v] of Object.entries(own)) if (v !== undefined) this.set(key, v);
+      }
       this.set("panels", next.length > 1 ? next : undefined);
     };
     return html`<p class="group-title">${t("graph.ed_panels_title")}</p>

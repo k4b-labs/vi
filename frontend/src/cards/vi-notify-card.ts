@@ -97,6 +97,10 @@ export function repairTitle(hass: HomeAssistant | undefined, i: Record<string, u
 
 export class ViNotifyCard extends ViModeCard {
   private notes = new Map<string, PN>();
+  private dismissSeq = new Map<string, number>();
+  /** Počet událostí HA pro oznámení a celých výpisů: neúspěšné zavření nesmí vrátit, co HA mezitím změnilo. */
+  private evSeq = new Map<string, number>();
+  private snapRev = 0;
   private repairs: Record<string, unknown>[] = [];
   private unsub?: Promise<(() => Promise<void>) | undefined>;
   private subFor?: unknown;
@@ -134,9 +138,14 @@ export class ViNotifyCard extends ViModeCard {
   connectedCallback(): void {
     super.connectedCallback();
     this.subFor = undefined;
+    this.requestUpdate();
   }
 
+  private subGen = 0;
+  private repairSeq = 0;
+
   private stopSub(): void {
+    this.subGen++;   // zpožděné zprávy odhlášeného odběru už nic nepřepíšou
     const u = this.unsub;
     this.unsub = undefined;
     this.subFor = undefined;
@@ -147,12 +156,14 @@ export class ViNotifyCard extends ViModeCard {
   protected willUpdate(ch: PropertyValues): void {
     super.willUpdate?.(ch);
     const conn = this.hass?.connection;
+    if (!this.on("notifications") && this.unsub) this.stopSub();
     if (this.isConnected && this.on("notifications") && conn && this.subFor !== conn) {
       this.stopSub();
       this.subFor = conn;
+      const gen = this.subGen;
       try {
         this.unsub = conn
-          .subscribeMessage<{ type?: string; notifications?: Record<string, PN> }>((m) => this.applyNotes(m), { type: "persistent_notification/subscribe" })
+          .subscribeMessage<{ type?: string; notifications?: Record<string, PN> }>((m) => (gen === this.subGen ? this.applyNotes(m) : undefined), { type: "persistent_notification/subscribe" })
           .catch(() => undefined);
       } catch {
         this.unsub = undefined;
@@ -167,21 +178,29 @@ export class ViNotifyCard extends ViModeCard {
   private applyNotes(m: { type?: string; notifications?: Record<string, PN> } | undefined): void {
     if (!m || typeof m !== "object") return;
     const list = Object.values(m.notifications ?? {}).filter((x) => x && typeof x === "object" && x.notification_id);
+    if (m.type === "current") this.snapRev++;
+    for (const x of list) this.evSeq.set(x.notification_id, (this.evSeq.get(x.notification_id) ?? 0) + 1);
     if (m.type === "current") this.notes = new Map(list.map((x) => [x.notification_id, x]));
     else if (m.type === "removed") list.forEach((x) => this.notes.delete(x.notification_id));
     else list.forEach((x) => this.notes.set(x.notification_id, x));
+    // Evidence nesmí růst donekonečna: po aktualizaci notes zůstanou jen čítače ID, která na kartě ještě jsou.
+    if (this.evSeq.size > 300) for (const k of [...this.evSeq.keys()]) if (!this.notes.has(k)) this.evSeq.delete(k);
     this.ver++;
     this.requestUpdate();
   }
 
   private async loadRepairs(): Promise<void> {
+    const seq0 = this.repairSeq + 1;
     try {
       const h = this.hass;
       if (!h?.callWS) return;
+      const seq = ++this.repairSeq;
       const r = await h.callWS<{ issues?: Record<string, unknown>[] }>({ type: "repairs/list_issues" });
+      if (seq !== this.repairSeq) return;   // novější dotaz už běží
       this.repairs = Array.isArray(r?.issues) ? r.issues.filter((i) => i && !i.ignored && !i.dismissed_version) : [];
     } catch {
-      this.repairs = [];
+      // Chyba starého dotazu nesmí smazat novější výsledek.
+      if (seq0 === this.repairSeq) this.repairs = [];
     }
     this.ver++;
     this.requestUpdate();
@@ -273,18 +292,37 @@ export class ViNotifyCard extends ViModeCard {
 
   private async dismiss(x: NotifyItem): Promise<void> {
     if (x.kind !== "notification") return;
+    const note = this.notes.get(x.id);
+    const ev = this.evSeq.get(x.id) ?? 0;
+    const snap = this.snapRev;
+    const seq = (this.dismissSeq.get(x.id) ?? 0) + 1;
+    this.dismissSeq.set(x.id, seq);
     this.notes.delete(x.id);
     this.ver++;
     this.requestUpdate();
-    await this.callService("persistent_notification", "dismiss", { notification_id: x.id });
+    const ok = await this.callService("persistent_notification", "dismiss", { notification_id: x.id });
+    // Mezitím přišla novější verze oznámení: vrácení staré kopie by ji přepsalo.
+    // Novější pokus o zavření téhož oznámení rozhoduje o jeho osudu.
+    if (ok || !note || this.notes.has(x.id) || this.dismissSeq.get(x.id) !== seq || (this.evSeq.get(x.id) ?? 0) !== ev || this.snapRev !== snap) return;
+    this.notes.set(x.id, note);
+    this.ver++;
+    this.requestUpdate();
   }
 
   private async dismissAll(): Promise<void> {
     if (!(await this.confirmGate(this.t("notify.confirm_all"), false, { name: this.cardTitle() }))) return;
+    const before = [...this.notes];
+    const evs = new Map(this.evSeq);
+    const snap = this.snapRev;
     this.notes.clear();
     this.ver++;
     this.requestUpdate();
-    await this.callService("persistent_notification", "dismiss_all", {});
+    if (await this.callService("persistent_notification", "dismiss_all", {})) return;
+    // Vrátí se jen oznámení, o kterých HA mezitím nic nehlásil (a výpis se nezměnil).
+    const keep = this.snapRev === snap ? before.filter(([id]) => (this.evSeq.get(id) ?? 0) === (evs.get(id) ?? 0)) : [];
+    this.notes = new Map([...keep, ...this.notes]);
+    this.ver++;
+    this.requestUpdate();
   }
 
   private open(x: NotifyItem): void {
@@ -298,8 +336,9 @@ export class ViNotifyCard extends ViModeCard {
   private row(x: NotifyItem): TemplateResult {
     const open = this.openId === x.id;
     const when = x.time ? relTime(x.time, this.hass) : "";
+    const p = press(() => this.open(x));
     return html`<div class="nt-row ${x.severity ?? ""} ${open ? "open" : ""}" role="listitem">
-      <div class="nt-main" role="button" tabindex="0" aria-expanded=${x.kind === "notification" ? String(open) : nothing} ${press(() => this.open(x))}>
+      <div class="nt-main" role="button" tabindex="0" aria-expanded=${x.kind === "notification" ? String(open) : nothing} @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
         <span class="nt-ic"><vi-icon .icon=${x.icon} still></vi-icon></span>
         <span class="nt-txt">
           <span class="nt-title">${x.title}</span>

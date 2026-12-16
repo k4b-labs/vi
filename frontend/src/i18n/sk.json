@@ -125,6 +125,8 @@
     "source_cache": "cache prehliadača (integrácia nedostupná)"
   },
   "editor": {
+    "status_dot": "Bodka stavu",
+    "status_dot_hint": "Farebná bodka pred textom stavu, len na tejto karte.",
     "invert_dial": "Otočený ovládač (viac = menej)",
     "invert_slider": "Otočený posúvač (viac = menej)",
     "invert_hint": "Hodnota sa ukazuje obrátene: plný = najmenšia hodnota entity (ventil, clona: viac = zatvorené). Entita dostane prepočítanú hodnotu.",
@@ -1344,6 +1346,7 @@
     "glass": "Sklo"
   },
   "panel2": {
+    "status_dot_hint": "Farebná bodka pred textom stavu na všetkých kartách. Jednotlivá karta ju môže mať inak.",
     "preview": "Náhľad",
     "preview_width": "Šírka náhľadu",
     "width_phone": "Telefón",

@@ -31,7 +31,7 @@ add("scene.rano", "2026-12-15T06:00:00", { friendly_name: "Ráno" });
 add("scene.odchod", "2026-12-14T08:00:00", { friendly_name: "Odchod" });
 add("scene.noc", "2026-12-14T22:00:00", { friendly_name: "Noc" });
 
-const hass = { language: q.get("lang") ?? "cs", locale: { language: q.get("lang") ?? "cs" }, states, entities: {}, devices: {}, user: { name: "Jana Nováková" }, themes: { darkMode: true }, callService: async () => undefined, callWS: async () => ({}) };
+const hass = { language: q.get("lang") ?? "cs", locale: { language: q.get("lang") ?? "cs" }, states, entities: {}, devices: {}, user: { name: "James Smith" }, themes: { darkMode: true }, callService: async () => undefined, callWS: async () => ({}) };
 const base = { weather_entity: "weather.domov" };
 const cases: [string, Record<string, unknown>][] = [
   ["Hlavička: pozdrav, datum, čas a počasí", base],

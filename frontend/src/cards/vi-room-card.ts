@@ -156,9 +156,11 @@ export class ViRoomCard extends ViModeCard {
     const st = this.stateOf(id);
     if (!st) return undefined;
     const raw = id?.startsWith("climate.") ? st.attributes?.current_temperature : st.state;
+    // Termostat bez naměřené teploty (null) není 0 °C.
+    if (raw === null || raw === undefined || raw === "") return undefined;
     const n = Number(raw);
     if (!Number.isFinite(n)) return undefined;
-    const unit = id?.startsWith("climate.") ? "°C" : String(st.attributes?.unit_of_measurement ?? "");
+    const unit = id?.startsWith("climate.") ? ((this.hass as { config?: { unit_system?: { temperature?: string } } } | undefined)?.config?.unit_system?.temperature ?? "°C") : String(st.attributes?.unit_of_measurement ?? "");
     return `${n.toLocaleString(this.hass?.language, { maximumFractionDigits: 1 })}${unit === "%" ? " %" : unit ? ` ${unit}` : ""}`;
   }
 

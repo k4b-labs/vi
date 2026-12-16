@@ -204,7 +204,10 @@ export class ViPanel extends LitElement {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text()) as { tokens?: Record<string, unknown> };
-      const tokens = sanitize((parsed?.tokens ?? parsed) as Record<string, unknown>) as Layer;
+      const raw = (parsed?.tokens ?? parsed) as Record<string, unknown>;
+      const tokens = sanitize(raw) as Layer;
+      // Úroveň editorů není token vzhledu, sanitize by ji zahodil.
+      if (["essential", "basic", "advanced"].includes(String(raw?.["editor-level"]))) tokens["editor-level"] = String(raw["editor-level"]);
       this.setDraft(tokens);
       this.notice = this.t("panel2.imported", { count: String(Object.keys(tokens).length) });
     } catch {

@@ -1,0 +1,25 @@
+name: Idea / Nápad
+description: A new feature or a change. / Nová funkce nebo změna.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to achieve / Čeho chcete dosáhnout
+      description: Describe the need, not only the solution. / Popište potřebu, nejen řešení.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How it could look or work / Jak by to mohlo vypadat nebo fungovat
+  - type: input
+    id: card
+    attributes:
+      label: Card / Karta
+  - type: checkboxes
+    id: code
+    attributes:
+      label: Code / Kód
+      options:
+        - label: I can write it once it is agreed. / Po domluvě to umím napsat.

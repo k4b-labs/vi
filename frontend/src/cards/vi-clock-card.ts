@@ -87,7 +87,7 @@ export class ViClockCard extends ViModeCard {
 
   private timeParts() {
     const c = this.cc;
-    return clockParts(this.now(), this.lng(), { seconds: c.seconds === true, timeZone: c.time_zone, h12: hour12(this.hass, c.hour_format) });
+    return clockParts(this.now(), this.lng(), { seconds: this.secondsShown(), timeZone: c.time_zone, h12: hour12(this.hass, c.hour_format) });
   }
 
   private timeText(): string {

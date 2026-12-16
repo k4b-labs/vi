@@ -13,7 +13,7 @@ import type { HassEntity, HomeAssistant } from "../core/types";
 import { autoColumns, entityStatus, textPx, withWidth, type EntityStatus } from "../core/card-base";
 import type { HaAction } from "../core/actions";
 import { pickRule, ruleStyle, type AnimRule } from "../core/anim-rules";
-import { confirmText, renderConfirm } from "../parts/confirm";
+import { confirmText, renderConfirm, sensitiveConfirm, coverMembersDeep } from "../parts/confirm";
 import { modeEntityStyles, modeIsOn, modeServiceDomain, modeWord, renderModePill, type ModeEntityOptions } from "../parts/mode-entity";
 import type { ConfirmConfig } from "../parts/confirm";
 import { stateText } from "../core/entity-actions";
@@ -350,6 +350,11 @@ export class ViEntitiesCard extends ViModeCard {
     return entityRows(this.ec).filter((r) => (r.type ?? "entity") === "entity" && isToggleable(r.entity) && !this.hiddenRow(r));
   }
 
+  /** Řádky, které přepne hlavní vypínač: bez řádků jen pro čtení (Hodnota, Nic). */
+  private powerRows(): RowItem[] {
+    return this.toggleRows().filter((r) => !["value", "none"].includes(rowControl(r, this.hass)));
+  }
+
   /** Stav karty: entita záhlaví, jinak zapnuto, když svítí aspoň jeden řádek. */
   protected mainStatus(): EntityStatus {
     if (this.ec.entity) return super.mainStatus();
@@ -386,11 +391,17 @@ export class ViEntitiesCard extends ViModeCard {
   /** Přepínač všeho: když něco svítí, vypne vše, jinak zapne vše. */
   protected async togglePower(): Promise<void> {
     if (this.ec.entity) return super.togglePower();
-    const rows = this.toggleRows();
+    const rows = this.powerRows();
     if (!rows.length) return;
     const anyOn = rows.some((r) => entityStatus(this.hass, r.entity) === "on");
     const action = anyOn ? "turn_off" : "turn_on";
-    const text = confirmText(this.ec.confirm, action, { turn_on: this.t("confirm.turn_on"), turn_off: this.t("confirm.turn_off") }, { name: this.cardTitle(), state: "" });
+    const defs = { turn_on: this.t("confirm.turn_on"), turn_off: this.t("confirm.turn_off") };
+    // Dialog ukáže text karty i všech řádků s vlastním potvrzením (žádný se nesmí skrýt za obecným).
+    const texts = [
+      confirmText(this.ec.confirm, action, defs, { name: this.cardTitle(), state: "" }),
+      ...rows.map((r) => confirmText(r.confirm, action, defs, { name: String(r.name || this.hass?.states?.[r.entity!]?.attributes?.friendly_name || r.entity), state: "" })),
+    ].filter((x): x is string => !!x);
+    const text = texts.length ? [...new Set(texts)].join("\n") : undefined;
     if ((text || this.inConfirmHours(action === "turn_on")) && !(await this.confirmGate(text, action === "turn_on", { name: this.cardTitle() }))) return;
     await Promise.all(rows.map((r) => this.callService(r.entity!.split(".")[0], action, { entity_id: r.entity })));
   }
@@ -503,8 +514,17 @@ export class ViEntitiesCard extends ViModeCard {
     </button>`;
   }
 
+  /** Potvrzení řádku; u vrat, brány a dveří (i ve skupině krytů) platí i výchozí z Nastavení Vi (confirm-sensitive). */
+  private rowConfirm(r: RowItem): RowItem["confirm"] {
+    const id = r.entity!;
+    const all = coverMembersDeep(this.hass?.states, [id]);
+    const sensitive = id.startsWith("cover.") && all.some((e) => ["garage", "gate", "door"].includes(String(this.hass?.states?.[e]?.attributes?.device_class ?? "")));
+    return sensitiveConfirm(r.confirm, sensitive && this.tokenValue("confirm-sensitive") === "always");
+  }
+
   /** Šipky Otevřít / Stop / Zavřít rolety v řádku (jen ty, které roleta umí; ikony jako na kartě Rolety). */
-  private coverArrows(id: string, name: string, unavailable: boolean): TemplateResult {
+  private coverArrows(r: RowItem, name: string, unavailable: boolean): TemplateResult {
+    const id = r.entity!;
     const st = this.hass?.states?.[id];
     const f = typeof st?.attributes?.supported_features === "number" ? (st.attributes.supported_features as number) : 15;
     const tiltOnly = (f & 4) === 0 && (f & 128) !== 0;
@@ -521,7 +541,12 @@ export class ViEntitiesCard extends ViModeCard {
         width: "inline",
         disabled: unavailable,
         flash: true,
-        onSelect: (k) => {
+        onSelect: async (k) => {
+          if (k !== "stop") {
+            const key = k === "open" ? "turn_on" : "turn_off";
+            const text = confirmText(this.rowConfirm(r), key, { turn_on: this.t("confirm.turn_on"), turn_off: this.t("confirm.turn_off") }, { name, state: "" });
+            if ((text || this.inConfirmHours(k === "open")) && !(await this.confirmGate(text, k === "open", { name }))) return;
+          }
           const svc = k === "stop" ? (tiltOnly ? "stop_cover_tilt" : "stop_cover") : `${k}_cover${tiltOnly ? "_tilt" : ""}`;
           void this.callService("cover", svc, { entity_id: id });
         },
@@ -633,7 +658,6 @@ export class ViEntitiesCard extends ViModeCard {
       const label = ctrl === "value" || ctrl === "lock" || isAlarm ? valueText : name;
       return html`<button
         type="button"
-        role="listitem"
         data-r=${i}
         class="echip ${on ? "on" : ""} ${unavailable ? "unavailable" : ""} ${jammed ? "lk-jam" : ""} ${ra?.cls ?? ""} ${rf} ${thc ? "th" : ""}"
         style=${`${this.chipBorder()}${thc}${ra?.style ?? ""}`}
@@ -690,10 +714,42 @@ export class ViEntitiesCard extends ViModeCard {
               this.requestUpdate();
             },
             live: liveMs(r.entity),
-            onCommit: (x) => {
+            onCancel: () => {
               this.rowPreview.delete(r.entity!);
-              const [d, s, data] = valueService(this.hass, r.entity!, undefined, x);
-              void this.callService(d, s, { ...data, ...(d === "light" && s === "turn_on" ? this.lightExtra(r.entity!) : {}) });
+              this.requestUpdate();
+            },
+            onCommit: async (x) => {
+              const send = () => {
+                this.rowPreview.delete(r.entity!);
+                const [d, s, data] = valueService(this.hass, r.entity!, undefined, x);
+                void this.callService(d, s, { ...data, ...(d === "light" && s === "turn_on" ? this.lightExtra(r.entity!) : {}) });
+              };
+              // Potvrzení řádku jako u přepínače: roleta podle směru z aktuální polohy, ostatní podle zapnutí/vypnutí.
+              const dirOf = (): "turn_on" | "turn_off" | undefined => {
+                if (isCover) {
+                  const now = this.hass?.states?.[r.entity!]?.attributes?.current_position;
+                  return typeof now !== "number" ? (x > 0 ? "turn_on" : "turn_off") : x > now ? "turn_on" : x < now ? "turn_off" : undefined;
+                }
+                if (!isToggleable(r.entity)) return undefined;
+                const isOn = entityStatus(this.hass, r.entity!) === "on";
+                return x > 0 && !isOn ? "turn_on" : x <= 0 && isOn ? "turn_off" : undefined;
+              };
+              const dir = dirOf();
+              if (dir) {
+                const text = confirmText(this.rowConfirm(r), dir, { turn_on: this.t("confirm.turn_on"), turn_off: this.t("confirm.turn_off") }, { name, state: "" });
+                if ((text || this.inConfirmHours(dir === "turn_on")) && !(await this.confirmGate(text, dir === "turn_on", { name }))) {
+                  this.rowPreview.delete(r.entity!);
+                  this.requestUpdate();
+                  return;
+                }
+                // Za čekání v dialogu se roleta mohla rozjet jiným směrem: pak se nic neposílá.
+                if (isCover && dirOf() !== dir) {
+                  this.rowPreview.delete(r.entity!);
+                  this.requestUpdate();
+                  return;
+                }
+              }
+              send();
             },
           })}
         </div>`;
@@ -702,7 +758,7 @@ export class ViEntitiesCard extends ViModeCard {
     // Šipky u rolety (návrh 29, bod 11): místo posuvníku, nebo vedle něj.
     // Obojí (posuvník i šipky) nedávalo smysl a nevešlo se (koment 386); starší „both“ = šipky.
     if (isCover && (r.cover_control === "arrows" || (r.cover_control as string) === "both")) {
-      control = this.coverArrows(r.entity, name, unavailable);
+      control = this.coverArrows(r, name, unavailable);
     }
     // Barevné kolo u barevného světla (návrh 35, bod 6): sdílené tlačítko 🎨 karty Světlo.
     const wheel =
@@ -795,7 +851,9 @@ export class ViEntitiesCard extends ViModeCard {
     const on = status === "on";
     const title = this.cardTitle();
     const headerShown = c.elements?.header !== false && !chips && (!!title || this.toggleRows().length > 0 || !!c.entity);
-    const powerShown = c.elements?.power_button !== false && (c.entity ? isToggleable(c.entity) : this.toggleRows().length > 0);
+    const powerShown = c.elements?.power_button !== false && (c.entity ? isToggleable(c.entity) : this.powerRows().length > 0);
+    // Vypínač ukazuje jen to, co opravdu přepne (řádky jen pro čtení se počítají jen do stavu v záhlaví).
+    const powerOn = c.entity ? on : this.powerRows().some((r) => entityStatus(this.hass, r.entity) === "on");
     const iconG = this.gestures("icon", c.entity, title, () => (c.entity ? this.openMoreInfo() : undefined));
     const nameG = this.gestures("name", c.entity, title, () => (c.entity ? this.openMoreInfo() : undefined));
     const powerG = this.gestures("power", c.entity, title, () => void this.togglePower());
@@ -826,14 +884,14 @@ export class ViEntitiesCard extends ViModeCard {
                   type="button"
                   class="rbtn power ${(() => {
                     const l = switchLook((n) => this.tokenValue(n));
-                    return `${switchFace(l, on, { on: "", off: "" }) ? "bev" : ""} ${switchWide(l) ? "wide" : ""} shape-${l.shape} ${switchClasses(l)}`;
-                  })()} ${on ? "on" : ""} ${c.switch_rules_off ? "" : ruleStyle(pickRule(c.switch_rules, this.hass, c.entity)).cls}"
+                    return `${switchFace(l, powerOn, { on: "", off: "" }) ? "bev" : ""} ${switchWide(l) ? "wide" : ""} shape-${l.shape} ${switchClasses(l)}`;
+                  })()} ${powerOn ? "on" : ""} ${c.switch_rules_off ? "" : ruleStyle(pickRule(c.switch_rules, this.hass, c.entity)).cls}"
                   style=${c.switch_rules_off ? "" : ruleStyle(pickRule(c.switch_rules, this.hass, c.entity)).style}
                   aria-label=${this.t("entities.switch_all")}
-                  aria-pressed=${on ? "true" : "false"}
+                  aria-pressed=${powerOn ? "true" : "false"}
                   @click=${() => powerG.tap?.()}
                 >
-                  ${switchFace(switchLook((n) => this.tokenValue(n)), on, { on: this.t("looks.sw_on"), off: this.t("looks.sw_off") }) ?? html`<vi-icon .icon=${"mdi:power"}></vi-icon>`}
+                  ${switchFace(switchLook((n) => this.tokenValue(n)), powerOn, { on: this.t("looks.sw_on"), off: this.t("looks.sw_off") }) ?? html`<vi-icon .icon=${"mdi:power"}></vi-icon>`}
                 </button>`
               : nothing}
           </div>
@@ -848,7 +906,7 @@ export class ViEntitiesCard extends ViModeCard {
         ? chips
           ? c.chips_arrange === "wheel"
             ? this.chipWheel(list)
-            : html`<div class="echips" role="list">${list}</div>`
+            : html`<div class="echips" role="group">${list}</div>`
           : html`<div class="erows ${c.columns === 2 ? "cols2" : ""} ${headerShown ? "" : "nohead"}" role="list">${list}</div>`
         : this.emptyRows()}
       ${this.serviceError ? html`<div class="err" part="error" role="alert">${this.serviceError}</div>` : nothing}

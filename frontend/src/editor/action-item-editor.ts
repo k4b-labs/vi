@@ -27,6 +27,19 @@ export interface ActionItemEditorOptions {
   onBack: () => void;
 }
 
+/** Jiná entita: vzhled, potvrzení a gesta zůstanou; akce a hodnoty jen u stejného typu entity. */
+export function changeEntity(item: ActionItem, entity: string | undefined, hass?: HomeAssistant): ActionItem {
+  const next: ActionItem = { ...item, type: "entity", entity };
+  if (domainOf(entity) !== domainOf(item.entity)) for (const k of ["action", "value", "option", "tilt"] as const) delete next[k];
+  else if (entity && next.option !== undefined) {
+    // Stejná volba zůstane, když ji nová entita nabízí; jinak by položka po klepnutí nic neudělala.
+    const opts = hass?.states?.[entity]?.attributes?.options;
+    // Volba se maže jen tehdy, když je seznam dostupný a prokazatelně ji neobsahuje (nenačtená entita ji nesmaže).
+    if (Array.isArray(opts) && !opts.map(String).includes(String(next.option))) delete next.option;
+  } else delete next.option;
+  return next;
+}
+
 /** Rozsah hodnoty „nastavit hodnotu“ podle typu entity. */
 function valueRange(hass: HomeAssistant | undefined, entity: string): { min: number; max: number; step: number; unit: string } {
   const a = (hass?.states?.[entity]?.attributes ?? {}) as Record<string, unknown>;
@@ -62,12 +75,18 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
   ];
   const changeKind = (k: ItemKind) => {
     if (k === kind) return;
+    // Potvrzení a gesta se při změně typu zachovají (jde o společná nastavení položky).
+    // Vzhled (ikona, názvy, písma) patří položce, ne jejímu druhu.
+    // Potvrzení se nemaže ani přes druh „Stav“ (cesta Stav → Ovládat entitu by ochranu tiše ztratila).
+    const keep = ["confirm", "tap_action", "hold_action"] as const;
+    const look = ["icon", "show_name", "show_icon", "fonts", "hide_icon", "main_icon"] as const;
+    const common = Object.fromEntries([...keep, ...look].filter((x) => (item as Record<string, unknown>)[x] !== undefined).map((x) => [x, (item as Record<string, unknown>)[x]])) as Partial<ActionItem>;
     // Typ se zapíše do položky, aby „Ovládat entitu“ zůstal vybraný i bez entity.
-    if (k === "slider") o.onChange({ type: "slider", name: item.name, value: item.value ?? o.slider?.min ?? 0 });
-    else if (k === "dial") o.onChange({ type: "dial", name: item.name, entity: o.dialEntity, value: item.value ?? o.dial?.min ?? 0 });
-    else if (k === "light") o.onChange({ type: "light", name: item.name, brightness: 50 });
-    else if (k === "entity") o.onChange({ type: "entity", name: item.name });
-    else o.onChange({ type: "state", name: item.name, display: "state" });
+    if (k === "slider") o.onChange({ ...common, type: "slider", name: item.name, value: item.value ?? o.slider?.min ?? 0 });
+    else if (k === "dial") o.onChange({ ...common, type: "dial", name: item.name, entity: o.dialEntity, value: item.value ?? o.dial?.min ?? 0 });
+    else if (k === "light") o.onChange({ ...common, type: "light", name: item.name, brightness: 50 });
+    else if (k === "entity") o.onChange({ ...common, type: "entity", name: item.name });
+    else o.onChange({ ...common, type: "state", name: item.name, display: "state" });
   };
 
   let body: TemplateResult;
@@ -111,7 +130,7 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
     const range = item.entity ? valueRange(hass, item.entity) : undefined;
     const options = Array.isArray(st?.attributes?.options) ? (st!.attributes.options as unknown[]).map(String) : [];
     body = html`
-      ${entityField({ hass, label: t("editor.item_entity"), value: item.entity, domains: ACTION_DOMAINS, onChange: (v) => o.onChange({ type: "entity", name: item.name, entity: v || undefined }) })}
+      ${entityField({ hass, label: t("editor.item_entity"), value: item.entity, domains: ACTION_DOMAINS, onChange: (v) => o.onChange(changeEntity(item, v || undefined, hass)) })}
       ${item.entity
         ? html`
             ${actions.length > 1

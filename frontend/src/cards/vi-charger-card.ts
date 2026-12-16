@@ -9,6 +9,7 @@ import { autoColumns, textPx, withWidth, type EntityStatus } from "../core/card-
 import { stateText as entityStateText, type ActionItem, type ResolvedItem } from "../core/entity-actions";
 import type { ValueItem } from "../core/value-items";
 import { deviceSiblings, renderProgressBar } from "../parts/device-info";
+import { confirmText } from "../parts/confirm";
 import type { StatusChip } from "../parts/status-chips";
 
 export const CHARGER_CARD_TYPE = "vi-charger-card";
@@ -75,11 +76,14 @@ export function chargerFind(hass: HomeAssistant | undefined, entity: string | un
 
 /** Stav nabíječky ze stavu čidla (různé značky) nebo z výkonu. */
 export function chargerPhase(state: string | undefined, powerW?: number): "charging" | "connected" | "disconnected" | "error" | undefined {
-  const s = String(state ?? "").toLowerCase().replace(/[\s-]+/g, "_");
+  const s = String(state ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (/error|fault|chyb/.test(s)) return "error";
+  // „unavailable“ obsahuje „available“: o kabelu nic neříká, rozhodne příkon.
+  if (s === "unavailable" || s === "unknown") return powerW !== undefined && Number.isFinite(powerW) && powerW > 50 ? "charging" : undefined;
+  if (s === "ready_to_charge") return "disconnected";
   if (/not_?charging|suspend|wait|pause|paused|ready|complete|finished|connected|plugged|occupied|scheduled|preparing/.test(s) && !/disconnect|unplug/.test(s)) return "connected";
   if (/charging|nabij|nabíj/.test(s) || s === "on") return "charging";
-  if (/disconnect|unplug|available|idle|free|ready_to_charge|off|odpoj/.test(s)) return "disconnected";
+  if (/disconnect|unplug|available|idle|free|off|odpoj/.test(s)) return "disconnected";
   if (powerW !== undefined && Number.isFinite(powerW)) return powerW > 50 ? "charging" : undefined;
   return undefined;
 }
@@ -175,8 +179,8 @@ export class ViChargerCard extends ViModeCard {
     if (!sw) return;
     const on = this.stateOf(sw)?.state === "on";
     const name = this.cardTitle();
-    const text = this.cc.confirm ? this.t(on ? "confirm.turn_off" : "confirm.turn_on", { name }) : undefined;
-    if (text && !(await this.confirmGate(text, !on, { name }))) return;
+    const text = confirmText(this.cc.confirm, on ? "turn_off" : "turn_on", { turn_on: this.t("confirm.turn_on", { name }), turn_off: this.t("confirm.turn_off", { name }) }, { name });
+    if (!(await this.confirmGate(text, !on, { name }))) return;
     await this.callService(sw.split(".")[0], on ? "turn_off" : "turn_on", { entity_id: sw });
   }
 
@@ -230,7 +234,11 @@ export class ViChargerCard extends ViModeCard {
     if (!Number.isFinite(soc)) return nothing;
     const lim = Number(this.stateOf(c.car_limit_entity)?.state);
     const text = Number.isFinite(lim) ? this.t("charger.soc_limit", { n: String(Math.round(soc)), l: String(Math.round(lim)) }) : `${Math.round(soc)} %`;
-    return html`<div class="chg-car" @click=${() => this.moreInfoOf(c.car_battery_entity)}>${renderProgressBar({ label: this.t("charger.car"), text, pct: soc, marker: Number.isFinite(lim) ? lim : undefined, low: soc <= 15 })}</div>`;
+    return html`<div class="chg-car" role="button" tabindex="0" aria-label=${`${this.t("charger.car")}: ${text}`} @click=${() => this.moreInfoOf(c.car_battery_entity)} @keydown=${(e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      this.moreInfoOf(c.car_battery_entity);
+    }}>${renderProgressBar({ label: this.t("charger.car"), text, pct: soc, marker: Number.isFinite(lim) ? lim : undefined, low: soc <= 15 })}</div>`;
   }
 
   protected minimalValue(): string | undefined {

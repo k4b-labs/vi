@@ -34,6 +34,7 @@ import {
   type CarTile,
   type CarValue,
   type CarValueItem,
+  CAR_LAYOUT_OFF,
 } from "./vi-car-card";
 import { CAR_POS } from "../parts/car-top";
 import { BATTERY_DEFAULT, BATTERY_STATS, CAR_STATS } from "../parts/car-stats-view";
@@ -458,7 +459,9 @@ export class ViCarCardEditor extends ViCoverCardEditor {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const layout = (c.layout as string | undefined) ?? "normal";
         const small = layout === "compact" || layout === "minimal";
-        const sw = (k: string, label: string) => switchField({ label, checked: el(k) !== false && !(layout === "overview" && el(k) === undefined && ["buttons", "actions", "charge", "openings", "tires"].includes(k)), onChange: (v) => this.set(`elements.${k}`, v ? (layout === "overview" ? true : undefined) : false) });
+        // Části, které podoba sama vypíná (stejný seznam jako setConfig karty); zapnutí se proto zapíše jako true.
+        const offByLayout = (Object.hasOwn(CAR_LAYOUT_OFF, layout) ? CAR_LAYOUT_OFF[layout] : []);
+        const sw = (k: string, label: string) => switchField({ label, checked: el(k) !== false && !(el(k) === undefined && offByLayout.includes(k)), onChange: (v) => this.set(`elements.${k}`, v ? (offByLayout.includes(k) ? true : undefined) : false) });
         const seg = <T extends string>(label: string, value: T, options: [T, string][], on: (v: T) => void) => segmentedField<T>({ label, ess: label === t("editor.layout"), value, options: options.map(([v, l]) => ({ value: v, label: l })), onChange: on });
         return html`
           ${this.widthField()}
@@ -515,13 +518,13 @@ export class ViCarCardEditor extends ViCoverCardEditor {
               ${carActions(c, e).length || (c.climate_presets ?? []).length ? sw("actions", t("car.actions")) : nothing}
               ${carOpenings(this.hass, c).length
                 ? seg(t("car.openings"), el("openings") === false ? "hidden" : c.openings_show ?? "open", [["open", t("car.ed_openings_open")], ["all", t("car.ed_all")], ["hidden", t("car.ed_hidden")]], (v) => {
-                    this.set("elements.openings", v === "hidden" ? false : layout === "overview" ? true : undefined);
+                    this.set("elements.openings", v === "hidden" ? false : offByLayout.includes("openings") ? true : undefined);
                     this.set("openings_show", v === "open" || v === "hidden" ? undefined : v);
                   })
                 : nothing}
               ${carTires(this.hass, c).length
                 ? seg(t("car.tires"), el("tires") === false ? "hidden" : c.tires_show ?? "low", [["low", t("car.ed_tires_low")], ["all", t("car.ed_all")], ["hidden", t("car.ed_hidden")]], (v) => {
-                    this.set("elements.tires", v === "hidden" ? false : layout === "overview" ? true : undefined);
+                    this.set("elements.tires", v === "hidden" ? false : offByLayout.includes("tires") ? true : undefined);
                     this.set("tires_show", v === "low" || v === "hidden" ? undefined : v);
                   })
                 : nothing}

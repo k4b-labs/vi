@@ -279,6 +279,7 @@ export class ViLightCard extends ViModeCard {
     if (!this.lc?.entity_2 && !this.linkedIds().length) return super.togglePower();
     // Zapnout / vypnout podle hlavní entity, i druhé světlo a propojená světla (ne přepnout každé zvlášť).
     const service = this.mainStatus() === "on" ? "turn_off" : "turn_on";
+    if (!(await this.confirmPower(service))) return;
     await this.callService("light", service, { entity_id: this.lc?.entity }, undefined, true);
   }
 
@@ -607,8 +608,11 @@ export class ViLightCard extends ViModeCard {
               this.memberPreview.set(m, v);
               this.requestUpdate();
             },
-            onCommit: (v) => {
+            onCommit: async (v) => {
               this.memberPreview.delete(m);
+              // Člen se zapíná nebo vypíná jako přepínač: stejné potvrzení karty.
+              const act = v > 0 ? "turn_on" : "turn_off";
+              if ((act === "turn_on") !== (this.statusOf(m) === "on") && !(await this.confirmPower(act))) return void this.requestUpdate();
               void this.callService("light", v > 0 ? "turn_on" : "turn_off", v > 0 ? { entity_id: m, brightness_pct: v, ...this.serviceExtra("light", "turn_on") } : { entity_id: m });
             },
           })}

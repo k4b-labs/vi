@@ -52,12 +52,15 @@ export class TemplateWatch {
   }
 
   /** Zruší odběry, které už karta nepoužívá (klíče z posledního vykreslení). */
-  keep(used: Set<string>): void {
-    for (const [k, s] of this.subs)
-      if (!used.has(k.split("\u0000")[0])) {
+  keep(used: Set<string>, variables: Record<string, unknown> = {}): void {
+    const vars = JSON.stringify(variables);
+    for (const [k, s] of this.subs) {
+      const [tpl, v] = k.split("\u0000");
+      if (!used.has(tpl) || v !== vars) {
         void s.unsub?.then((f) => f?.()).catch(() => undefined);
         this.subs.delete(k);
       }
+    }
   }
 
   clear(): void {

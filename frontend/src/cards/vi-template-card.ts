@@ -68,7 +68,7 @@ export class ViTemplateCard extends ViModeCard {
   setConfig(config: TemplateCardConfig): void {
     super.setConfig(config);
     const c = (config ?? {}) as TemplateCardConfig;
-    this.tpl.keep(new Set([c.primary, c.secondary, c.icon, c.icon_color, c.active].filter(isTemplate)));
+    this.tpl.keep(new Set([c.primary, c.secondary, c.icon, c.icon_color, c.active].filter(isTemplate)), this.vars());
   }
 
   protected cardTitle(): string {

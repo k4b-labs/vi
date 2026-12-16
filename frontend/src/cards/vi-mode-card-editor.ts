@@ -30,6 +30,10 @@ import { renderValueItemEditor } from "../editor/value-item-editor";
 const SWITCH_DOMAINS = ["input_boolean", "switch", "light", "fan", "automation", "script"];
 
 
+/** Karty bez řádku stavu s tečkou a karty, které ji mají i v Minimalistické podobě. */
+const NO_DOT_CARDS = ["vi-button-card", "vi-heating-card", "vi-heating-curve-card", "vi-energy-card", "vi-settings-card", "vi-pool-schema", "vi-vent-schema"];
+const MINIMAL_DOT_CARDS = ["vi-cover-card", "vi-lock-card", "vi-alarm-card", "vi-robot-card", "vi-car-card"];
+
 export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   /** Konfigurace, jak ji editor zobrazuje (karta Světlo ji doplní o ovladač a posuvník svého světla). */
   protected get cfg(): ModeCardConfig {
@@ -691,7 +695,37 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       const n = ((this.config as ModeCardConfig | undefined)?.mode_groups ?? []).length;
       return html`<details class="subsec" ?open=${n > 0}><summary><span>${this.t("heat.ed_mode_groups")}</span>${n ? html`<small>${n}</small>` : nothing}</summary>${this.modesEditor()}</details>`;
     }
-    if (id !== "content" || !this.hasStatusChips()) return nothing;
+    if (id !== "content") return nothing;
+    return html`${this.statusDotField()}${this.statusChipsBlock()}`;
+  }
+
+  /** Má karta v této podobě tečku před textem stavu? (Nezobrazovat volbu, která by nic nezměnila.) */
+  protected hasStatusDot(): boolean {
+    const c = (this.config ?? {}) as ModeCardConfig & { layout?: string };
+    if (c.texts?.state === false) return false;
+    const type = String(c.type ?? "").replace("custom:", "");
+    if (NO_DOT_CARDS.includes(type) || c.layout === "chips") return false;
+    return c.layout !== "minimal" || MINIMAL_DOT_CARDS.includes(type);
+  }
+
+  /** Tečka stavu: jen tato karta (style), jinak platí Nastavení Vi. */
+  private statusDotField(): TemplateResult | typeof nothing {
+    if (!this.hasStatusDot()) return nothing;
+    const own = (this.config?.style as Record<string, string> | undefined)?.["dot-visible"];
+    const inherited = inheritedValue("dot-visible");
+    return switchField({
+      label: this.t("editor.status_dot"),
+      checked: (own ?? inherited) !== "none",
+      hint: this.t("editor.status_dot_hint"),
+      onChange: (v) => {
+        const want = v ? "block" : "none";
+        this.setStyleToken("dot-visible", want === inherited ? undefined : want);
+      },
+    });
+  }
+
+  private statusChipsBlock(): TemplateResult | typeof nothing {
+    if (!this.hasStatusChips()) return nothing;
     const c = (this.config ?? {}) as ModeCardConfig;
     const minimal = (c as { layout?: string }).layout === "minimal";
     const n = Array.isArray(c.status) ? c.status.length : 0;
@@ -750,7 +784,8 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       if (!st) return [];
       if (Array.isArray(st.attributes?.options)) return (st.attributes.options as unknown[]).map(String);
       if (Array.isArray(st.attributes?.hvac_modes)) return [...(st.attributes.hvac_modes as unknown[]).map(String), ...(Array.isArray(st.attributes?.preset_modes) ? (st.attributes.preset_modes as unknown[]).map(String) : [])];
-      return ["on", "off"];
+      // Zámek, roleta, čidlo…: jiné stavy než zapnuto/vypnuto, zadají se textem.
+      return ["on", "off"].includes(st.state) ? ["on", "off"] : [];
     };
     return html`<span class="hint">${t("heat.ed_modes_hint")}</span>
       ${groups.map((g, gi) => {

@@ -125,6 +125,8 @@
     "source_cache": "pamięć przeglądarki (integracja niedostępna)"
   },
   "editor": {
+    "status_dot": "Kropka stanu",
+    "status_dot_hint": "Kolorowa kropka przed tekstem stanu, tylko na tej karcie.",
     "invert_dial": "Odwrócone pokrętło (więcej = mniej)",
     "invert_slider": "Odwrócony suwak (więcej = mniej)",
     "invert_hint": "Wartość jest pokazana odwrotnie: pełny = najniższa wartość encji (zawór, przepustnica: więcej = zamknięte). Encja otrzymuje przeliczoną wartość.",
@@ -1344,6 +1346,7 @@
     "glass": "Szkło"
   },
   "panel2": {
+    "status_dot_hint": "Kolorowa kropka przed tekstem stanu na wszystkich kartach. Pojedyncza karta może mieć inaczej.",
     "preview": "Podgląd",
     "preview_width": "Szerokość podglądu",
     "width_phone": "Telefon",

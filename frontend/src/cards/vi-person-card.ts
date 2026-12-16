@@ -181,7 +181,8 @@ export class ViPersonCard extends ViModeCard {
     const low = Number.isFinite(this.pc.low) ? Number(this.pc.low) : 20;
     const missing = !this.hass?.states?.[p.entity];
     const label = `${p.name}: ${missing ? this.t("card.unavailable") : this.stateLabel(p.state)}`;
-    return html`<div class="pp ${compact ? "mini" : ""} ${missing ? "gone" : ""}" role="listitem" tabindex="0" aria-label=${label} title=${compact ? label : nothing} ${press(() => this.moreInfoOf(p.entity))}>
+    const pr = press(() => this.moreInfoOf(p.entity));
+    return html`<div class="pp ${compact ? "mini" : ""} ${missing ? "gone" : ""}" role="listitem" tabindex="0" aria-label=${label} title=${compact ? label : nothing} @pointerdown=${pr.down} @pointermove=${pr.move} @pointerup=${pr.up} @pointercancel=${pr.up} @click=${pr.click} @contextmenu=${pr.contextmenu} @keydown=${pr.keydown}>
       ${this.avatar(p)}
       ${compact
         ? nothing
