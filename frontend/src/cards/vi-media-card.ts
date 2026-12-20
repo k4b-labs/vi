@@ -312,7 +312,7 @@ export class ViMediaCard extends ViModeCard {
   }
 
   protected watchedEntities() {
-    return [...super.watchedEntities(), ...(this.ac.zones ?? []).map((z) => z?.entity), ...this.playerList().map((p) => p.entity)];
+    return [...super.watchedEntities(), ...(this.ac.zones ?? []).map((z) => z?.entity), ...this.playerList().map((p) => p.entity), ...this.eqBands().map((b) => b.entity), this.ac.eq?.preset_entity, this.ac.eq?.loudness_entity];
   }
 
   /** Hlasitost s nejvyšší a nejnižší hodnotou z Chování; bez nastavení hlasitosti žádný kruh. */
@@ -626,19 +626,28 @@ export class ViMediaCard extends ViModeCard {
         show(fromY(el, e2.clientY));
         sent.run(() => this.setBand(b.entity, last));
       };
-      const up = () => {
+      const end = () => {
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerup", up);
-        el.removeEventListener("pointercancel", up);
+        el.removeEventListener("pointercancel", cancel);
         sent.stop();
+      };
+      const up = () => {
+        end();
         this.setBand(b.entity, last);
+      };
+      // Tažení přerušil telefon: vrátit hodnotu před tažením, jako posuvník a kruhový ovladač.
+      const cancel = () => {
+        end();
+        show(val);
+        if (sent.used) this.setBand(b.entity, val);
       };
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointercancel", cancel);
     };
     return html`<div class="eqband">
-      <b>${val > 0 ? "+" : ""}${+val.toFixed(2)}</b>
+      <b .textContent=${`${val > 0 ? "+" : ""}${+val.toFixed(2)}`}></b>
       <div class="vt" role="slider" tabindex="0" aria-label=${b.name} aria-valuemin=${min} aria-valuemax=${max} aria-valuenow=${val} style="--_p: ${pct.toFixed(1)}%"
         @pointerdown=${down}
         @keydown=${(e2: KeyboardEvent) => {

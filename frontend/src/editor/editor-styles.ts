@@ -169,6 +169,7 @@ export const editorStyles = css`
      rámečku s nadpisem – na první pohled je vidět, co k čemu patří (připomínky 6, 13, 16). */
   .group {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: ${tv("space-section")};
     /* Víc místa nahoře a dole, ať se okraj nedotýká textů a polí (připomínka 27). */
     padding: calc(${tv("space-section")} * 1.25) ${tv("space-section")};
@@ -176,6 +177,15 @@ export const editorStyles = css`
     border-left: 3px solid color-mix(in srgb, var(--_accent) 60%, var(--_line));
     border-radius: ${tv("radius-row")};
     background: color-mix(in srgb, var(--_text) 3%, transparent);
+  }
+  /* Jedna podmínka potrubí (koment O37): vlastní blok, i v úzkém editoru bez přesahu. */
+  .cond {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: ${tv("space-section")};
+  }
+  .group.cond {
+    padding: ${tv("space-panel")};
   }
   .group-head {
     margin: 0;

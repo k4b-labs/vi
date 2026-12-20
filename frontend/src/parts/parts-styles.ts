@@ -2399,13 +2399,15 @@ export const partsStyles = css`
     border: ${tv("border-width")} solid ${tv("color-border")};
     background:
       linear-gradient(160deg, ${tv("color-surface-1")}, ${tv("color-surface-3")}),
-      ${tv("color-low-base")};
+      linear-gradient(${tv("color-low-base")}, ${tv("color-low-base")}),
+      ${tv("color-surface-base")};
     color: ${tv("color-text")};
     font-family: ${tv("font-body")};
     box-shadow: ${tv("shadow-card")};
   }
   .confirm::backdrop {
-    background: ${tv("color-panel")};
+    /* Bez podbarvení stránky (koment O49). */
+    background: transparent;
   }
   .confirm p {
     margin: 0 0 ${tv("space-section")};
@@ -2666,7 +2668,8 @@ export const partsStyles = css`
     background: transparent;
   }
   .float.sheet::backdrop {
-    background: ${tv("color-panel")};
+    /* Bez podbarvení stránky (koment O49). */
+    background: transparent;
   }
   .float .preset {
     min-height: ${tv("size-touch")};
@@ -2827,6 +2830,111 @@ export const partsStyles = css`
   }
   .card.min .mslider .srow {
     display: none;
+  }
+
+  /* Nízká minimalistická podoba (Světlo, komenty O1–O3): ikona přes obě řady, vedle ní název a posuvník,
+     přepínač vpravo. Malá / Střední / Velká mění rozměry, ne zvětšení celé karty, ať text zůstane čitelný. */
+  .card.min.tight {
+    --_mk: 0.78;
+    --_ms: 0.66;
+    --_mpad: 0.62;
+    --_mslider: ${tv("size-slider")};
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "ic top sw" "ic sl sw";
+    align-items: center;
+    column-gap: calc(${tv("space-gap")} * 0.8);
+    row-gap: calc(${tv("space-label")} * 0.5);
+    padding: calc(${tv("space-card")} * var(--_mpad)) calc(${tv("space-card")} * (var(--_mpad) + 0.15));
+    zoom: 1;
+  }
+  :host([data-msize="s"]) .card.min.tight {
+    --_mk: 0.64;
+    --_ms: 0.48;
+    --_mpad: 0.42;
+    row-gap: calc(${tv("space-label")} * 0.3);
+  }
+  :host([data-msize="l"]) .card.min.tight {
+    --_mk: 0.95;
+    --_ms: 0.85;
+    --_mpad: 0.8;
+  }
+  .card.min.tight.swap {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "sw top ic" "sw sl ic";
+  }
+  .card.min.tight.taps {
+    cursor: pointer;
+  }
+  .card.min.tight .mname[role="button"]:focus-visible {
+    outline: 2px solid ${tv("color-accent-1")};
+    outline-offset: 2px;
+  }
+  .card.min.tight .mtop {
+    grid-area: top;
+    margin-bottom: 0;
+  }
+  .card.min.tight .mname {
+    font-size: ${tv("font-size-body")};
+    line-height: 1.25;
+  }
+  :host([data-msize="l"]) .card.min.tight .mname {
+    font-size: var(--vi-font-size-title-small, calc(var(--vi-font-size-title, 22px) * 0.86));
+  }
+  .card.min.tight .mrow {
+    display: contents;
+  }
+  .card.min.tight .tile,
+  .card.min.tight .tile-ring {
+    grid-area: ic;
+  }
+  .card.min.tight .tile {
+    width: calc(var(--vi-size-tile-minimal, ${tv("size-tile")}) * var(--_mk));
+    height: calc(var(--vi-size-tile-minimal, ${tv("size-tile")}) * var(--_mk));
+  }
+  .card.min.tight .mslider {
+    grid-area: sl;
+    --vi-size-slider: calc(var(--_mslider) * var(--_ms));
+  }
+  .card.min.tight .btns {
+    grid-area: sw;
+  }
+  .card.min.tight .err {
+    grid-column: 1 / -1;
+  }
+  /* Dotyková plocha jen do mezery pod názvem, nesahá do názvu ani do druhého posuvníku. */
+  .card.min.tight .mslider .strack {
+    --_hit: var(--vi-size-slider);
+  }
+  /* Dvě části svítidla: řada = název, posuvník, hodnota (koment O24). */
+  .card.min .mparts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: calc(${tv("space-label")} * 0.5) ${tv("space-label")};
+  }
+  .card.min .mpart {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .card.min .mpart .slider {
+    grid-column: 2;
+  }
+  .card.min .mpname,
+  .card.min .mpval {
+    font-size: ${tv("font-size-small")};
+    color: ${tv("color-text-muted")};
+    white-space: nowrap;
+  }
+  .card.min .mpval {
+    font-weight: ${tv("font-weight-number")};
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .card.min .mpart.on .mpval {
+    color: ${tv("color-text")};
   }
 
   /* Velikost ikony pro zjednodušenou a minimalistickou podobu (bez volby jako normální). */

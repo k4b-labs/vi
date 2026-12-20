@@ -41,6 +41,8 @@ export const CURVE_ICONS: Record<CurveKey, string> = {
 
 export interface CurveConfig {
   title?: string;
+  /** false = bez názvu nad grafem. */
+  show_name?: boolean;
   /** Způsob: dva body + korekce (výchozí), sklon a posun, nebo body. */
   mode?: CurveMode;
   slope?: string;
@@ -578,7 +580,7 @@ export class ViHeatingCurveCard extends ViModeCard {
     const op = press(og.tap, og.hold);
     const th = !!(tg.tap || tg.hold);
     const oh = !!(og.tap || og.hold);
-    const title = c.title === "" ? nothing : html`<div class="title ${th ? "clickable" : ""}" part="title" role=${th ? "button" : nothing} tabindex=${th ? 0 : nothing} @pointerdown=${tp.down} @pointermove=${tp.move} @pointerup=${tp.up} @pointercancel=${tp.up} @click=${tp.click} @contextmenu=${tp.contextmenu} @keydown=${tp.keydown}>${titleText}</div>`;
+    const title = c.show_name === false || c.title === "" ? nothing : html`<div class="title ${th ? "clickable" : ""}" part="title" role=${th ? "button" : nothing} tabindex=${th ? 0 : nothing} @pointerdown=${tp.down} @pointermove=${tp.move} @pointerup=${tp.up} @pointercancel=${tp.up} @click=${tp.click} @contextmenu=${tp.contextmenu} @keydown=${tp.keydown}>${titleText}</div>`;
     const show = c.outdoor_header && c.outdoor_entity ? (c.outdoor_show ?? "both") : undefined;
     const label = c.outdoor_label === false ? undefined : c.outdoor_label || this.t("heat.outdoor");
     const st = c.outdoor_entity ? this.hass?.states?.[c.outdoor_entity] : undefined;

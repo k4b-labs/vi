@@ -6,14 +6,36 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A camera image (`camera` entity). The card shows a **snapshot refreshed every 10 s**, only while the card is visible (saves the tablet and the battery); the snapshot time is in the top left. **Tapping the image** opens a window with a large live image, and in the window a tap = full screen; a hold = HA details. Optionally a live image right on the card (HLS when both the camera and the browser support it, otherwise MJPEG through HA; it stops when the card scrolls out of view). Below the image are **switches** (a gate light, a gate - presets with any entity) and More values. **PTZ**: arrows and zoom over the image, each one is an HA action. **Motion sensor**: a Motion label and an outline around the image. The simplified layout = a row with a preview instead of an icon, the minimalist one = a tile with a preview.
+A camera image that is gentle on the tablet: a snapshot refreshed only while you see the card, and live video on tap. Below the image there are switches such as the gate and its light.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-camera-en.png" width="380" alt="Camera card"></p>
 
-![Camera card](../snimky/kamera-380.png)
+## What it can do
+
+- **Live window** on tap, full screen on another tap, optional sound.
+- **Live on the card** if you want (HLS, otherwise MJPEG); it stops when scrolled away.
+- **Motion** chip, **last detections** and a window that opens on detection, also only at night.
+- **Grid of cameras** in one card.
+- **PTZ** arrows and zoom with any HA action, **recordings** of UniFi Protect, Frigate and Reolink.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – a row with a preview.
+- **Minimal** (`layout: minimal`) – a tile with a preview.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Camera (camera), Motion or person sensor, + Add camera, + Add sensor.
+- **Content:** Image on the card, Refresh snapshot every (s), Aspect ratio, Image, Sound in the window.
+- **Behaviour:** Camera control (PTZ), Open window on detection.
+- **Layout:** Header, Above image, On image, Switches below the image, Recordings.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-camera-card
@@ -33,7 +55,7 @@ layout: compact                          # compact = a row with a preview, minim
 texts: { badge: false }                  # hide the Live label / snapshot time
 ```
 
-Proposal 39 (options, the default look is unchanged):
+More options (off by default):
 
 ```yaml
 cameras:                                 # camera grid (without entity: the name "Cameras", the state is the count and motion)
@@ -55,7 +77,20 @@ elements: { camera_power: true, recordings: false, detections: false }
 
 Security: `cameras:` (previews above the modes, a live image in the alarm window; for a camera `sensor:`). Lock: `camera_entity:` (a preview and a window with the live image), `by_entity:` and `texts: { by: false }` (who unlocked it and how). Media: `compact_cover: true` (album cover in the simplified layout).
 
-Examples: `docs/priklady/vi-camera-card.yaml`.
+Examples: [vi-camera-card.yaml](../priklady/vi-camera-card.yaml).
+
+## Questions and answers
+
+**The live image does not start.**<br>
+The browser may not support the format of the camera. Set `stream: mjpeg`.
+
+**The dashboard with many cameras is slow.**<br>
+Keep snapshots (the default) and lengthen `refresh`; live video belongs in the window.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -67,14 +102,36 @@ Examples: `docs/priklady/vi-camera-card.yaml`.
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Obraz kamery (entita `camera`). Na kartě je **snímek obnovovaný po 10 s**, jen když je karta vidět (šetří tablet i baterii); vlevo nahoře čas snímku. **Ťuknutí na obraz** otevře okno s velkým živým obrazem, v okně ťuknutí = celá obrazovka; podržení = podrobnosti HA. Volitelně živý obraz přímo na kartě (HLS, když ho kamera i prohlížeč umí, jinak MJPEG přes HA; zastaví se, když karta zmizí z obrazovky). Pod obrazem **přepínače** (světlo u brány, brána – předvolby s libovolnou entitou) a Další hodnoty. **PTZ**: šipky a přiblížení přes obraz, každá je akce HA. **Čidlo pohybu**: štítek Pohyb a obrys obrazu. Zjednodušená podoba = řádek s náhledem místo ikony, minimalistická = dlaždice s náhledem.
+Obraz z kamery, který šetří tablet: snímek se obnovuje, jen když kartu vidíš, a živý obraz je po ťuknutí. Pod obrazem jsou přepínače, třeba brána a její světlo.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-camera-cs.png" width="380" alt="Karta Kamera"></p>
 
-![Karta Kamera](../snimky/kamera-380.png)
+## Co umí
+
+- **Živé okno** po ťuknutí, dalším ťuknutím celá obrazovka, volitelně zvuk.
+- **Živě i na kartě,** když chceš (HLS, jinak MJPEG); po odrolování se zastaví.
+- Štítek **pohybu,** **poslední detekce** a okno, které se při detekci otevře, i jen v noci.
+- **Mřížka kamer** v jedné kartě.
+- Šipky a zoom **PTZ** s libovolnou akcí HA, **záznamy** z UniFi Protect, Frigate a Reolink.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – řádek s náhledem.
+- **Minimalistická** (`layout: minimal`) – dlaždice s náhledem.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Kamera (camera), Čidlo pohybu nebo osoby, + Přidat kameru, + Přidat čidlo.
+- **Obsah:** Obraz na kartě, Obnovit snímek po (s), Poměr stran, Obraz, Zvuk v okně.
+- **Chování:** Ovládání kamery (PTZ), Při detekci otevřít okno.
+- **Rozložení:** Záhlaví, Nad obrazem, Na obraze, Přepínače pod obrazem, Záznamy.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-camera-card
@@ -94,7 +151,7 @@ layout: compact                          # compact = řádek s náhledem, minima
 texts: { badge: false }                  # skrýt štítek Živě / čas snímku
 ```
 
-Návrh 39 (volby, výchozí vzhled beze změny):
+Další volby (ve výchozím stavu vypnuté):
 
 ```yaml
 cameras:                                 # mřížka kamer (bez entity: název „Kamery“, stav počet a pohyb)
@@ -116,4 +173,17 @@ elements: { camera_power: true, recordings: false, detections: false }
 
 Zabezpečení: `cameras:` (náhledy nad režimy, živý obraz v okně poplachu; u kamery `sensor:`). Zámek: `camera_entity:` (náhled a okno s živým obrazem), `by_entity:` a `texts: { by: false }` (kdo a čím odemkl). Audio: `compact_cover: true` (obal alba ve zjednodušené podobě).
 
-Příklady: `docs/priklady/vi-camera-card.yaml`.
+Příklady: [vi-camera-card.yaml](../priklady/vi-camera-card.yaml).
+
+## Časté otázky
+
+**Živý obraz se nespustí.**<br>
+Prohlížeč možná neumí formát kamery. Nastav `stream: mjpeg`.
+
+**Nástěnka s mnoha kamerami je pomalá.**<br>
+Nech snímky (výchozí) a prodluž `refresh`; živý obraz patří do okna.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

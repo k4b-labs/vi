@@ -112,12 +112,12 @@ function drawResonate(up: boolean, down: boolean): SVGTemplateResult {
     svg`<rect x="${x}" y="${y}" width="${w}" height="1" rx="0.5" style="fill: var(--_metal-dark)" />`;
   return svg`
     ${up ? beamUp(17, 31, 11, 9) : nothing}
-    ${down ? beamDown(17, 31, 37, 9) : nothing}
+    ${down ? svg`<path class="beam p2" d="M17 37 H31 L40 48 H8 Z" fill="url(#b2)" />` : nothing}
     <rect x="16" y="11" width="16" height="26" rx="1.4" style="fill: var(--_dark)" />
     <rect x="16" y="11" width="16" height="26" rx="1.4" fill="none" style="stroke: var(--_metal-dark)" stroke-width="0.5" />
     <rect x="17" y="12" width="2" height="24" rx="1" style="fill: var(--_metal-dark)" opacity="0.5" />
     ${up ? slit(17, 10.6, 14) : off(17, 10.6, 14)}
-    ${down ? slit(17, 36.4, 14) : off(17, 36.4, 14)}`;
+    ${down ? svg`<rect class="bulb p2" x="17" y="36.4" width="14" height="1" rx="0.5" style="fill: var(--vi-color-light, #fff)" />` : off(17, 36.4, 14)}`;
 }
 
 const def = (id: string, model: string, mdi: string, aliases: string[], draw: () => SVGTemplateResult): IconDef => ({

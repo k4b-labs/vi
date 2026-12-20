@@ -248,6 +248,7 @@ export const COVERS: IconDef[] = [
     aliases: ["mdi:garage", "mdi:garage-open", "mdi:garage-variant", "mdi:garage-open-variant", "mdi:garage-alert"],
     draw: () => svg`
       <path d="M3 19 L24 5 L45 19" fill="none" style="stroke: var(--_metal-light)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M7 19 L24 8 L41 19 V45 H7 Z" style="fill: var(--_mback)" />
       <path d="M7 19 L24 8 L41 19 V45 H7 Z" fill="url(#s)" opacity="0.55" />
       <rect x="11" y="23" width="26" height="22" style="fill: var(--_dark)" />
       <path d="M14 41 V37 Q14 34 17 33.5 L19.5 30 H28.5 L31 33.5 Q34 34 34 37 V41 Z" style="fill: var(--_metal-dark)" />
@@ -607,6 +608,7 @@ export const COVERS: IconDef[] = [
     aliases: ["mdi:alarm-light", "mdi:alarm-light-outline", "mdi:alarm-bell", "mdi:bullhorn"],
     draw: () => svg`
       <path class="pulse" d="M8 16 L4 13 M40 16 L44 13 M24 6 V2 M12 9 L9.5 5.5 M36 9 L38.5 5.5" fill="none" style="stroke: var(--_on)" stroke-width="1.6" stroke-linecap="round" />
+      <path d="M13 36 V24 A11 11 0 0 1 35 24 V36 Z" style="fill: var(--_mback)" />
       <path d="M13 36 V24 A11 11 0 0 1 35 24 V36 Z" fill="url(#g)" />
       <g class="pulse"><path d="M13 36 V24 A11 11 0 0 1 35 24 V36 Z" style="fill: var(--_on)" opacity="0.7" /></g>
       <path d="M18.5 24 A5.5 5.5 0 0 1 24 18.5" fill="none" style="stroke: var(--vi-color-light, #fff)" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />

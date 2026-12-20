@@ -20,4 +20,17 @@ describe("jedna položka Vi ve výběru karet", () => {
     (rows[VI_CARDS.findIndex((c) => c.key === "button")] as HTMLButtonElement).click();
     expect(spy).toHaveBeenCalledWith({ entity: "x.button", type: "custom:vi-button-card" });
   });
+  it("hledání zúží seznam bez ohledu na diakritiku (koment O43)", async () => {
+    const ed = document.createElement("vi-card-editor") as ViChooserEditor;
+    ed.hass = { language: "cs", states: {} } as never;
+    document.body.appendChild(ed);
+    await ed.updateComplete;
+    const s = ed.shadowRoot!.querySelector("input.search") as HTMLInputElement;
+    const type = async (v: string) => { s.value = v; s.dispatchEvent(new Event("input")); await ed.updateComplete; return ed.shadowRoot!.querySelectorAll(".row").length; };
+    const n = await type("svetlo");
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThan(VI_CARDS.length);
+    expect(await type("qqqq")).toBe(0);
+    expect(await type("")).toBe(VI_CARDS.length);
+  });
 });

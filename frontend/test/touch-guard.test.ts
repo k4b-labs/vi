@@ -113,10 +113,10 @@ describe("posuvník – dotyk", () => {
 });
 
 describe("kruhový ovladač – dotyk", () => {
-  function dial() {
+  function dial(live?: number) {
     const commit = vi.fn();
     const host = { addController: () => undefined, requestUpdate: () => undefined } as unknown as LitElement;
-    const c = new DialController(host, () => ({ min: 0, max: 100, step: 1, value: 50 }), commit);
+    const c = new DialController(host, () => ({ min: 0, max: 100, step: 1, value: 50 }), commit, undefined, () => live ?? false);
     const el = document.createElement("div");
     el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0 }) as DOMRect;
     el.setPointerCapture = () => undefined;
@@ -136,6 +136,38 @@ describe("kruhový ovladač – dotyk", () => {
     c.onPointerMove(pe("pointermove", 100, 25, "touch", el));
     c.onPointerEnd(pe("pointerup", 100, 25, "touch", el));
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("přerušené tažení nic neodešle a ukáže zase skutečnou hodnotu", () => {
+    const { c, commit, el } = dial();
+    c.onPointerDown(pe("pointerdown", 60, 30, "touch", el));
+    c.onPointerMove(pe("pointermove", 100, 25, "touch", el));
+    expect(c.dragValue).toBeDefined();
+    c.onPointerCancel(pe("pointercancel", 0, 0, "touch", el));
+    expect(commit).not.toHaveBeenCalled();
+    expect(c.dragValue).toBeUndefined();
+  });
+
+  it("přerušené tažení s odesíláním během tažení vrátí původní hodnotu", () => {
+    const { c, commit, el } = dial(50);
+    c.onPointerDown(pe("pointerdown", 60, 30, "touch", el));
+    c.onPointerMove(pe("pointermove", 120, 25, "touch", el));
+    expect(commit).toHaveBeenCalledTimes(1);
+    c.onPointerCancel(pe("pointercancel", 0, 0, "touch", el));
+    expect(commit).toHaveBeenCalledTimes(2);
+    expect(commit).toHaveBeenLastCalledWith(50);
+  });
+
+  it("přerušené tažení rozsahu vrátí jen tažený jezdec", () => {
+    const pair = vi.fn();
+    const host = { addController: () => undefined, requestUpdate: () => undefined } as unknown as LitElement;
+    const c = new DialController(host, () => ({ min: 0, max: 100, step: 1, value: 20, pair: [20, 80] }), vi.fn(), pair, () => 50);
+    const { el } = dial();
+    c.onPointerDown(pe("pointerdown", 140, 30, "touch", el));
+    c.onPointerMove(pe("pointermove", 160, 35, "touch", el));
+    const which = c.dragWhich;
+    c.onPointerCancel(pe("pointercancel", 0, 0, "touch", el));
+    expect(pair).toHaveBeenLastCalledWith(which, [20, 80][which]);
   });
 
   it("rolování prstem nahoru a dolů hodnotu nemění", () => {

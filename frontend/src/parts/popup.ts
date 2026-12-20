@@ -292,7 +292,8 @@ export class ViPopupWindow extends LitElement {
       border-radius: ${tv("radius-card")};
       background:
         linear-gradient(160deg, ${tv("color-surface-1")}, ${tv("color-surface-3")}),
-        ${tv("color-low-base")};
+        linear-gradient(${tv("color-low-base")}, ${tv("color-low-base")}),
+        ${tv("color-surface-base")};
       color: ${tv("color-text")};
       font-family: ${tv("font-body")};
       box-shadow: ${tv("shadow-card")};
@@ -318,8 +319,9 @@ export class ViPopupWindow extends LitElement {
       opacity: 0;
       transition: opacity ${tv("motion-fast")} ${tv("motion-ease")};
     }
+    /* Bez podbarvení stránky (koment O49): vyskočí jen okno; klepnutí mimo ho dál zavře. */
     dialog::backdrop {
-      background: ${tv("color-panel")};
+      background: transparent;
     }
     .head {
       position: relative;

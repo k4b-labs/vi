@@ -5,7 +5,7 @@
 // a dvě světla v jedné kartě (např. Hue Resonate: horní a dolní) s výběrem Horní | Dolní | Obě.
 import { LIGHT_MS } from "../parts/live";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { ViModeCard, type CardSection, type ModeCardConfig } from "./vi-mode-card";
+import { ViModeCard, type CardPart, type CardSection, type ModeCardConfig } from "./vi-mode-card";
 import { POPUP_ACTION, type HaAction } from "../core/actions";
 import { openPopup } from "../parts/popup";
 import { press } from "../parts/press";
@@ -113,6 +113,15 @@ export interface MemberItem {
 }
 
 type Target = 0 | 1 | 2;
+
+/** Karta do okna z minimalistické podoby: normální podoba se stejným nastavením světla (koment O13). */
+export function lightControlConfig(c: LightCardConfig, group: boolean): LightCardConfig {
+  const { layout: _l, minimal: _m, minimal_size: _s, width: _w, texts: _t, actions: _a, css: _c, grid_options: _g, ...rest } = c as LightCardConfig & { css?: unknown; grid_options?: unknown };
+  void [_l, _m, _s, _w, _t, _a, _c, _g];
+  const { power_button: _p, ...el } = c.elements ?? {};
+  void _p;
+  return { ...rest, type: `custom:${LIGHT_CARD_TYPE}`, elements: { ...el, members: el.members ?? (group || extraLights(c).length > 0) } } as LightCardConfig;
+}
 
 /** Doporučená teplota bílé podle denní doby (předloha: „Doporučeno teď · Teplá · 3000 K“). */
 export function recommendedKelvin(hour: number): { key: string; kelvin: number } {
@@ -264,7 +273,8 @@ export class ViLightCard extends ViModeCard {
   }
 
   protected shown(key: keyof NonNullable<ModeCardConfig["elements"]>): boolean {
-    if (this.lc?.hide_when_off && (key === "dial" || key === "slider" || key === "presets") && this.mainStatus() === "off") return false;
+    // Minimalistická podoba má posuvník vždy (skrytí při vypnutí by ho přehodilo na teplotu bílé).
+    if (this.lc?.hide_when_off && this.lc.layout !== "minimal" && (key === "dial" || key === "slider" || key === "presets") && this.mainStatus() === "off") return false;
     return super.shown(key);
   }
 
@@ -306,21 +316,126 @@ export class ViLightCard extends ViModeCard {
     return kind === "brightness" && l.fill === "gradient" ? { ...l, fill: "lamp" } : l;
   }
 
+  /** U dvou částí svítí jen druhá: barva karty a ikony podle ní (koment O25). */
+  private onlySecond(): boolean {
+    const c = this.lc;
+    return !!c?.entity_2 && this.statusOf(c.entity) !== "on" && this.statusOf(c.entity_2) === "on";
+  }
+
   protected cardStyle(): string {
     // Barva stavu = barva světla (teplá bílá jantarová, barevné světlo jeho barvou).
-    const st = this.stateOf(this.lc?.entity_2 && this.target === 1 ? this.lc.entity_2 : this.lc?.entity);
+    const c = this.lc;
+    const st = this.stateOf(c?.entity_2 && (this.target === 1 || this.onlySecond()) ? c.entity_2 : c?.entity);
     const color = lightLook(st, true).color;
-    return color ? `--vi-state-color: ${color}` : "";
+    const out = color ? [`--vi-state-color: ${color}`] : [];
+    // Dolní část ikony má vlastní barvu a jas (koment O25).
+    if (c?.entity_2 && this.statusOf(c.entity_2) === "on") {
+      const low = this.look({ entity: c.entity_2 });
+      if (low.light) out.push(`--vi-icon-light-2: ${low.light}`);
+      out.push(`--vi-icon-level-2: ${low.level}`);
+    }
+    return out.length ? `${out.join("; ")};` : "";
+  }
+
+  protected look(r: { entity?: string; tint?: boolean }) {
+    const c = this.lc;
+    if (!c?.entity_2 || (r.entity !== c.entity && r.entity !== c.entity_2)) return super.look(r);
+    // Dvě části: každá svou barvou i jasem, i když mají ostatní ikony jednotné teplé světlo (jde vypnout ve stylu karty).
+    const tint = r.tint ?? (c.style as Record<string, string> | undefined)?.["icon-tint"] !== "off";
+    return super.look({ ...r, tint, entity: r.entity === c.entity && this.onlySecond() ? c.entity_2 : r.entity });
   }
 
   protected headerIcon(icon: string): string {
-    // Dvě světla a ikona s variantami (-upper, -lower): ikona ukáže, které svítí.
+    // Dvě světla a ikona s variantami (-upper a -lower, Ensis -up a -down): ikona ukáže, které svítí.
     const c = this.lc;
-    if (!c?.entity_2 || !icon.startsWith("vi:")) return icon;
-    const a = this.statusOf(c.entity) === "on";
-    const b = this.statusOf(c.entity_2) === "on";
-    const v = a && !b ? `${icon}-upper` : b && !a ? `${icon}-lower` : icon;
-    return viIconFor(v) ? v : icon;
+    const base = c?.entity_2 ? viIconFor(icon)?.id : undefined;
+    if (!base) return icon;
+    const a = this.statusOf(c!.entity) === "on";
+    const b = this.statusOf(c!.entity_2) === "on";
+    if (a === b) return icon;
+    for (const [up, down] of [["upper", "lower"], ["up", "down"]])
+      if (viIconFor(`vi:${base}-${up}`) && viIconFor(`vi:${base}-${down}`)) return `vi:${base}-${a ? up : down}`;
+    return icon;
+  }
+
+  // ---------- minimalistická podoba (komenty O1–O3, O13, O24) ----------
+
+  protected minimalTight(): boolean {
+    return true;
+  }
+
+  /** Ťuknutí na kartu otevře okno s celým ovládáním (jas, barva, předvolby, světla skupiny). */
+  protected minimalCardTap(): (() => void) | undefined {
+    return this.lc?.entity && this.mainStatus() !== "unavailable" ? () => this.controlPopup() : undefined;
+  }
+
+  protected gestures(part: CardPart, entity: string | undefined, name: string, fallback?: () => void) {
+    const g = super.gestures(part, entity, name, fallback);
+    const own = this.lc?.actions?.[part];
+    const popup = (a: HaAction | undefined) => a?.action === POPUP_ACTION;
+    return { tap: popup(own?.tap_action) ? () => this.controlPopup() : g.tap, hold: popup(own?.hold_action) ? () => this.controlPopup() : g.hold };
+  }
+
+  private controlPopup(): void {
+    const c = this.lc;
+    if (!c?.entity) return;
+    const title = this.cardTitle();
+    openPopup({ id: `light-control:${c.entity}`, title, cards: [lightControlConfig(c, Array.isArray(this.stateOf(c.entity)?.attributes?.entity_id))], hass: this.hass, history: true });
+  }
+
+  /** Svítidlo ze dvou částí: každá část svůj posuvník jasu s názvem. */
+  protected minimalSliders(): TemplateResult | undefined {
+    const c = this.lc;
+    if (!c?.entity || !c.entity_2) return undefined;
+    const names = [c.entity_names?.[0] ?? this.t("light.upper"), c.entity_names?.[1] ?? this.t("light.lower")];
+    return html`${[c.entity, c.entity_2].map((id, i) => {
+      const st = this.stateOf(id);
+      const on = st?.state === "on";
+      const color = on ? lightLook(st, true).color : undefined;
+      const pct = this.lightPct(id);
+      return html`<div class="mpart ${on || pct ? "on" : "off"}" style=${color ? `--_state: ${color}` : ""}>
+        <span class="mpname">${names[i]}</span>
+        ${this.brightnessSlider(id, names[i], { size: this.sizeOf(c.sizes?.dial_slider, "size-slider"), look: this.sliderLookFor("dial_slider"), vars: this.sliderVars("dial_slider"), disabled: !st || st.state === "unavailable" })}
+        ${c.minimal?.value === false ? nothing : html`<span class="mpval">${on || pct ? `${pct} %` : this.t("card.off_short")}</span>`}
+      </div>`;
+    })}`;
+  }
+
+  /** Jas světla v % (během tažení hodnota pod prstem). */
+  private lightPct(id: string): number {
+    const st = this.stateOf(id);
+    const bri = st?.attributes?.brightness;
+    return this.memberPreview.get(id) ?? (st?.state === "on" ? (typeof bri === "number" ? Math.max(1, Math.round(bri / 2.55)) : 100) : 0);
+  }
+
+  /** Posuvník jasu jednoho světla (světlo seznamu i část svítidla): mění jen toto světlo. */
+  private brightnessSlider(id: string, name: string, o: { size?: string; look?: ReturnType<ViLightCard["sliderLookFor"]>; vars?: ReturnType<ViLightCard["sliderVars"]>; disabled?: boolean }): TemplateResult {
+    const pct = this.lightPct(id);
+    return renderSlider({
+      min: 0,
+      max: 100,
+      step: 1,
+      value: pct,
+      label: name,
+      valueText: `${pct} %`,
+      ticks: [],
+      active: this.stateOf(id)?.state === "on" || this.memberPreview.has(id),
+      ...o,
+      live: LIGHT_MS,
+      onInput: (v) => {
+        this.memberPreview.set(id, v);
+        this.requestUpdate();
+      },
+      onCommit: async (raw) => {
+        this.memberPreview.delete(id);
+        const v = id === this.lc?.entity || id === this.lc?.entity_2 ? this.adjustValue("dial", raw) : raw;
+        // Světlo se zapíná nebo vypíná jako přepínač: stejné potvrzení karty.
+        const act = v > 0 ? "turn_on" : "turn_off";
+        if ((act === "turn_on") !== (this.statusOf(id) === "on") && !(await this.confirmPower(act))) return void this.requestUpdate();
+        // super: jen toto světlo, ne „Obě“ ani propojená světla.
+        void super.callService("light", act, v > 0 ? { entity_id: id, brightness_pct: v, ...this.serviceExtra("light", "turn_on") } : { entity_id: id });
+      },
+    });
   }
 
   protected bodyHeader(): unknown {
@@ -569,8 +684,7 @@ export class ViLightCard extends ViModeCard {
     ra?: { cls: string; style: string },
   ): TemplateResult {
     const look = lightLook(ms, true);
-    const bri = ms.attributes?.brightness;
-    const pct = this.memberPreview.get(m) ?? (on && typeof bri === "number" ? Math.max(1, Math.round(bri / 2.55)) : 0);
+    const pct = this.lightPct(m);
     const shown = on || this.memberPreview.has(m);
     return html`<div role="listitem" data-m=${m} class="lt-mmin ${shown ? "on" : ""} ${ra?.cls ?? ""}" style=${`${shown && look.color ? `--_state: ${look.color};` : ""}${ra?.style ?? ""}`}>
       <div class="lt-mmtop">
@@ -593,29 +707,7 @@ export class ViLightCard extends ViModeCard {
           <vi-icon .icon=${it.icon || (typeof ms.attributes?.icon === "string" ? ms.attributes.icon : "mdi:lightbulb")} .on=${on} .light=${look.color ?? ""} .level=${look.level}></vi-icon>
         </button>
         <div class="lt-mmslider">
-          ${renderSlider({
-            min: 0,
-            max: 100,
-            step: 1,
-            value: pct,
-            label: name,
-            valueText: `${pct} %`,
-            ticks: [],
-            active: shown,
-            size: `var(${cssVar("size-member-slider")}, ${TOKEN_DEFAULTS["size-member-slider"]})`,
-            live: LIGHT_MS,
-            onInput: (v) => {
-              this.memberPreview.set(m, v);
-              this.requestUpdate();
-            },
-            onCommit: async (v) => {
-              this.memberPreview.delete(m);
-              // Člen se zapíná nebo vypíná jako přepínač: stejné potvrzení karty.
-              const act = v > 0 ? "turn_on" : "turn_off";
-              if ((act === "turn_on") !== (this.statusOf(m) === "on") && !(await this.confirmPower(act))) return void this.requestUpdate();
-              void this.callService("light", v > 0 ? "turn_on" : "turn_off", v > 0 ? { entity_id: m, brightness_pct: v, ...this.serviceExtra("light", "turn_on") } : { entity_id: m });
-            },
-          })}
+          ${this.brightnessSlider(m, name, { size: `var(${cssVar("size-member-slider")}, ${TOKEN_DEFAULTS["size-member-slider"]})` })}
         </div>
       </div>
     </div>`;

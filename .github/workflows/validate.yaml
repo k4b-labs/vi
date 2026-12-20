@@ -11,6 +11,8 @@ permissions: {}
 
 jobs:
   validate-hacs:
+    # Jen veřejný repozitář: soukromý vývojový a kopie (fork) kontrolou Marketplace projít nemůžou.
+    if: github.repository == 'k4b-labs/vi'
     runs-on: "ubuntu-latest"
     steps:
       - name: HACS validation

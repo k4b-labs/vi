@@ -36,6 +36,7 @@ import { liveMs } from "../parts/live";
 import { renderSlider, VFitController, type SliderOptions } from "../parts/slider";
 import { clampToken } from "../tokens/limits";
 import { dialLook, sliderLook, switchLook } from "../tokens/control-looks";
+import { switchClasses, switchFace, switchWide } from "../parts/switch";
 import {
   readValue,
   valueGradient,
@@ -82,7 +83,7 @@ export const MODE_CARD_TYPE = "vi-mode-card";
 export const MODE_CARD_EDITOR = "vi-mode-card-editor";
 
 /** Části karty, které mají vlastní ťuknutí a podržení. */
-export type CardPart = "icon" | "name" | "power" | "more" | "dial" | "slider" | "value" | "graph" | "image";
+export type CardPart = "icon" | "name" | "power" | "more" | "dial" | "slider" | "value" | "graph" | "image" | "card";
 
 /** Režim: aktivní, když má entita daný stav; přednost rozhodne, když platí víc režimů skupiny. */
 /** Režimy ze skupin entit (27. 11. 2026). */
@@ -220,10 +221,16 @@ export interface ModeCardConfig extends LovelaceCardConfig, StatusConfig, Device
 }
 
 /** Texty karty Režim pro písmo (Vzhled → Písmo): id, klíč popisku, selektor, tokeny výchozích hodnot. */
-export function modeTextSpecs(c: Pick<ModeCardConfig, "layout" | "dial_type" | "dial_entity" | "slider_entity" | "elements">): TextSpec[] {
+export function modeTextSpecs(c: Pick<ModeCardConfig, "type" | "layout" | "dial_type" | "dial_entity" | "slider_entity" | "elements">): TextSpec[] {
   const dialSlider = c.layout === "compact" || c.dial_type === "slider";
   const hasDial = !!c.dial_entity && c.elements?.dial !== false;
   const hasSlider = !!c.slider_entity && c.elements?.slider !== false;
+  // Minimalistický řádek Režimu a Světla: jen název a hodnota (komenty O4, O9–O11).
+  if (c.layout === "minimal" && /vi-(mode|light)-card$/.test(String(c.type ?? "")))
+    return [
+      { id: "name", label: "editor.text_name", selector: ".mname", sizeToken: "font-size-title", weightToken: "font-weight-title" },
+      { id: "minimal_value", label: "editor.part_value", selector: ".mval, .mpval", sizeToken: "font-size-body", weightToken: "font-weight-number" },
+    ];
   const specs: TextSpec[] = [
     { id: "name", label: "editor.text_name", selector: ".title, .mname", sizeToken: "font-size-title", weightToken: "font-weight-title" },
     { id: "state", label: "editor.text_state", selector: ".state", sizeToken: "font-size-status", weightToken: "font-weight-label" },
@@ -1259,6 +1266,21 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     return out;
   }
 
+  /** Nižší minimalistická podoba s přepínačem (Světlo, komenty O1–O3); ostatní karty beze změny. */
+  protected minimalTight(): boolean {
+    return false;
+  }
+
+  /** Posuvníky minimalistické podoby místo jednoho (Světlo: každá část svítidla svůj); undefined = jeden. */
+  protected minimalSliders(): TemplateResult | undefined {
+    return undefined;
+  }
+
+  /** Výchozí ťuknutí na plochu minimalistické karty (Světlo: okno s celým ovládáním). */
+  protected minimalCardTap(): (() => void) | undefined {
+    return undefined;
+  }
+
   /** Je text karty zobrazený (Obsah → přepínače u textů)? */
   protected textShown(key: keyof NonNullable<ModeCardConfig["texts"]>): boolean {
     return this.config?.texts?.[key] !== false;
@@ -1583,7 +1605,9 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     const valueG = this.gestures("value", useDial ? c.dial_entity : c.slider_entity, o.title, c.entity ? () => this.openMoreInfo() : undefined);
     const vp = press(valueG.tap, valueG.hold);
     const value = useDial ? (this.dialPreviewValue() ?? num?.value) : o.sliderValue;
-    const slider = !num
+    const parts = this.minimalSliders();
+    const tight = this.minimalTight();
+    const slider = parts ?? (!num
       ? nothing
       : useDial
         ? this.renderDialSlider(num, o.on, o.unavailable)
@@ -1612,15 +1636,44 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
               this.sliderPreview = undefined;
               void this.setNumber(c.slider_entity, "slider", v);
             },
-          });
+          }));
+    // Ťuknutí a podržení plochy karty mimo ikonu, hodnotu, přepínač a posuvník (koment O13).
+    const cardG = this.gestures("card", c.entity, o.title, this.minimalCardTap());
+    const cardTaps = !!(cardG.tap || cardG.hold);
+    const cp = press(cardG.tap, cardG.hold);
+    const onCard = <E extends Event>(fn: (e: E) => void) => (e: E) => {
+      if (!cardTaps) return;
+      const own = (e.composedPath() as Element[]).find((x) => x === e.currentTarget || x.matches?.(".tile, .slider, .clickable, .btns, .err, dialog, button, input"));
+      if (own === e.currentTarget) fn(e);
+    };
+    const powerG = this.gestures("power", c.entity, o.title, () => void this.togglePower());
+    const pp = press(powerG.tap, powerG.hold);
+    const swLook = switchLook((n) => this.tokenValue(n));
+    const swFace = switchFace(swLook, o.on, { on: this.t("looks.sw_on"), off: this.t("looks.sw_off") });
+    const swAnim = c.switch_rules_off ? undefined : ruleStyle(pickRule(c.switch_rules, this.hass, c.entity));
     return html`<div
-      class="card min ${o.on ? "on" : "off"} ${o.unavailable ? "unavailable" : ""} ${m.swap ? "swap" : ""}"
+      class="card min ${tight ? "tight" : ""} ${cardTaps ? "taps" : ""} ${o.on ? "on" : "off"} ${o.unavailable ? "unavailable" : ""} ${m.swap ? "swap" : ""}"
       part="card"
       style=${this.cardStyle() + this.selBgStyle()}
+      @pointerdown=${onCard(cp.down)}
+      @pointermove=${onCard(cp.move)}
+      @pointerup=${onCard(cp.up)}
+      @pointercancel=${onCard(cp.up)}
+      @click=${onCard(cp.click)}
+      @contextmenu=${onCard(cp.contextmenu)}
     >
       <div class="mtop">
-        ${m.name !== false ? html`<span class="mname" part="title">${o.title}</span>` : html`<span></span>`}
-        ${m.value !== false && (num || this.minimalValue() !== undefined)
+        ${m.name !== false
+          ? html`<span
+              class="mname"
+              part="title"
+              role=${cardTaps ? "button" : nothing}
+              tabindex=${cardTaps ? 0 : nothing}
+              @keydown=${cardTaps ? cp.keydown : nothing}
+              >${o.title}</span
+            >`
+          : html`<span></span>`}
+        ${!parts && m.value !== false && (num || this.minimalValue() !== undefined)
           ? html`<span
               class="mval ${valueG.tap || valueG.hold ? "clickable" : ""}"
               part="value"
@@ -1658,8 +1711,29 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
           iconG.tap,
           iconG.hold,
         )}
-        <div class="mslider controls">${slider}</div>
+        <div class="mslider controls ${parts ? "mparts" : ""}">${slider}</div>
       </div>
+      ${tight && this.shown("power_button")
+        ? html`<div class="btns">
+            <button
+              type="button"
+              class="rbtn power ${swFace ? "bev" : ""} ${switchWide(swLook) ? "wide" : ""} shape-${swLook.shape} ${switchClasses(swLook)} ${o.on ? "on" : ""} ${swAnim?.cls ?? ""}"
+              style=${swAnim?.style ?? ""}
+              part="button-power"
+              aria-label=${this.t(o.on ? "card.turn_off" : "card.turn_on")}
+              aria-pressed=${o.on ? "true" : "false"}
+              ?disabled=${o.unavailable}
+              @pointerdown=${pp.down}
+              @pointermove=${pp.move}
+              @pointerup=${pp.up}
+              @pointercancel=${pp.up}
+              @click=${pp.click}
+              @contextmenu=${pp.contextmenu}
+            >
+              ${swFace ?? html`<vi-icon .icon=${"mdi:power"}></vi-icon>`}
+            </button>
+          </div>`
+        : nothing}
       ${o.missing.length
         ? html`<div class="err" part="error" role="alert">${this.t("card.missing", { entity: o.missing.join(", ") })}</div>`
         : nothing}

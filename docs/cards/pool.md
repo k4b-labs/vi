@@ -6,14 +6,35 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A pool in one card: the water temperature on a scale with a green zone around the target temperature, other temperatures (air, inlet), the target temperature on a slider with a colored track, water measurements (pH, ORP, chlorine, salt, TDS, filter pressure) on scales with a recommended range (outside the range = a red label) and devices as tiles: filtration, heating, light, modes. A device can have a second state entity (`mode_entity`, e.g. a manual mode): a tap toggles it and the tile shows its text (Manual / Automatic by default, custom `mode_on_text` / `mode_off_text`). Vi icons start moving by themselves when the device runs. A confirmation within a time range (`confirm_hours`, e.g. quiet hours) adds a warning when turning on, optionally a label on a running pump. The label "running for more than N h" = a status label with `for_hours`. The switch in the header is any entity (optional). The earlier keys `manual`, `quiet_hours` and `long_run_hours` still work. The mini graph shows the water temperature, and with `heat_power_entity` the heating power too.
+Everything around the pool in one card: water temperature with the ideal zone, target temperature, water chemistry, and the pump, heater and light as tiles.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-pool-en.png" width="380" alt="Pool card"></p>
 
-![Pool card](../snimky/bazen-380.png)
+## What it can do
+
+- **Water measurements** (pH, ORP, chlorine, salt, TDS, filter pressure) on scales with the recommended range.
+- **Devices with a second state,** for example Manual / Automatic; the tile shows its text.
+- **Quiet hours:** a warning before turning the pump on at night.
+- **Three looks:** plain card, a pipe diagram, or a photo with values, where the water lights up in the colour of the pool light.
+- Temperature and heating power graph, consumables, service dates and log.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – header and slider.
+- **Minimal** (`layout: minimal`) – a tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Diagram:** Schematic, Pipes, Picture.
+- **Entities:** Water temperature, Main switch (header), Target temperature (slider), Heating power, + Add measurement, + Add device, + Add due date, Service log.
+- **Behaviour:** Confirm between times, Tap and hold.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-pool-card
@@ -56,7 +77,20 @@ areas:                                           # only for your own photo; the 
   - { id: water, effect: light, entity: light.pool, points: [[27, 76], [63, 51], [76, 54], [41, 88]], dir: [[36, 80], [70, 53]] }
 ```
 
-Examples: `docs/priklady/vi-pool-card.yaml`.
+Examples: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
+
+## Questions and answers
+
+**Can I use my own photo?**<br>
+Yes: `schema: image`, `photo: own` and `image`. You draw the areas of water and light in the editor.
+
+**The recommended range does not suit my pool.**<br>
+Set your own `ideal: [from, to]` for the sensor.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -68,14 +102,35 @@ Examples: `docs/priklady/vi-pool-card.yaml`.
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Bazén v jedné kartě: teplota vody na stupnici se zelenou zónou kolem požadované teploty, další teploty (vzduch, přítok), požadovaná teplota posuvníkem s barevnou dráhou, měření vody (pH, ORP, chlor, sůl, TDS, tlak filtru) na stupnicích s doporučeným rozsahem (mimo rozsah = červený štítek) a zařízení jako dlaždice: filtrace, ohřev, světlo, režimy. Zařízení může mít druhou entitu stavu (`mode_entity`, třeba ruční režim): ťuknutí ji přepne a dlaždice ukáže její text (výchozí Ruční / Automatika, vlastní `mode_on_text` / `mode_off_text`). Ikony Vi se samy rozpohybují, když zařízení běží. Potvrzení v čase od–do (`confirm_hours`, třeba noční klid) přidá k zapnutí upozornění, volitelně štítek u běžícího čerpadla. Štítek „běží déle než N h“ = stavový štítek s `for_hours`. Vypínač v záhlaví je libovolná entita (nepovinná). Dřívější klíče `manual`, `quiet_hours` a `long_run_hours` dál fungují. Mini graf ukáže teplotu vody, s `heat_power_entity` i výkon ohřevu.
+Vše kolem bazénu v jedné kartě: teplota vody s ideálním pásmem, požadovaná teplota, chemie vody a filtrace, ohřev a světlo jako dlaždice.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-pool-cs.png" width="380" alt="Karta Bazén"></p>
 
-![Karta Bazén](../snimky/bazen-380.png)
+## Co umí
+
+- **Měření vody** (pH, ORP, chlor, sůl, TDS, tlak filtru) na stupnicích s doporučeným rozsahem.
+- **Zařízení s druhým stavem,** třeba Ručně / Automaticky; dlaždice ukáže jeho text.
+- **Noční klid:** upozornění před zapnutím čerpadla v noci.
+- **Tři podoby:** běžná karta, schéma s potrubím, nebo fotka s hodnotami, kde voda svítí barvou bazénového světla.
+- Graf teploty a výkonu ohřevu, spotřební díly, termíny servisu a deník.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – záhlaví a posuvník.
+- **Minimalistická** (`layout: minimal`) – dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Schéma:** Schéma, Potrubí, Obrázek.
+- **Entity:** Teplota vody, Hlavní vypínač (záhlaví), Požadovaná teplota (posuvník), Výkon ohřevu, + Přidat měření, + Přidat zařízení, + Přidat termín, Servisní kniha.
+- **Chování:** Potvrzení v čase od–do, Ťuknutí a podržení.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-pool-card
@@ -118,4 +173,17 @@ areas:                                           # jen u vlastní fotky; vestav�
   - { id: voda, effect: light, entity: light.bazen, points: [[27, 76], [63, 51], [76, 54], [41, 88]], dir: [[36, 80], [70, 53]] }
 ```
 
-Příklady: `docs/priklady/vi-pool-card.yaml`.
+Příklady: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
+
+## Časté otázky
+
+**Můžu použít vlastní fotku?**<br>
+Ano: `schema: image`, `photo: own` a `image`. Plochy vody a světla nakreslíš v editoru.
+
+**Doporučený rozsah mi nesedí.**<br>
+Nastav u čidla vlastní `ideal: [od, do]`.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

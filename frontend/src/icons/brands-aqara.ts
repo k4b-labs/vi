@@ -116,7 +116,7 @@ export const BRANDS_AQARA: IconDef[] = [
   def("aqara-curtain-e1", "Curtain Driver E1", "mdi:curtains", () => svg`
     <rect x="3" y="6" width="42" height="2.4" rx="1.2" fill="url(#m)" />
     <g class="slide" style="--d: -10px">
-      <path d="M24 10 V44 H40 V10 Z" style="fill: var(--_metal-dark)" opacity="0.7" />
+      <path d="M24 8 V44 H40 V8 Z" style="fill: color-mix(in srgb, var(--_metal-dark) 70%, var(--_mback))" />
       ${[27, 31, 35].map((x) => svg`<path d="M${x} 11 V43" style="stroke: var(--_dark)" stroke-width="0.6" opacity="0.6" />`)}
       <rect x="19" y="5" width="9" height="14" rx="3" fill="url(#s)" />
       ${led(23.5, 15, 0.6)}

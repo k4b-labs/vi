@@ -2,6 +2,42 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.2.0
+
+### Added
+- **Light, minimal form:** on/off button, one brightness slider per part for a two-part fixture, and a tap on the card opens a window with all controls (brightness, colour, presets, lights of a group). The three sizes are noticeably lower.
+- **Light icon of a two-part fixture** (Ensis, Resonate) shows each part in its own colour and brightness, and only the part that is on.
+- **Heating:** every pipe has "When the pipe flows" – one or more entities, any or all of them. A section shared by several pipes moves when any of them flows.
+- **Heating, Energy, Pool, Ventilation:** tiles and nodes snap to the edges of other tiles and to other nodes while dragging, with guide lines. With a mouse, dragging starts after 3 px, so small corrections are possible.
+- New icon for a group of GU10 spots (also as `hue:bulb-group-spot`).
+- **Heating:** the colour by temperature can be a smooth transition from blue to red (icon drop and value), with your own colours and limits. With a target temperature (from − / +, or your own entity) the colour is orange-red at the target and red 3 °C above it.
+- **Heating, Energy:** playback speed in the day replay (1×, 2×, 3×, 5×).
+- New icon: flame in a circle (also as `mdi:fire-circle`).
+- **Heating curve:** the title can be hidden (Content → Show name).
+- **Choosing a Vi card:** a search field, accents do not matter.
+
+### Changed
+- **Editor of the minimal form (Light, Mode)** offers only settings that have an effect in that form.
+- Redrawn icons: bulb group (bulbs overlap), LED strip, heat pump fan (darker blades, solid hub), wider water heater and buffer tank. Both tanks are larger in the heating diagram and share the same coil.
+- **Drawn icons are opaque:** lower parts no longer show through the upper ones (also computers, cloud, garage door, siren, standing fan, curtain motor) and the legs of sensors are joined. Cold and water parts are always blue, not the first palette colour.
+- **Heating:** all pipes have the same width. Buttons in the diagram have the same background as tiles. "When the state changed" shows the time as Home Assistant does ("5 minutes ago") and needs no pump entity.
+- **Heating editor:** each pipe condition has its own frame. Position X/Y was removed (drag in the preview); speed by flow and the cooling entity are shown only where already set.
+- **Windows and confirmations** no longer tint the whole page, and the window itself is opaque.
+- **Entity field:** after clicking, the entity ID stays selected so it can be copied; typing replaces it.
+
+- **Documentation:** a new README and all 41 card guides (what the card can do, layouts, where things are in the editor, YAML, questions and answers), plus a new guide [Common to all cards](docs/cards/common.md). One clear picture per guide.
+
+### Fixed
+- **Order of card parts** in the editor of Fan, Ventilation, Timer, Appliance, Printer and EV charger showed technical names instead of Progress, Part wear and Charging.
+- **Editor:** adding an entity to a list no longer fills the empty field below it.
+- **Heating:** pipe handles always lie on the drawn pipe, and a pipe joined to another continues only towards the source.
+- **Fault badge:** the automatic pulse rule follows the badge when its entity changes or the badge is removed.
+- **Confirmations** (Heating, Settings window) keep the capital letters of the name.
+- **Circular dial:** when the phone interrupts a drag (back gesture, notification shade, palm), the half-way value is no longer sent and the dial returns to the value before the drag, the same as sliders.
+- **Equalizer** on the Audio card: the same fix for an interrupted drag of a band. The card also refreshes when a band, the preset or loudness changes elsewhere.
+- **Heating:** a manually connected pipe flows by the consumer it serves (a return pipe from the hot water tank no longer moves whenever the heat pump runs).
+- **Heating:** pipes sharing one route are drawn and animated once, also when they are of a different kind or drawn from the opposite end.
+
 ## 1.1.1
 
 Security and bug fix release. Most of the bugs were reported, with fixes and tests, by [@jarek-nas-zaloha](https://github.com/jarek-nas-zaloha) ([#1](https://github.com/k4b-labs/vi/issues/1)).

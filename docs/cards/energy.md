@@ -6,14 +6,35 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-The flow of energy in the house: photovoltaics (also by string), inverter, grid, battery, house and appliances (car, pool, heat pump...). It is built on the Heating card: the same tiles, layouts, status labels, buttons and editor. Energy flows only where there is power; the direction follows the sign (grid import / export, battery charging / discharging, `invert: true` reverses it). Flows have colors by group (panels, grid, battery, consumption - `energy_colors`). Two diagrams: **Simplified** (the tiles lay themselves out and connect by themselves, the routes can be edited) and **Custom** (an image of the house with flows and markers drawn with a finger; without your own image the card uses a built-in house photo with the flows already placed). In the editor, ✎ **Edit diagram** opens full-screen editing: moving tiles, ⚙ settings for a flow and a tile, Connect to node, junction points on branches (drag, hold = Disconnect), zooming with two fingers or the wheel, ↶ ↷. Below the diagram, optionally a power graph (`energy_graph`). Other layouts: Rows, Simplified (summary or tiles) and Minimalist (a pill or a circle). The **Now / Today** switch in the header shows the energy since midnight instead of the power (kWh: from the `energy:` entity of a part, otherwise computed from the power history; `energy_today: { toggle: false, default: today }`). The **Self-sufficiency** label (`status: [{ kind: autarky }]`) is computed by the card itself, without a template. The battery has an icon with five segments of 20 % each (red at the bottom, green at the top) and a value colored by charge level (`temp_color`).
+The energy flow in the house: solar, inverter, grid, battery, the house and appliances such as a car or a heat pump. The lines move in the direction the energy flows and only where there is power.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-energy-en.png" width="640" alt="Energy card"></p>
 
-![Energy card](../snimky/energie-640.png)
+## What it can do
+
+- **Two diagrams:** *Simplified* arranges and connects the tiles itself; *Custom* draws the flows on a photo of the house (one is built in, or use yours).
+- **Now / Today** switch between power and energy since midnight.
+- **Self-sufficiency** computed by the card, without templates.
+- **Battery** with a level icon and colours; **colours of flows** by source.
+- Power graph, status chips (low tariff, outage), buttons such as Charge from the grid.
+- **Finds the usual entities by itself** when you add it.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Rows** – rows (`view: list`).
+- **Compact** – a summary or tiles (`view: compact`).
+- **Minimal** – a pill or a circle (`view: minimal`).
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Diagram:** Simplified, Custom (image), Flow animation, Animation speed, Flow width, ✎ Edit schema, Power entity, A positive value means.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 The full sample is in [docs/priklady/vi-energy-card.yaml](../priklady/vi-energy-card.yaml). In short:
 
@@ -31,6 +52,19 @@ view: schema        # schema / list / compact / minimal
 
 Without any configuration, the card finds the usual power entities by itself (PV, grid, battery, house).
 
+## Questions and answers
+
+**The flow goes the wrong way.**<br>
+Your sensor has the opposite sign. Change *A positive value means* for that device (`invert: true` in YAML).
+
+**Today shows a different number than my inverter.**<br>
+Without an energy entity the card computes it from the power history. Add the daily kWh sensor to the part (`energy`).
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -41,14 +75,35 @@ Without any configuration, the card finds the usual power entities by itself (PV
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Tok energie v domě: fotovoltaika (i po stringech), střídač, síť, baterie, dům a spotřebiče (auto, bazén, tepelné čerpadlo…). Stojí na kartě Topení: stejné dlaždice, podoby, štítky stavu, tlačítka a editor. Energie teče jen tam, kde je výkon; směr podle znaménka (síť odběr / přetok, baterie nabíjí / vybíjí, `invert: true` obrací). Toky mají barvy po skupinách (panely, síť, baterie, odběr – `energy_colors`). Dvě schémata: **Zjednodušené** (dlaždice se rozloží a propojí samy, trasy jde upravit) a **Vlastní** (obrázek domu, toky a značky se nakreslí prstem; bez vlastního obrázku karta použije vestavěnou fotku domu s rozmístěnými toky). V editoru ✎ **Upravit schéma** otevře úpravu přes celou obrazovku: posun dlaždic, ⚙ nastavení toku a dlaždice, Spojit s uzlem, spojovací body na odbočkách (táhnout, podržet = Rozpojit), přiblížení dvěma prsty nebo kolečkem, ↶ ↷. Pod schématem volitelně graf výkonu (`energy_graph`). Další podoby: Řádky, Zjednodušená (souhrn nebo dlaždice) a Minimalistická (pilulka nebo kruh). Přepínač **Teď / Dnes** v záhlaví ukáže místo výkonu energii od půlnoci (kWh: z entity `energy:` u části, jinak dopočet z historie výkonu; `energy_today: { toggle: false, default: today }`). Štítek **Soběstačnost** (`status: [{ kind: autarky }]`) spočítá karta sama, bez šablony. Baterie má ikonu s pěti dílky po 20 % (dole červený, nahoře zelený) a hodnotu barevně podle nabití (`temp_color`).
+Tok energie v domě: fotovoltaika, střídač, síť, baterie, dům a spotřebiče jako auto nebo tepelné čerpadlo. Čáry se hýbou směrem, kterým energie teče, a jen tam, kde nějaký výkon je.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-energy-cs.png" width="640" alt="Karta Energie"></p>
 
-![Karta Energie](../snimky/energie-640.png)
+## Co umí
+
+- **Dvě schémata:** *Zjednodušené* si dlaždice samo rozmístí a propojí; *Vlastní* kreslí toky na fotku domu (jedna je vestavěná, nebo dáš svou).
+- Přepínač **Teď / Dnes** mezi výkonem a energií od půlnoci.
+- **Soběstačnost** spočítaná kartou, bez šablon.
+- **Baterie** s ikonou úrovně a barvami; **barvy toků** podle zdroje.
+- Graf výkonu, stavové štítky (nízký tarif, výpadek), tlačítka jako Nabíjet ze sítě.
+- **Obvyklé entity najde sama** po vložení.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Řádky** – řádky (`view: list`).
+- **Zjednodušená** – souhrn nebo dlaždice (`view: compact`).
+- **Minimalistická** – pilulka nebo kruh (`view: minimal`).
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Schéma:** Zjednodušená, Vlastní (obrázek), Animace toku, Rychlost animace, Tloušťka toku, ✎ Upravit schéma, Entita výkonu, Kladná hodnota znamená.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 Celá ukázka je v [docs/priklady/vi-energy-card.yaml](../priklady/vi-energy-card.yaml). Zkráceně:
 
@@ -65,3 +120,16 @@ view: schema        # schema / list / compact / minimal
 ```
 
 Bez nastavení karta sama najde obvyklé entity výkonu (FVE, síť, baterie, dům).
+
+## Časté otázky
+
+**Tok jde obráceně.**<br>
+Tvoje čidlo má opačné znaménko. U zařízení změň, co znamená kladná hodnota (v YAML `invert: true`).
+
+**Dnes ukazuje jiné číslo než střídač.**<br>
+Bez entity energie ho karta počítá z historie výkonu. Doplň k části denní čidlo v kWh (`energy`).
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

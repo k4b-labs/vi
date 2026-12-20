@@ -97,9 +97,9 @@ export class ViIcon extends LitElement {
       --_light: var(--vi-icon-light, var(--vi-color-lamp, #ffd9a6));
       --_level: var(--vi-icon-level, 1);
       --_strength: var(--vi-icon-light-strength, 1);
-      /* Kov a stínidlo: bílá s průhledností. Na světlém stylu se místo průhlednosti míchá do tmavé
-         (icon-metal-back, dopočítá tokens/readable.ts), aby ikona nesplynula se světlou dlaždicí. */
-      --_mback: var(--vi-icon-metal-back, transparent);
+      /* Kov a stínidlo: bílá namíchaná do plné barvy pozadí (dlaždice, na světlém stylu tmavá icon-metal-back
+         z tokens/readable.ts). Nikdy do průhledné – díly ikony by přes sebe prosvítaly (koment O26). */
+      --_mback: var(--vi-icon-metal-back, var(--vi-color-surface-base, #16181e));
       --_metal-light: color-mix(in srgb, var(--vi-color-light, #fff) 88%, var(--_mback));
       --_metal-dark: color-mix(in srgb, var(--vi-color-light, #fff) 42%, var(--_mback));
       --_shade: color-mix(in srgb, var(--vi-color-light, #fff) 78%, var(--_mback));
@@ -109,8 +109,8 @@ export class ViIcon extends LitElement {
       /* Spotřebiče: zapnutá kontrolka a obrazovka v barvě stavu, teplo (trouba, konvice) do oranžova. */
       --_on: var(--vi-state-color, var(--vi-color-accent-2, #ff4fa3));
       --_heat: color-mix(in srgb, var(--vi-status-warn, #ffb43a) 70%, var(--vi-color-lamp, #ffd9a6));
-      /* Chlad a voda (klimatizace, bazén, zavlažování): první akcent palety. */
-      --_cold: var(--vi-color-accent-1, #35c6ff);
+      /* Chlad a voda (klimatizace, bazén, zavlažování, sníh): vždy studená barva, ne akcent palety (koment O38). */
+      --_cold: var(--vi-color-cool, #35c6ff);
       /* Tmavé linky a symboly na bílém povrchu (dělení tlačítek, značky): šedá z tmavé barvy. */
       --_ink: color-mix(in srgb, var(--_dark) 65%, transparent);
       /* Dřevo (trojnožka, lišta): teplý tón světla ztlumený do hněda. */
@@ -195,6 +195,10 @@ export class ViIcon extends LitElement {
       /* Síla světla (token icon-light-strength, 0–1,5) zesílí nebo zeslabí kužel. */
       opacity: min(1, calc((0.03 + 0.77 * var(--_level)) * var(--_strength)));
       transform: none;
+    }
+    /* Druhá (dolní) část svítidla má vlastní jas (karta Světlo se dvěma částmi, koment O25). */
+    :host([on]) .p2 {
+      --_level: var(--vi-icon-level-2, var(--vi-icon-level, 1));
     }
     /* Točit: lopatky ventilátoru kolem středu, dokud je zapnutý. Úsporný režim otáčení zastaví. */
     .blades {

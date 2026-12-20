@@ -21,6 +21,8 @@ const types = new URLSearchParams(location.search).get("karty")?.split(",") ?? V
 const extra: Record<string, Record<string, unknown>> = {
   audio: { zones: [{ entity: "media_player.obyvak", name: "Zóna 2" }], device_image: "/local/a.png", volume: { presets: [{ name: "Tiše", value: 20 }] }, eq: { bass: "number.bass" }, group: { show: true }, tv: { remote: "remote.tv" }, viz: { kind: "bars" } },
 };
+/** ?podoba=minimal: editory v dané podobě (nabízí jen to, co se uplatní). */
+const podoba = new URLSearchParams(location.search).get("podoba");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function roots(n: Node, out: (Element | ShadowRoot)[] = []): (Element | ShadowRoot)[] { return out; }
@@ -76,7 +78,7 @@ async function run() {
     await customElements.whenDefined(tag);
     const Card = customElements.get(tag) as unknown as { getStubConfig(h: unknown): Record<string, unknown>; getConfigElement(): HTMLElement | Promise<HTMLElement> };
     try {
-      const stub = { type: `custom:${tag}`, ...Card.getStubConfig(hass), ...extra[t] };
+      const stub = { type: `custom:${tag}`, ...Card.getStubConfig(hass), ...extra[t], ...(podoba ? { layout: podoba } : {}) };
       const ed = (await Card.getConfigElement()) as HTMLElement & { hass?: unknown; setConfig(c: unknown): void };
       ed.className = "ed"; host.append(ed);
       ed.hass = hass; ed.setConfig(stub);

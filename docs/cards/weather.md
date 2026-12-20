@@ -6,14 +6,35 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-The current temperature, an hourly forecast with precipitation and a daily forecast with a temperature bar, a "Rain from 5:00 PM" label and a radar. Tapping a day shows its hours (if the forecast has no hours, its summary). The horizontal strips do not move on their own while you scroll the page.
+The current temperature, an hourly forecast with precipitation, a daily forecast with temperature bars and a chip that tells when it will rain.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-weather-en.png" width="380" alt="Weather card"></p>
 
-![Weather card](../snimky/pocasi-380.png)
+## What it can do
+
+- **Hours and days** as columns, rows or a graph; tapping a day shows its hours.
+- **Own thermometer** instead of the temperature from the forecast.
+- **Radar** as an image and **minute-by-minute rain** for the next hour.
+- **Values** such as feels like, wind, UV, sunrise and sunset.
+- Animated Vi weather icons or your own icon set.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – the temperature and four days.
+- **Minimal** (`layout: minimal`) – an icon and the temperature.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Weather, Own outdoor thermometer, Rain radar (image), Minute-by-minute rain (source).
+- **Content:** Hours and days, Number of hours, Show hours as, Number of days, Show days as, Rain as, Temperature decimals.
+- **Layout:** Chip with next rain, Precipitation in forecast, Details after tapping an hour, Sunrise and sunset in hours.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-weather-card
@@ -50,6 +71,19 @@ The rain label from the forecast can also be added to other cards: on **Blinds**
 
 The simplified layout (`layout: compact`) shows the temperature and four days, the minimalist one (`layout: minimal`) an icon and the temperature. The values under the header (feels like, wind, humidity, UV...) are changed in Presets and values → More values.
 
+## Questions and answers
+
+**The hours are missing.**<br>
+Your weather source offers only a daily forecast. Try another integration; the built-in Met.no has hours.
+
+**Can other cards warn about rain?**<br>
+Yes, add `status: [{ kind: rain, entity: weather.home }]` to Blinds or Security.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -60,14 +94,35 @@ The simplified layout (`layout: compact`) shows the temperature and four days, t
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Teplota teď, předpověď po hodinách se srážkami a po dnech s pruhem teplot, štítek „Déšť od 17:00“ a radar. Ťuknutí na den ukáže jeho hodiny (bez hodin v předpovědi jeho souhrn). Vodorovné pásy se při rolování stránky samy neposunou.
+Aktuální teplota, hodinová předpověď se srážkami, denní předpověď s proužky teplot a štítek, který řekne, kdy bude pršet.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-weather-cs.png" width="380" alt="Karta Počasí"></p>
 
-![Karta Počasí](../snimky/pocasi-380.png)
+## Co umí
+
+- **Hodiny a dny** jako sloupce, řádky nebo graf; ťuknutí na den ukáže jeho hodiny.
+- **Vlastní teploměr** místo teploty z předpovědi.
+- **Radar** jako obrázek a **déšť po minutách** na další hodinu.
+- **Hodnoty** jako pocitová teplota, vítr, UV, východ a západ slunce.
+- Animované ikony počasí Vi nebo vlastní sada ikon.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – teplota a čtyři dny.
+- **Minimalistická** (`layout: minimal`) – ikona a teplota.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Počasí, Vlastní teploměr venku, Radar srážek (obrázek), Déšť po minutách (zdroj).
+- **Obsah:** Hodiny a dny, Počet hodin, Hodiny zobrazit, Počet dní, Dny zobrazit, Srážky jako, Desetinná místa teploty.
+- **Rozložení:** Štítek, kdy bude pršet, Srážky v předpovědi, Podrobnosti po ťuknutí na hodinu, Východ a západ slunce v hodinách.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-weather-card
@@ -103,3 +158,16 @@ status:                                    # výstrahy jako štítky
 Štítek deště z předpovědi jde přidat i na jiné karty: u **Rolet** a **Zabezpečení** `status: [{ kind: rain, entity: weather.domov }]` (u Zabezpečení jen s otevřeným oknem). Východ a západ slunce jsou i v Dalších hodnotách (`{ entity: sun.sun, attribute: next_setting }`) a Fotorámeček umí kreslené ikony počasí (`weather_icons: vi`).
 
 Zjednodušená (`layout: compact`) ukáže teplotu a čtyři dny, minimalistická (`layout: minimal`) ikonu a teplotu. Údaje pod záhlavím (pocitově, vítr, vlhkost, UV…) se mění v Předvolby a hodnoty → Další hodnoty.
+
+## Časté otázky
+
+**Chybí hodiny.**<br>
+Tvůj zdroj počasí nabízí jen denní předpověď. Zkus jinou integraci; vestavěné Met.no hodiny má.
+
+**Umí na déšť upozornit i jiné karty?**<br>
+Ano, přidej `status: [{ kind: rain, entity: weather.home }]` k Roletám nebo Zabezpečení.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

@@ -298,9 +298,9 @@ async def ws_tv_users_set(hass: HomeAssistant, connection: websocket_api.ActiveC
 @websocket_api.async_response
 async def ws_notes_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     def _read() -> dict[str, Any]:
-        if not vi_notes.enabled(hass):
+        if not vi_notes.enabled(hass, connection.user):
             return {"enabled": False, "notes": []}
-        return {"enabled": True, "notes": vi_notes.load(hass)}
+        return {"enabled": True, "everyone": vi_notes.for_everyone(hass), "notes": vi_notes.load(hass)}
 
     connection.send_result(msg["id"], await hass.async_add_executor_job(_read))
 
@@ -308,7 +308,7 @@ async def ws_notes_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
 @websocket_api.websocket_command({vol.Required("type"): "vi/notes/set", vol.Required("notes"): [dict]})
 @websocket_api.async_response
 async def ws_notes_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    if not await hass.async_add_executor_job(vi_notes.enabled, hass):
+    if not await hass.async_add_executor_job(vi_notes.enabled, hass, connection.user):
         connection.send_error(msg["id"], "not_enabled", "Vi notes are only available in the test HA")
         return
     await hass.async_add_executor_job(vi_notes.save, hass, msg["notes"])
@@ -319,9 +319,9 @@ async def ws_notes_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
 @websocket_api.async_response
 async def ws_navrhy_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     def _read() -> dict[str, Any]:
-        if not vi_navrhy.enabled(hass):
+        if not vi_navrhy.enabled(hass, connection.user):
             return {"enabled": False, "docs": {}}
-        return {"enabled": True, "docs": vi_navrhy.load(hass)}
+        return {"enabled": True, "everyone": vi_notes.for_everyone(hass), "docs": vi_navrhy.load(hass)}
 
     connection.send_result(msg["id"], await hass.async_add_executor_job(_read))
 
@@ -331,7 +331,7 @@ async def ws_navrhy_get(hass: HomeAssistant, connection: websocket_api.ActiveCon
 )
 @websocket_api.async_response
 async def ws_navrhy_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    if not await hass.async_add_executor_job(vi_navrhy.enabled, hass):
+    if not await hass.async_add_executor_job(vi_navrhy.enabled, hass, connection.user):
         connection.send_error(msg["id"], "not_enabled", "Vi proposals are only available in the test HA")
         return
     saved = await hass.async_add_executor_job(vi_navrhy.save_one, hass, msg["name"], msg["doc"])

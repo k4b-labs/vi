@@ -138,13 +138,55 @@ export function partNodes(type: PartType, own: NodeConfig[] | undefined): NodeCo
   return out;
 }
 
+const onStep = (f: number) => Math.abs(f * 20 - Math.round(f * 20)) < 1e-6;
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * Přichytávání dlaždice při tažení (koment O17): horní, dolní nebo střední hrana (a stejně tak levá, pravá
+ * a střed) se srovná s jinou dlaždicí do `tol` px, jinak platí mřížka. `h` a `v` = vodicí čáry.
+ */
+export function alignBox(box: Box, others: Box[], tol: number, off: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number; h?: number; v?: number } {
+  const axis = (p: number, len: number, list: [number, number][], o: number): [number, number | undefined] => {
+    let best: [number, number] | undefined;
+    for (const [q, ql] of list)
+      for (const [to, line] of [[q, q], [q + ql - len, q + ql], [q + (ql - len) / 2, q + ql / 2]])
+        if (Math.abs(to - p) <= tol && (!best || Math.abs(to - p) < Math.abs(best[0] - p))) best = [to, line];
+    return best ? [Math.round(best[0]), best[1]] : [Math.round((p - o) / GRID) * GRID + o, undefined];
+  };
+  const [x, v] = axis(box.x, box.w, others.map((q) => [q.x, q.w]), off.x);
+  const [y, h] = axis(box.y, box.h, others.map((q) => [q.y, q.h]), off.y);
+  return { x, y, ...(h === undefined ? {} : { h }), ...(v === undefined ? {} : { v }) };
+}
+
+/**
+ * Přichytávání uzlu (koment O18): na boku dlaždice do výšky jiného uzlu, nahoře a dole do jeho sloupce.
+ * `q` = bod ukazatele, `at` = místo po 5 %; bez blízkého uzlu zůstane `at`.
+ */
+export function alignNode<T extends { side: Side; pos: number; x: number; y: number }>(g: Box, at: T, q: { x: number; y: number }, nodes: { x: number; y: number }[], tol: number): T & { h?: number; v?: number } {
+  const vert = at.side === "l" || at.side === "r";
+  const [o, len, p] = vert ? [g.y, g.h, q.y] : [g.x, g.w, q.x];
+  const to = nodes
+    .map((n) => (vert ? n.y : n.x))
+    .filter((v) => Math.abs(v - p) <= tol && v >= o + len * 0.05 && v <= o + len * 0.95)
+    .sort((a, b) => Math.abs(a - p) - Math.abs(b - p))[0];
+  if (to === undefined) return at;
+  let pos = Math.round(((to - o) / len) * 1e4) / 1e4;
+  // Násobek 5 % by se srovnal na mřížku dlaždice: o vlásek vedle, aby platil přesně.
+  if (onStep(pos)) pos += 0.0002;
+  return { ...at, pos, ...(vert ? { y: to, h: to } : { x: to, v: to }) };
+}
+
 /** Bod uzlu na obvodu dlaždice (na mřížce) a směr ven. */
 export function nodePoint(p: PartGeometry, nodeId: string): { x: number; y: number; d: [number, number] } | undefined {
   const n = p.nodes.find((q) => q.id === nodeId);
   if (!n) return undefined;
   const f = Math.min(0.95, Math.max(0.05, Number(n.pos) || 0.5));
-  const x = n.side === "l" ? p.x : n.side === "r" ? p.x + p.w : p.x + Math.round((p.w * f) / GRID) * GRID;
-  const y = n.side === "t" ? p.y : n.side === "b" ? p.y + p.h : p.y + Math.round((p.h * f) / GRID) * GRID;
+  // Poloha po 5 % drží mřížku; jiná poloha je přichycená k uzlu jiné dlaždice (koment O18) a platí přesně.
+  const exact = !onStep(f);
+  const along = (o: number, len: number) => (exact ? Math.round(o + len * f) : o + Math.round((len * f) / GRID) * GRID);
+  const x = n.side === "l" ? p.x : n.side === "r" ? p.x + p.w : along(p.x, p.w);
+  const y = n.side === "t" ? p.y : n.side === "b" ? p.y + p.h : along(p.y, p.h);
   const d: [number, number] = n.side === "l" ? [-1, 0] : n.side === "r" ? [1, 0] : n.side === "t" ? [0, -1] : [0, 1];
   return { x, y, d };
 }
@@ -263,6 +305,30 @@ function ventLinks(of: (t: PartType) => string[]): Link[] {
   return L;
 }
 
+/**
+ * Kdy teče ručně spojené potrubí (koment O16): podle toho, komu teplo veze – zpátečka z TUV do čerpadla, když
+ * se ohřívá TUV, ne pokaždé, když čerpadlo běží. Zdroj → elektrokotel a ventil podle zdroje, jinak podle cíle.
+ */
+export function linkWhen(a: string, b: string, typeOf: (id: string) => PartType | undefined): FlowWhen {
+  for (const t of ["circulation", "house", "dhw", "buffer"] as PartType[]) for (const id of [b, a]) if (typeOf(id) === t) return { type: "part", part: id };
+  const feed = (id: string) => ["source", "booster", "valve"].includes(typeOf(id) ?? "");
+  if (feed(a) && feed(b)) for (const t of ["booster", "source"] as PartType[]) for (const id of [a, b]) if (typeOf(id) === t) return { type: "source", source: id };
+  return { type: "part", part: b };
+}
+
+/**
+ * Ke kterému konci potrubí se napojí nové potrubí (koment O35): od spotřebiče (TUV, dům, akumulace) ke zdroji,
+ * od zdroje ke spotřebiči. Když to druhy dlaždic neurčí, po směru toku; nikdy zpátky do stejné dlaždice.
+ */
+export function joinEnd(from: string, l: { a: [string, string]; b: [string, string] }, reverse: boolean, typeOf: (id: string) => PartType | undefined): "a" | "b" {
+  if (l.a[0] === from) return "b";
+  if (l.b[0] === from) return "a";
+  const feed = (id: string) => ["source", "booster", "valve"].includes(typeOf(id) ?? "");
+  const [a, b] = [feed(l.a[0]), feed(l.b[0])];
+  if (a !== b) return a !== feed(from) ? "a" : "b";
+  return reverse ? "a" : "b";
+}
+
 /** Propojení schématu: automatika bez uzlů s vlastním nastavením + ruční propojení uzlů. */
 export function schemaLinks(parts: PartGeometry[], extra: { a: string; b: string }[] = []): Link[] {
   const node = (id: string, k: string) => parts.find((p) => p.id === id)?.nodes.find((n) => n.id === k);
@@ -281,7 +347,7 @@ export function schemaLinks(parts: PartGeometry[], extra: { a: string; b: string
     const kind = na.kind ?? "s";
     const typeOf = (id: string) => parts.find((p) => p.id === id)?.type;
     const powerPart = typeOf(b[0]) === "inverter" ? a[0] : b[0];
-    out.push({ a, b, kind, when: kind === "e" ? { type: "power", part: powerPart } : { type: "part", part: b[0] } });
+    out.push({ a, b, kind, when: kind === "e" ? { type: "power", part: powerPart } : linkWhen(a[0], b[0], typeOf) });
   }
   const seen = new Set<string>();
   for (const p of parts)
@@ -295,7 +361,7 @@ export function schemaLinks(parts: PartGeometry[], extra: { a: string; b: string
       const key = [`${p.id}.${n.id}`, to].sort().join("|");
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ a: [p.id, n.id], b: [bid, bk], kind: n.kind ?? "s", when: { type: "part", part: bid } });
+      out.push({ a: [p.id, n.id], b: [bid, bk], kind: n.kind ?? "s", when: linkWhen(p.id, bid, (id) => parts.find((q) => q.id === id)?.type) });
     }
   return out;
 }
@@ -421,6 +487,31 @@ export function ortho(pts: [number, number][]): [number, number][] {
 /** Odebere body uprostřed rovných úseků. */
 export function simplify(pts: [number, number][]): [number, number][] {
   return pts.filter((p, i) => i === 0 || i === pts.length - 1 || !((pts[i - 1][0] === p[0] && p[0] === pts[i + 1][0]) || (pts[i - 1][1] === p[1] && p[1] === pts[i + 1][1])));
+}
+
+/**
+ * Body trasy pro úpravy po úsecích: [uzel, konec nátrubku, …ohyby…, konec nátrubku, uzel] přesně po nakreslené
+ * čáře (koment O28: uložené body mohou ležet vedle ní). Dvojité body z `path` (rozdělený úsek) zůstanou.
+ */
+export function editPoints(P: [number, number][], path?: [number, number][], stub = 14): [number, number][] {
+  const arr = P.map((q) => [q[0], q[1]] as [number, number]);
+  const len = (a: [number, number], b: [number, number]) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+  const at = (a: [number, number], b: [number, number], d: number): [number, number] => [a[0] + Math.sign(b[0] - a[0]) * d, a[1] + Math.sign(b[1] - a[1]) * d];
+  if (arr.length === 2) {
+    const d = Math.min(stub, Math.floor(len(arr[0], arr[1]) / 3));
+    arr.splice(1, 0, at(arr[0], arr[1], d), at(arr[1], arr[0], d));
+  } else {
+    if (len(arr[0], arr[1]) > stub) arr.splice(1, 0, at(arr[0], arr[1], stub));
+    const n = arr.length;
+    if (len(arr[n - 1], arr[n - 2]) > stub || n < 4) arr.splice(n - 1, 0, at(arr[n - 1], arr[n - 2], Math.min(stub, Math.floor(len(arr[n - 1], arr[n - 2]) / 2))));
+  }
+  for (let i = 1; Array.isArray(path) && i < path.length; i++) {
+    const q = path[i];
+    if (!Array.isArray(q) || !Array.isArray(path[i - 1]) || q[0] !== path[i - 1][0] || q[1] !== path[i - 1][1]) continue;
+    const k = arr.findIndex((a, j) => j > 0 && j < arr.length - 2 && len(a, q) + len(q, arr[j + 1]) === len(a, arr[j + 1]) && (a[0] === arr[j + 1][0] || a[1] === arr[j + 1][1]));
+    if (k > 0) arr.splice(k + 1, 0, ...(len(arr[k], q) && len(arr[k + 1], q) ? [[q[0], q[1]] as [number, number]] : []), [q[0], q[1]]);
+  }
+  return arr;
 }
 
 export const pathD = (pts: [number, number][]): string => "M" + pts.map((q) => q.join(" ")).join(" L");

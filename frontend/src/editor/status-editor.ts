@@ -31,6 +31,8 @@ export function statusEditor(o: {
   noSides?: boolean;
   /** Přidá pravidlo Animací podle stavu: karta se při poruše rozsvítí červeně. */
   onFaultRule?: (entity: string) => void;
+  /** Entita štítku Porucha se změnila nebo štítek zmizel: automatické pravidlo jde s ním. */
+  onFaultEntity?: (from: string, to: string | undefined) => void;
   /** Má karta už pravidlo pro tuto entitu? */
   hasFaultRule?: (entity: string) => boolean;
   /** Druhy štítků k nabídnutí (Energie má vlastní; komentář 262). */
@@ -57,7 +59,10 @@ export function statusEditor(o: {
     );
   const add = (kind: StatusKind) => {
     const ids = Object.keys(o.hass?.states ?? {});
-    const entity = kind === "custom" ? undefined : ids.find((id) => /^(binary_sensor|sensor|switch|input_boolean|input_select)\./.test(id) && STATUS_GUESS[kind].test(id));
+    const found = kind === "custom" ? [] : ids.filter((id) => /^(binary_sensor|sensor|switch|input_boolean|input_select)\./.test(id) && STATUS_GUESS[kind].test(id));
+    // Přednost má entita stejného zařízení (stejný začátek názvu jako entity karty), ne třeba sušička (koment O39).
+    const own = new Set([...JSON.stringify(o.config).matchAll(/"[a-z_]+\.([a-z0-9]+)_[a-z0-9_]+"/g)].map((m) => m[1]));
+    const entity = found.find((id) => own.has(id.split(".")[1].split("_")[0])) ?? found[0];
     o.setOpen(list.length);
     save([...list, { kind, ...(entity ? { entity } : {}) }]);
     if (kind === "fault" && entity) o.onFaultRule?.(entity);
@@ -71,7 +76,11 @@ export function statusEditor(o: {
         ${selectField({ label: t("heat.ed_st_kind"), value: x.kind ?? "custom", options: KINDS.map((v) => ({ value: v, label: t(`heat.st_${v}`) })), onChange: (v) => upd({ kind: v as StatusKind }) })}
         ${x.kind === "autarky"
           ? html`<span class="hint">${t("heat.ed_st_autarky_hint")}</span>`
-          : html`${entityField({ hass: o.hass, label: t("editor.entity"), value: x.entity, onChange: (v) => upd({ entity: v || undefined }) })}
+          : html`${entityField({ hass: o.hass, label: t("editor.entity"), value: x.entity, onChange: (v) => {
+              const old = x.entity;
+              upd({ entity: v || undefined });
+              if (x.kind === "fault" && old) o.onFaultEntity?.(old, v || undefined);
+            } })}
             ${x.kind === "rain" && o.rainHint ? html`<span class="hint">${t(o.rainHint)}</span>` : nothing}
             ${textField({ label: t("heat.ed_st_state"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, placeholder: "on / > 0", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
             ${o.forHours ? numberField({ label: t("heat.ed_st_for_hours"), value: x.for_hours, min: 0.5, max: 72, step: 0.5, hint: t("heat.ed_st_for_hours_hint"), onChange: (v) => upd({ for_hours: v }) }) : nothing}`}
@@ -104,7 +113,9 @@ export function statusEditor(o: {
           @item-remove=${(e: CustomEvent<{ index: number }>) => {
             o.dropRules?.(e.detail.index);
             o.setOpen(undefined);
+            const gone = list[e.detail.index];
             save(list.filter((_, j) => j !== e.detail.index));
+            if (gone?.kind === "fault" && gone.entity) o.onFaultEntity?.(gone.entity, undefined);
           }}
           @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
             const next = [...list];

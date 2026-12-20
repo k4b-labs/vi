@@ -6,14 +6,36 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-Door locks (`lock` entities), garage doors and gates (`cover`). For a lock, a row of Lock / Unlock / Open (Open only for locks with a latch, and it works even from the locked state), the state Locked / Unlocked / Locking / **Jammed** (a red label), code entry for locks that need one (the code is not stored anywhere), a door sensor and a list of other locks (the main buttons then lock or unlock all of them). A new card has an animation preset: a jammed lock flashes red twice. Garage doors and gates behave like the Blinds card (a gate with a position has a Pedestrian preset, a garage has Venting). A new card has an unlock confirmation pre-filled (for garage doors, both opening and closing).
+Door locks (`lock`), garage doors and gates (`cover`). Unlocking asks first, a jammed lock is red and the card warns when the door is locked but open.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-lock-en.png" width="380" alt="Lock, gate and garage card"></p>
 
-![Lock, gate and garage card](../snimky/zamek-380.png)
+## What it can do
+
+- **Lock / Unlock / Open;** Open only for locks with a latch.
+- **Code entry** for locks that need it; the code is not stored anywhere.
+- **Door sensor,** battery and problem chips, who unlocked it and how.
+- **List of locks:** the main buttons then lock or unlock all of them.
+- **Gates and garages** work like blinds, with Pedestrian and Venting presets.
+- Camera preview at the door (`camera_entity`).
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – a row with buttons.
+- **Minimal** (`layout: minimal`) – a tile with one button.
+- **Large picture** (`layout: picture`) – a large picture of the door or lock.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Lock (lock), garage door or gate (cover), Door or garage sensor (optional).
+- **Layout:** Controls, Buttons show, Button width.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-lock-card
@@ -28,7 +50,20 @@ lock_rules: { unlock: [{ value: unlocked, animation: pulse }] }  # button animat
 layout: compact                          # compact = a row with buttons, minimal = a tile with one button
 ```
 
-Examples: `docs/priklady/vi-lock-card.yaml`.
+Examples: [vi-lock-card.yaml](../priklady/vi-lock-card.yaml).
+
+## Questions and answers
+
+**How do I turn off the question before unlocking?**<br>
+Behaviour → confirmation, or `confirm: { turn_on: false }`. Vi Settings → Behaviour can also require it for all sensitive actions.
+
+**Can I unlock by holding instead of tapping?**<br>
+Yes, set the tap and hold of the buttons or the icon in Behaviour.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -40,14 +75,36 @@ Examples: `docs/priklady/vi-lock-card.yaml`.
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Zámky dveří (entity `lock`), garážová vrata a brány (`cover`). U zámku řada Zamknout / Odemknout / Otevřít (Otevřít jen u zámků se západkou a jde i ze zamčeného stavu), stav Zamčeno / Odemčeno / Zamyká se / **Zaseknuto** (červený štítek), zadání kódu u zámků, které ho chtějí (kód se nikam neukládá), čidlo dveří a seznam dalších zámků (hlavní tlačítka pak zamknou nebo odemknou všechny). Nová karta má předvolenou animaci: zaseknutý zámek dvakrát červeně blikne. Vrata a brány se chovají jako karta Rolety (brána s polohou má předvolbu Pro pěší, garáž Větrání). Nová karta má předvyplněné potvrzení odemknutí (u vrat otevření i zavření).
+Dveřní zámky (`lock`), garážová vrata a brány (`cover`). Odemknutí se nejdřív zeptá, zaseknutý zámek je červený a karta upozorní, když je zamčeno, ale dveře jsou otevřené.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-lock-cs.png" width="380" alt="Karta Zámek, brána a garáž"></p>
 
-![Karta Zámek, brána a garáž](../snimky/zamek-380.png)
+## Co umí
+
+- **Zamknout / Odemknout / Otevřít;** Otevřít jen u zámků se střelkou.
+- **Zadání kódu** u zámků, které ho chtějí; kód se nikam neukládá.
+- **Čidlo dveří,** štítky baterie a poruchy, kdo a jak odemkl.
+- **Seznam zámků:** hlavní tlačítka pak zamknou nebo odemknou všechny.
+- **Brány a garáže** fungují jako rolety, s předvolbami Pěší a Větrání.
+- Náhled kamery u dveří (`camera_entity`).
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – řádek s tlačítky.
+- **Minimalistická** (`layout: minimal`) – dlaždice s jedním tlačítkem.
+- **Velký obrázek** (`layout: picture`) – velký obrázek dveří nebo zámku.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Zámek (lock), vrata nebo brána (cover), Čidlo dveří nebo vrat (nepovinné).
+- **Rozložení:** Ovládání, Tlačítka ukazují, Šířka tlačítek.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-lock-card
@@ -62,4 +119,17 @@ lock_rules: { unlock: [{ value: unlocked, animation: pulse }] }  # animace tlač
 layout: compact                          # compact = řádek s tlačítky, minimal = dlaždice s jedním tlačítkem
 ```
 
-Příklady: `docs/priklady/vi-lock-card.yaml`.
+Příklady: [vi-lock-card.yaml](../priklady/vi-lock-card.yaml).
+
+## Časté otázky
+
+**Jak vypnout dotaz před odemknutím?**<br>
+Chování → potvrzení, nebo `confirm: { turn_on: false }`. Pro všechny citlivé akce ho může vyžadovat i Nastavení Vi → Chování.
+
+**Jde odemykat podržením místo ťuknutí?**<br>
+Ano, ťuknutí a podržení nastavíš v Chování.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

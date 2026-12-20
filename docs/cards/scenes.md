@@ -6,14 +6,37 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A grid of tiles that run scenes, scripts, buttons and automations (any other entity is toggled). The active scene is highlighted: until its lights change (the default; scenes with different lights can be active at the same time, and a newer scene sharing a light cancels the older one), the one last run from the card, or based on an `input_select` / `select` helper that the card switches itself when running. A running script pulses and a tap stops it; after running, the icon briefly shows ✓. Without a list of scenes, it makes tiles from the helper's options. Layouts: tiles, chips (`layout: compact`) and icons only (`layout: minimal`). Holding a tile opens the details. Optional: ↶ Restore the previous state of the lights (with several scenes, a choice of which one to restore), a brightness slider for the active scene, tapping the active scene turns off its lights, a window with the script's fields before running, groups by room, a state under the tile name, and a carousel (`arrange: wheel`): scenes on a rotating ring, dragging rotates it, tapping the middle one runs it, tapping a side one rotates and runs it (or only rotates, `side_tap: rotate`).
+A grid of tiles that run scenes, scripts, buttons and automations; any other entity is toggled. The active scene is highlighted and a running script can be stopped with a tap.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-scenes-en.png" width="380" alt="Scenes and scripts card"></p>
 
-![Scenes and scripts card](../snimky/sceny-380.png)
+## What it can do
+
+- **Knows which scene is active:** until its lights change (default), the last one run from the card, or by an `input_select` helper the card switches itself.
+- **↶ Restore** returns the lights to what they were before the scene.
+- **Brightness of the active scene** on a slider, transition time, tap on the active scene turns its lights off.
+- **Scripts with fields:** a window asks for the values before running.
+- **Groups by area** or your own, and a rotating **carousel** of scenes.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – chips.
+- **Minimal** (`layout: minimal`) – icons only.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Helper with the active scene (optional).
+- **Content:** Active scene in header, Tile names, State under the name.
+- **Behaviour:** Active scene, Tap on the active scene, ↶ Undo after activation, Tap on a running script, Scene transition (s).
+- **Scenes:** + Add scene or script.
+- **Layout:** Columns, Arrangement, Group, Brightness slider for the active scene.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-scenes-card
@@ -42,6 +65,19 @@ Run feedback (✓, a running script pulses and a tap stops it) is optionally ava
 
 More examples: [docs/priklady/vi-scenes-card.yaml](../priklady/vi-scenes-card.yaml).
 
+## Questions and answers
+
+**The scene stops being highlighted right away.**<br>
+Its lights were changed by something else, or the light reports a slightly different value. Use `active: last` or a helper.
+
+**Do I have to list the scenes?**<br>
+Not when you choose a helper: the tiles are made from its options.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -52,14 +88,37 @@ More examples: [docs/priklady/vi-scenes-card.yaml](../priklady/vi-scenes-card.ya
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Mřížka dlaždic, které spouští scény, skripty, tlačítka a automatizace (jiná entita se přepne). Aktivní scéna je zvýrazněná: dokud se její světla nezmění (výchozí; scény s různými světly můžou svítit zároveň, novější scéna se společným světlem starší zruší), naposledy spuštěná z karty, nebo podle pomocníka `input_select` / `select`, který karta při spuštění sama přepne. Běžící skript pulzuje a ťuknutí ho zastaví, po spuštění ikona krátce ukáže ✓. Bez seznamu scén udělá dlaždice z možností pomocníka. Podoby: dlaždice, čipy (`layout: compact`) a jen ikony (`layout: minimal`). Podržení dlaždice otevře podrobnosti. Volitelně: ↶ Vrátit předchozí stav světel (při více scénách s výběrem, kterou vrátit), posuvník jasu aktivní scény, ťuknutí na aktivní scénu vypne její světla, okno s poli skriptu před spuštěním, skupiny po místnostech, stav pod názvem dlaždice a kolotoč (`arrange: wheel`): scény na otáčejícím se kruhu, táhnutím se otáčí, ťuknutí na prostřední spustí, na boční otočí a spustí (nebo jen otočí, `side_tap: rotate`).
+Mřížka dlaždic, které spouští scény, skripty, tlačítka a automatizace; jiná entita se přepne. Aktivní scéna je zvýrazněná a běžící skript jde ťuknutím zastavit.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-scenes-cs.png" width="380" alt="Karta Scény a skripty"></p>
 
-![Karta Scény a skripty](../snimky/sceny-380.png)
+## Co umí
+
+- **Pozná aktivní scénu:** dokud se nezmění její světla (výchozí), poslední spuštěnou z karty, nebo podle pomocníka `input_select`, který karta sama přepne.
+- **↶ Vrátit** vrátí světla do stavu před scénou.
+- **Jas aktivní scény** posuvníkem, délka přechodu, ťuknutí na aktivní scénu zhasne její světla.
+- **Skripty s poli:** před spuštěním se okno zeptá na hodnoty.
+- **Skupiny podle oblastí** nebo vlastní a otočný **kolotoč** scén.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – čipy.
+- **Minimalistická** (`layout: minimal`) – jen ikony.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Pomocník s aktivní scénou (nepovinné).
+- **Obsah:** Aktivní scéna v záhlaví, Názvy dlaždic, Stav pod názvem.
+- **Chování:** Aktivní scéna, Ťuknutí na aktivní scénu, ↶ Vrátit po spuštění, Ťuknutí na běžící skript, Přechod scén (s).
+- **Scény:** + Přidat scénu nebo skript.
+- **Rozložení:** Sloupce, Uspořádání, Seskupit, Posuvník jasu aktivní scény.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-scenes-card
@@ -87,3 +146,16 @@ scenes:
 Odezvu spuštění (✓, běžící skript pulzuje a ťuknutí ho zastaví) mají volitelně i karty Entity a Tlačítko: `run_feedback: true`.
 
 Další příklady: [docs/priklady/vi-scenes-card.yaml](../priklady/vi-scenes-card.yaml).
+
+## Časté otázky
+
+**Scéna přestane být hned zvýrazněná.**<br>
+Její světla změnilo něco jiného, nebo světlo hlásí trochu jinou hodnotu. Použij `active: last` nebo pomocníka.
+
+**Musím scény vypisovat?**<br>
+Ne, když vybereš pomocníka: dlaždice vzniknou z jeho možností.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

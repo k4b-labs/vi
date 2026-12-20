@@ -370,18 +370,24 @@ export const LIGHTS_MORE: IconDef[] = [
 
   // ---------- LED pásky ----------
   {
-    // LED pásek zahnutý do tvaru S.
+    // LED pásek složený na tři pruhy (koment O23): široký plochý pásek se zahnutými konci a viditelnými diodami.
     id: "led-strip-s",
     group: "lights",
     mdi: "mdi:led-strip-variant",
     draw: () => {
-      const d = "M6 9 H31 Q41 9 41 17 Q41 25 31 25 H17 Q7 25 7 33 Q7 41 17 41 H42";
+      // Krajní pruhy s ohybem, prostřední šikmo přes ně, konce ohybů jsou schované pod ním.
+      const bands = ["M5 10 H35 A5 5 0 0 1 35 20", "M13 28 A5 5 0 0 0 13 38 H43", "M9.6 28 L38.4 20"];
+      const leds = [[10, 10], [17.5, 10], [25, 10], [32.5, 10], [12, 27.3], [20, 25.1], [28, 22.9], [36, 20.7], [15.5, 38], [23, 38], [30.5, 38], [38, 38]];
+      const cap = (i: number) => (i === 2 ? "round" : "butt");
       return svg`
-        <path class="halo" d="${d}" fill="none" style="stroke: var(--_light)" stroke-width="12" stroke-linecap="round" stroke-opacity="0.22" />
-        <path d="${d}" fill="none" style="stroke: var(--_metal-dark)" stroke-width="4.5" stroke-linecap="round" />
-        <path class="shade-lit" d="${d}" fill="none" style="stroke: var(--_light)" stroke-width="4.5" stroke-linecap="round" />
-        <path d="${d}" fill="none" style="stroke: var(--_metal-light)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 4.2" />
-        <path class="bulb" d="${d}" fill="none" style="stroke: var(--vi-color-light, #fff)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 4.2" />
+        ${bands.map((d) => svg`<path class="halo" d="${d}" fill="none" style="stroke: var(--_light)" stroke-width="15" stroke-linecap="round" stroke-opacity="0.16" />`)}
+        ${bands.map(
+          (d, i) => svg`
+            ${i === 2 ? svg`<path d="${d}" fill="none" style="stroke: var(--_dark)" stroke-width="11.4" stroke-linecap="round" />` : ""}
+            <path d="${d}" fill="none" style="stroke: var(--_shade)" stroke-width="9" stroke-linecap="${cap(i)}" />
+            <path class="shade-lit" d="${d}" fill="none" style="stroke: var(--_light)" stroke-width="9" stroke-linecap="${cap(i)}" />`,
+        )}
+        ${leds.map(([x, y]) => svg`<circle cx="${x}" cy="${y}" r="1.7" style="fill: var(--_dark)" /><circle class="bulb" cx="${x}" cy="${y}" r="1.7" style="fill: var(--vi-color-light, #fff)" />`)}
       `;
     },
   },

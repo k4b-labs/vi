@@ -27,7 +27,7 @@ export const WEATHER: IconDef[] = [
   W("sunny", "mdi:weather-sunny", SUN),
   W("clear-night", "mdi:weather-night", MOON),
   W("partlycloudy", "mdi:weather-partly-cloudy", `<g transform="translate(9 -7) scale(0.78)">${SUN}</g><g class="move">${cloud("translate(-2 6) scale(0.94)")}</g>`),
-  W("cloudy", "mdi:weather-cloudy", `<g opacity="0.55">${cloud("translate(14 -3) scale(0.68)")}</g><g class="move">${cloud("translate(-1 3)")}</g>`),
+  W("cloudy", "mdi:weather-cloudy", `<g transform="translate(14 -3) scale(0.68)">${CLOUD.replace('fill="url(#s)"', `style="fill: color-mix(in srgb, var(--_metal-light) 50%, var(--_mback))"`)}</g><g class="move">${cloud("translate(-1 3)")}</g>`),
   W("fog", "mdi:weather-fog", `${cloud("translate(0 -9)")}<g class="move">${bar(8, 31, 32)}${bar(13, 37, 27)}${bar(7, 43, 24)}</g>`),
   W("rainy", "mdi:weather-rainy", `${UP}${drop(18, 33)}${drop(27, 35, "d2")}${drop(36, 33)}`),
   W("pouring", "mdi:weather-pouring", `${UP}${drop(14, 33)}${drop(22, 36, "d2")}${drop(30, 33)}${drop(38, 36, "d2")}`),

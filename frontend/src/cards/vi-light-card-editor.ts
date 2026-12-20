@@ -8,7 +8,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import type { CardSection, ModeCardConfig } from "./vi-mode-card";
+import type { CardPart, CardSection, ModeCardConfig } from "./vi-mode-card";
 import { actionField } from "../editor/action-field";
 import { POPUP_ACTION } from "../core/actions";
 import { extraLights, lightPresets, memberIds, type LightCardConfig, type LightLink, type MemberItem } from "./vi-light-card";
@@ -190,8 +190,37 @@ export class ViLightCardEditor extends ViModeCardEditor {
     return true;
   }
 
+  // ---------- minimalistická podoba: jen co se v ní uplatní (komenty O4–O15) ----------
+
+  protected minimalSwitch(): boolean {
+    return this.cfg.elements?.power_button !== false;
+  }
+
+  protected minimalSwitchField(): TemplateResult {
+    return switchField({ label: this.t("editor.el_power"), checked: this.minimalSwitch(), onChange: (v) => this.set("elements.power_button", v ? undefined : false) });
+  }
+
+  /** Svítidlo ze dvou částí má dva posuvníky jasu. */
+  protected minimalControlChoice(): boolean {
+    return !this.lcfg.entity_2;
+  }
+
+  protected minimalHint(): TemplateResult {
+    return html`<span class="hint">${this.t("minimal.hint_form")} ${this.t("minimal.hint_window")}</span>`;
+  }
+
+  protected minimalGestureParts() {
+    const parts = super.minimalGestureParts().filter((p) => p.id !== "value" || !this.lcfg.entity_2);
+    return [
+      ...parts.filter((p) => p.id !== "card"),
+      ...(this.minimalSwitch() ? [{ id: "power" as CardPart, def: this.t("tap.toggle") }] : []),
+      { id: "card" as CardPart, def: this.t("minimal.card_default"), extra: [POPUP_ACTION] },
+    ];
+  }
+
   protected sectionIds(): SectionId[] {
     const base = super.sectionIds();
+    if (this.minimalRow()) return base;
     const i = base.indexOf("values") + 1;
     return [...base.slice(0, i), "members", ...base.slice(i)];
   }
@@ -278,8 +307,10 @@ export class ViLightCardEditor extends ViModeCardEditor {
     return html`
       ${entityField({ hass: this.hass, label: t("light.ed_entity"), value: c.entity, domains: ["light"], onChange: (v) => this.setMain(v) })}
       <span class="hint">${t(group ? "light.ed_entity_group_hint" : "light.ed_entity_hint")}</span>
-      ${entityField({ hass: this.hass, label: t("light.ed_power"), value: c.power_entity, domains: ["sensor"], onChange: (v) => this.set("power_entity", v || undefined) })}
-      <span class="hint">${t("light.ed_power_hint")}</span>
+      ${this.minimalRow()
+        ? nothing
+        : html`${entityField({ hass: this.hass, label: t("light.ed_power"), value: c.power_entity, domains: ["sensor"], onChange: (v) => this.set("power_entity", v || undefined) })}
+            <span class="hint">${t("light.ed_power_hint")}</span>`}
       ${group
         ? nothing
         : html`${switchField({
@@ -381,7 +412,7 @@ export class ViLightCardEditor extends ViModeCardEditor {
       return html`
         ${numberField({ label: t("light.ed_transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), onChange: (v) => this.set("transition", v) })}
         ${numberField({ label: t("light.ed_min"), value: c.min_brightness, min: 1, max: 50, step: 1, hint: t("light.ed_min_hint"), onChange: (v) => this.set("min_brightness", v) })}
-        ${switchField({ label: t("light.ed_hide"), checked: c.hide_when_off === true, onChange: (v) => this.set("hide_when_off", v || undefined) })}
+        ${this.minimalRow() ? nothing : switchField({ label: t("light.ed_hide"), checked: c.hide_when_off === true, onChange: (v) => this.set("hide_when_off", v || undefined) })}
         ${super.renderSection(id)}
       `;
     if (id === "members") return this.renderMembers();

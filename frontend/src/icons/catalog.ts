@@ -77,7 +77,7 @@ export function viIconFor(icon: string | undefined): IconDef | undefined {
   return BY_ALIAS.get(icon) ?? BY_ALIAS.get(icon.replace(/-(off|on|hung|alt|outline)$/, ""));
 }
 
-// Společné přechody každé kresby: m = kov, b = kužel světla, s = stínidlo, l = rozsvícené stínidlo,
+// Společné přechody každé kresby: m = kov, b = kužel světla, b2 = kužel druhé části svítidla, s = stínidlo, l = rozsvícené stínidlo,
 // g = sklo žárovky, h = záře kolem žárovky, k = rozsvícené sklo. stop-color přes style, aby šly použít proměnné; pevné hodnoty jen jako výchozí ve var().
 // Id stačí pevná: každá ikona má vlastní shadow DOM.
 const DEFS = svg`<defs>
@@ -89,6 +89,10 @@ const DEFS = svg`<defs>
   <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" style="stop-color: var(--_light); stop-opacity: 0.9" />
     <stop offset="1" style="stop-color: var(--_light); stop-opacity: 0" />
+  </linearGradient>
+  <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" style="stop-color: var(--vi-icon-light-2, var(--_light)); stop-opacity: 0.9" />
+    <stop offset="1" style="stop-color: var(--vi-icon-light-2, var(--_light)); stop-opacity: 0" />
   </linearGradient>
   <linearGradient id="s" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0" style="stop-color: var(--_shade-edge)" />

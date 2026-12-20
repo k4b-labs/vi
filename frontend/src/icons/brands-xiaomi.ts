@@ -12,7 +12,7 @@ const def = brandDef("Xiaomi");
 const blades = (cx: number, cy: number, r: number) => svg`
   <g class="spin">
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" />
-    ${[0, 72, 144, 216, 288].map((a) => svg`<path d="M${cx} ${cy} Q${cx + r * 0.55} ${cy - r * 0.5} ${cx + r * 0.2} ${cy - r * 0.92} Q${cx - r * 0.1} ${cy - r * 0.5} ${cx} ${cy} Z" style="fill: var(--_metal-light)" opacity="0.7" transform="rotate(${a} ${cx} ${cy})" />`)}
+    ${[0, 72, 144, 216, 288].map((a) => svg`<path d="M${cx} ${cy} Q${cx + r * 0.55} ${cy - r * 0.5} ${cx + r * 0.2} ${cy - r * 0.92} Q${cx - r * 0.1} ${cy - r * 0.5} ${cx} ${cy} Z" style="fill: color-mix(in srgb, var(--_metal-light) 70%, var(--_mback))" transform="rotate(${a} ${cx} ${cy})" />`)}
   </g>`;
 
 export const BRANDS_XIAOMI: IconDef[] = [

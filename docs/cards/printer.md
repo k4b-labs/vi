@@ -8,14 +8,30 @@
 
 One card for Bambu Lab, OctoPrint, Moonraker / Klipper and PrusaLink printers: pick the print status sensor and the card finds the rest of the device by itself. It shows the time left and finish time, progress, nozzle, bed and chamber temperatures with targets while heating, layers, the print name, a picture of the model or a camera snapshot, and Pause, Resume and Stop.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-printer-en.png" width="380" alt="3D printer"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![3D printer card, 280 px](../snimky/tiskarna-280.png) | ![3D printer card, 380 px](../snimky/tiskarna-380.png) | ![3D printer card, 640 px](../snimky/tiskarna-640.png) |
+## What it can do
+
+- **Time left, finish time and progress,** layers and the name of the print.
+- **Nozzle, bed and chamber** temperatures, with the target while heating.
+- **Picture of the model** while printing, or a camera snapshot.
+- **Pause, Resume and Stop;** Stop always asks first.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – header and progress.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Printer, Picture, Find the device's entities, Print status, Time left / finish time, Nozzle, Bed, Chamber, Camera, Door.
+- **Presets and values:** Device buttons.
+- **Layout:** Time left and progress, Picture on the card.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
@@ -44,6 +60,19 @@ More examples (camera, own sensors, compact): [`../priklady/vi-printer-card.yaml
 
 Emergency stop and restart buttons are never added by themselves. Live video is in the [Camera](camera.md) card.
 
+## Questions and answers
+
+**My printer is not found.**<br>
+Pick the status, progress and time sensors by hand; any integration with such sensors works.
+
+**Why is there no emergency stop?**<br>
+On purpose: it is too easy to press by accident. You can add it yourself as a preset with a confirmation.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -56,14 +85,30 @@ Emergency stop and restart buttons are never added by themselves. Live video is 
 
 Jedna karta pro tiskárny Bambu Lab, OctoPrint, Moonraker / Klipper a PrusaLink: vyberte čidlo stavu tisku a zbytek zařízení si karta najde sama. Ukazuje zbývající čas a kdy bude hotovo, průběh, teploty trysky, podložky a komory (při nahřívání i cíl), vrstvy, název výtisku, obrázek modelu nebo snímek z kamery a tlačítka Pauza, Pokračovat a Stop.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-printer-cs.png" width="380" alt="3D tiskárna"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta 3D tiskárna, 280 px](../snimky/tiskarna-280.png) | ![Karta 3D tiskárna, 380 px](../snimky/tiskarna-380.png) | ![Karta 3D tiskárna, 640 px](../snimky/tiskarna-640.png) |
+## Co umí
+
+- **Zbývající čas, konec a průběh,** vrstvy a název tisku.
+- Teploty **trysky, podložky a komory,** při nahřívání i s cílem.
+- **Obrázek modelu** při tisku, nebo snímek z kamery.
+- **Pauza, Pokračovat a Stop;** Stop se vždy nejdřív zeptá.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – záhlaví a průběh.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Tiskárna, Obrázek, Najít entity zařízení, Stav tisku, Zbývá / hotovo v, Tryska, Podložka, Komora, Kamera, Dveře.
+- **Předvolby a hodnoty:** Tlačítka zařízení.
+- **Rozložení:** Zbývá a průběh, Obrázek na kartě.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -91,3 +136,16 @@ Další příklady (kamera, vlastní čidla, zjednodušená): [`../priklady/vi-p
 | `values`, `presets`, `status`, `actions`, `order` | Jako u ostatních karet Vi. |
 
 Nouzové zastavení a restart karta sama nikdy nepřidá. Živé video je v kartě [Kamera](camera.md#cesky).
+
+## Časté otázky
+
+**Moji tiskárnu karta nenajde.**<br>
+Vyber stav, průběh a čas ručně; funguje každá integrace, která taková čidla má.
+
+**Proč chybí nouzové zastavení?**<br>
+Schválně: snadno se zmáčkne omylem. Můžeš ho přidat jako předvolbu s potvrzením.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

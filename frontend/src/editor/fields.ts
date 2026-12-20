@@ -1,6 +1,7 @@
 // Sdílená pole editoru (vlastní, bez prvků ha-*). Každé pole má popisek, je ovladatelné
 // klávesnicí a chyba nebo upozornění se ukáže u pole (DESIGN.md, Pravidla editoru).
 import { Directive, directive, type PropertyPart } from "lit/directive.js";
+import { live } from "lit/directives/live.js";
 import { localize } from "../core/localize";
 import { html, nothing, type TemplateResult, noChange } from "lit";
 import type { HomeAssistant } from "../core/types";
@@ -326,7 +327,7 @@ export function entityField(o: {
 }): TemplateResult {
   return html`<vi-entity-picker
     .hass=${o.hass}
-    .value=${o.value ?? ""}
+    .value=${live(o.value ?? "")}
     .label=${o.label}
     .domains=${o.domains ?? []}
     @value-changed=${(e: CustomEvent<{ value: string }>) => o.onChange(e.detail.value)}

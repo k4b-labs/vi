@@ -8,14 +8,29 @@
 
 Home storage and BMS for a solar installation: state of charge with target and reserve, charging or discharging, time estimate, daily statistics, graph, battery cells with balancing, inverter modes, charging from the grid, discharging and target SoC.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-storage-en.png" width="380" alt="Home battery"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Home battery card, 280 px](../snimky/domaci-baterie-280.png) | ![Home battery card, 380 px](../snimky/domaci-baterie-380.png) | ![Home battery card, 640 px](../snimky/domaci-baterie-640.png) |
+## What it can do
+
+- **State of charge** with marks for the target and the reserve, and an estimate of when it is full or empty.
+- **Control:** inverter mode, charging from the grid, discharging, target SoC and reserve.
+- **Cells:** voltages as bars, the difference in mV, balancing and a warning.
+- **Daily statistics,** temperature, health and cycles, plus a graph.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – header and charge bar.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Battery state of charge (%), Find the device's entities, Power, Invert power sign, Capacity (kWh or entity), Inverter mode, Charge to, Reserve, Grid charge, Discharge, Cell voltage sensors, Warn from difference (mV).
+- **Layout:** Graph, Graph shows, Cells, Slider.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
@@ -50,13 +65,26 @@ The state-of-charge sensor is enough; power, daily energy, temperature, health, 
 | `elements` | Show or hide parts, e.g. `cells: false`. |
 | `layout` | `compact` (header and charge bar) or `minimal` (small tile). |
 
-Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in the Mode card doc ([`mode.md`](mode.md)).
+Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
 ## Tips
 
 - Start with the state-of-charge sensor only and add entities by hand where the automatic search misses something.
 - If charging shows as discharging, turn on `invert_power`.
 - Fill in `capacity` to get an estimate of the remaining time.
+
+## Questions and answers
+
+**What is the difference from the Batteries card?**<br>
+This card is for one home battery with an inverter. The Batteries card lists batteries in sensors, remotes and phones.
+
+**There is no time estimate.**<br>
+Fill in `capacity` in kWh; without it the time cannot be computed.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -70,14 +98,29 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 Domácí úložiště a BMS u fotovoltaiky: stav nabití s cílem a rezervou, nabíjí / vybíjí, odhad času, denní statistiky, graf, články s vyvažováním, režimy střídače, nabití ze sítě, vybíjení a cílové SoC.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-storage-cs.png" width="380" alt="Karta Domácí baterie"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta Domácí baterie, 280 px](../snimky/domaci-baterie-280.png) | ![Karta Domácí baterie, 380 px](../snimky/domaci-baterie-380.png) | ![Karta Domácí baterie, 640 px](../snimky/domaci-baterie-640.png) |
+## Co umí
+
+- **Úroveň nabití** se značkami cíle a rezervy a odhad, kdy bude plno nebo prázdno.
+- **Ovládání:** režim střídače, nabíjení ze sítě, vybíjení, cílové nabití a rezerva.
+- **Články:** napětí jako sloupky, rozdíl v mV, balancování a varování.
+- **Denní statistika,** teplota, zdraví a cykly, k tomu graf.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – záhlaví a proužek nabití.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Stav nabití baterie (%), Najít entity zařízení, Výkon, Otočit znaménko výkonu, Kapacita (kWh nebo entita), Režim střídače, Nabít do, Rezerva, Nabít ze sítě, Vybíjet, Čidla napětí článků, Varovat od rozdílu (mV).
+- **Rozložení:** Graf, Graf ukazuje, Články, Posuvník.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -89,7 +132,7 @@ capacity: 10.2
 graph_source: power
 ```
 
-Stačí čidlo stavu nabití; výkon, energie dnes, teplota, zdraví, cykly, články, vyvažování, režim střídače, cílové SoC a rezerva téhož zařízení se najdou samy. Další příklady (ručně zvolené ovládání a články, skript jako předvolba): [`../../priklady/vi-storage-card.yaml`](../priklady/vi-storage-card.yaml).
+Stačí čidlo stavu nabití; výkon, energie dnes, teplota, zdraví, cykly, články, vyvažování, režim střídače, cílové SoC a rezerva téhož zařízení se najdou samy. Další příklady (ručně zvolené ovládání a články, skript jako předvolba): [`../priklady/vi-storage-card.yaml`](../priklady/vi-storage-card.yaml).
 
 ## Volby
 
@@ -112,10 +155,23 @@ Stačí čidlo stavu nabití; výkon, energie dnes, teplota, zdraví, cykly, čl
 | `elements` | Zobrazení částí, např. `cells: false`. |
 | `layout` | `compact` (záhlaví a proužek nabití) nebo `minimal` (malá dlaždice). |
 
-Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) jsou popsané u karty Režim ([`mode.md`](mode.md#cesky)).
+Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 
 ## Tipy
 
 - Začni jen čidlem stavu nabití a entity doplň ručně tam, kde je automatické hledání nenašlo.
 - Když se nabíjení zobrazuje jako vybíjení, zapni `invert_power`.
 - Vyplň `capacity`, ať karta odhadne zbývající čas.
+
+## Časté otázky
+
+**Čím se liší od karty Baterie?**<br>
+Tahle je pro jedno domácí úložiště se střídačem. Karta Baterie vypisuje baterie v čidlech, ovladačích a telefonech.
+
+**Chybí odhad času.**<br>
+Vyplň `capacity` v kWh; bez ní se čas nedá spočítat.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

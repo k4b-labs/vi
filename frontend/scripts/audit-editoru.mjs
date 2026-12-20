@@ -1,12 +1,12 @@
 // Audit editorů (28. 11. 2026): otevře demo/audit-editoru.html (běžící `npm run demo`), u každé karty
 // rozbalí celý editor a uloží osnovu (sekce → skupiny → pole). Hlásí nepřeložené klíče („light.part_more“).
-// Použití: node scripts/audit-editoru.mjs [soubor-s-osnovou]
+// Použití: node scripts/audit-editoru.mjs [soubor-s-osnovou] [parametry stránky, např. "podoba=minimal&karty=light,mode"]
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
 const b = await chromium.launch({ channel: "chrome" });
 const p = await b.newPage();
 p.on("pageerror", (e) => console.log("CHYBA stránky:", e.message));
-await p.goto("http://localhost:5173/demo/audit-editoru.html");
+await p.goto(`http://localhost:5173/demo/audit-editoru.html${process.argv[3] ? `?${process.argv[3]}` : ""}`);
 await p.waitForFunction(() => window.__audit, null, { timeout: 120000 });
 const r = await p.evaluate(() => window.__audit);
 await b.close();

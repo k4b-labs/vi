@@ -40,7 +40,7 @@ export interface ResolvedValue {
 const lang = (hass?: HomeAssistant) => hass?.locale?.language ?? hass?.language ?? "en";
 
 /** Kolik času uplynulo („před 2 h“). Chybný čas = prázdný text. */
-export function relTime(iso: string | undefined, hass?: HomeAssistant, now = Date.now()): string {
+export function relTime(iso: string | undefined, hass?: HomeAssistant, now = Date.now(), style: "short" | "long" = "short"): string {
   const t = iso ? Date.parse(iso) : NaN;
   if (!Number.isFinite(t)) return "";
   const s = Math.round((t - now) / 1000);
@@ -48,7 +48,7 @@ export function relTime(iso: string | undefined, hass?: HomeAssistant, now = Dat
   const [v, unit]: [number, Intl.RelativeTimeFormatUnit] =
     abs < 60 ? [s, "second"] : abs < 3600 ? [Math.round(s / 60), "minute"] : abs < 86400 ? [Math.round(s / 3600), "hour"] : [Math.round(s / 86400), "day"];
   try {
-    return new Intl.RelativeTimeFormat(lang(hass), { numeric: "auto", style: "short" }).format(v, unit);
+    return new Intl.RelativeTimeFormat(lang(hass), { numeric: "auto", style }).format(v, unit);
   } catch {
     return "";
   }

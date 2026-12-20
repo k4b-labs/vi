@@ -6,12 +6,34 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A heat-recovery ventilation unit as a fan entity (`fan`): the ventilation level on a slider in %, the unit's presets (Auto, Boost, Night...), four temperatures (outdoor, supply, extract, exhaust) with the efficiency in the state ("Ventilating 60 % · efficiency 92 %"), CO₂ and humidity. Labels: filter due for replacement (based on a sensor in % or in remaining days, `filter_days`), bypass open, fault. The card finds the entities of the same device by itself (`auto_find`), and they can be overridden in the editor; a custom Boost (`boost_entity`: a switch, button, script) is added among the presets. The efficiency is calculated from the temperatures, or provided by a sensor (`efficiency_entity`). Layouts: normal, simplified (`layout: compact`) and minimalist (`layout: minimal`).
+A heat recovery ventilation unit with a `fan` entity: the level on a slider, the unit's presets, four air temperatures with the efficiency, CO₂ and humidity, and a diagram with the rooms.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-ventilation-en.png" width="380" alt="Ventilation card"></p>
+
+## What it can do
+
+- **Efficiency** computed from the temperatures or from a sensor.
+- **Timed Boost** with a countdown; the Vi integration restores the previous level, even after a restart of HA.
+- **Filter** by a sensor or by date, **bypass** and **fault** chips, service deadlines and a service book.
+- **CO₂ and humidity scales** with the healthy zone.
+- **Diagram** with ducts to the rooms or a picture, and a graph of air temperatures.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – header and slider.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Diagram:** Ducts, Picture, House in the diagram, Own house picture, ✎ Edit schema.
+- **Layout:** Unit diagram, Temperatures, Slider, Air temperature graph.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 **Timed Boost** (`boost_minutes`, default 30, `boost_durations`): a tap starts Boost, another stops it, a hold offers durations; the button counts down. When time is up, the Vi integration restores the previous level (it runs in HA and survives a restart). If the unit reports the remaining time, `boost_remaining_entity` is enough. **CO₂ and humidity scales** with zones (`scales: none | co2 | humidity | both`, limits `co2_range`, `humidity_range`). **Temperature graph** (`graph: schema | details`, `graph_period: 24h | 7d`). **Filter by date** (`filter_months` from pressing Reset or from a "filter" entry in the service book), `services` deadlines and a **service book** (`service_book: true`).
 
@@ -21,6 +43,19 @@ entity: fan.heat_recovery
 ```
 
 More samples: [docs/priklady/vi-ventilation-card.yaml](../priklady/vi-ventilation-card.yaml). Screenshots: `docs/snimky/rekuperace-*.png`.
+
+## Questions and answers
+
+**Do I need a special integration?**<br>
+No. Any unit with a `fan` entity works; sensors of the same device are found automatically and others can be picked by hand.
+
+**Boost did not end.**<br>
+Timed Boost needs the Vi integration running; check Settings → Devices & services → Vi.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -32,12 +67,34 @@ More samples: [docs/priklady/vi-ventilation-card.yaml](../priklady/vi-ventilatio
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Větrací jednotka s rekuperací jako entita ventilátoru (`fan`): stupeň větrání posuvníkem v %, předvolby jednotky (Auto, Boost, Noc…), čtyři teploty (venku, přívod, odtah, výfuk) s účinností ve stavu („Větrá 60 % · účinnost 92 %“), CO₂ a vlhkost. Štítky: filtr k výměně (podle čidla v % nebo ve zbývajících dnech, `filter_days`), bypass otevřený, porucha. Entity téhož zařízení karta najde sama (`auto_find`), v editoru jdou přepsat; vlastní Boost (`boost_entity`: přepínač, tlačítko, skript) přibude mezi předvolby. Účinnost se spočítá z teplot, nebo ji dá čidlo (`efficiency_entity`). Podoby: normální, zjednodušená (`layout: compact`) a minimalistická (`layout: minimal`).
+Rekuperační jednotka s entitou `fan`: výkon na posuvníku, předvolby jednotky, čtyři teploty vzduchu s účinností, CO₂ a vlhkost a schéma s místnostmi.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-ventilation-cs.png" width="380" alt="Karta Rekuperace"></p>
+
+## Co umí
+
+- **Účinnost** spočítaná z teplot nebo z čidla.
+- **Boost na čas** s odpočtem; předchozí výkon vrátí integrace Vi, i po restartu HA.
+- **Filtr** podle čidla nebo data, štítky **bypass** a **porucha**, termíny servisu a servisní knížka.
+- **Stupnice CO₂ a vlhkosti** se zdravým pásmem.
+- **Schéma** s rozvody do místností nebo obrázek a graf teplot vzduchu.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – záhlaví a posuvník.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Schéma:** Potrubí, Obrázek, Dům ve schématu, Vlastní obrázek domu, ✎ Upravit schéma.
+- **Rozložení:** Schéma jednotky, Teploty, Posuvník, Graf teplot vzduchu.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 **Boost na čas** (`boost_minutes`, výchozí 30, `boost_durations`): ťuknutí spustí Boost, další ho zastaví, podržení nabídne délky; tlačítko odpočítává. Po uplynutí vrátí předchozí stupeň integrace Vi (běží v HA, přežije restart). Hlásí-li zbývající čas jednotka, stačí `boost_remaining_entity`. **Stupnice CO₂ a vlhkosti** se zónami (`scales: none | co2 | humidity | both`, meze `co2_range`, `humidity_range`). **Graf teplot** (`graph: schema | details`, `graph_period: 24h | 7d`). **Filtr podle data** (`filter_months` od stisku Vynulovat nebo zápisu „filtr“ v servisní knize), termíny `services` a **servisní kniha** (`service_book: true`).
 
@@ -47,3 +104,16 @@ entity: fan.rekuperace
 ```
 
 Další ukázky: [docs/priklady/vi-ventilation-card.yaml](../priklady/vi-ventilation-card.yaml). Snímky: `docs/snimky/rekuperace-*.png`.
+
+## Časté otázky
+
+**Potřebuju zvláštní integraci?**<br>
+Ne. Stačí jednotka s entitou `fan`; čidla stejného zařízení se najdou sama, ostatní vybereš ručně.
+
+**Boost neskončil.**<br>
+Boost na čas hlídá integrace Vi; zkontroluj Nastavení → Zařízení a služby → Vi.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

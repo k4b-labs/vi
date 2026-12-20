@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 // Cíl chrome119: nejslabší podporované zařízení (Galaxy Tab S2, Android 7).
 // Produkční sestavení (výchozí) je bez vývojových nástrojů; testovací HA dostává `vite build --mode dev`.
 export default defineConfig(({ command, mode }) => ({
+  // Označení vývojové podoby v Nastavení Vi (deploy-ostry.ps1), ve vydání prázdné.
+  define: { __VI_BUILD__: JSON.stringify(process.env.VI_BUILD ?? "") },
   resolve: {
     alias:
       command !== "build" || mode === "dev"

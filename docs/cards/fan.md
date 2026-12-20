@@ -8,20 +8,36 @@
 
 Fan, air purifier or humidifier in one card: speed (dial or slider), presets, oscillation and direction, target humidity, and the air quality, humidity, temperature, filter and water tank sensors of the same device. The icon spins faster with higher speed, and chips such as "Refill water" or "Replace filter" appear when needed.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-fan-en.png" width="380" alt="Fan"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Fan card, 280 px](../snimky/ventilator-280.png) | ![Fan card, 380 px](../snimky/ventilator-380.png) | ![Fan card, 640 px](../snimky/ventilator-640.png) |
+## What it can do
+
+- **Speed** on a slider or a dial, **presets**, oscillation and direction.
+- **Air purifier:** PM2.5 with a scale of the healthy zone, filter wear and a reset button.
+- **Humidifier:** target humidity, modes and a “Refill water” chip.
+- **Sensors of the same device** are found automatically.
+- The icon spins faster with higher speed.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – one row with a slider.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Fan or humidifier, Find the device's entities, Humidity, Temperature, PM2.5, Water, Filter sensor, Filter life (days), Filter replaced button or date.
+- **Layout:** Slider, Humidity and PM2.5 scales, Icon spins with speed.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
 ```yaml
 type: custom:vi-fan-card
-entity: fan.obyvak
+entity: fan.living_room
 ```
 
 Presets, oscillation and direction show up when the fan supports them; the sensors of the same device are found automatically. More examples (purifier with hand-picked sensors, humidifier, compact form): [`../priklady/vi-fan-card.yaml`](../priklady/vi-fan-card.yaml).
@@ -42,13 +58,26 @@ Presets, oscillation and direction show up when the fan supports them; the senso
 | `consumables`, `consumables_show`, `consumables_low` | Consumable parts list: own list, which to show (`low` / `all` / `hidden`) and the wear threshold in % (default 10). |
 | `layout` | `compact` (one row with the dial replaced by a slider) or `minimal` (small tile). |
 
-Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `values`, `elements`, `css` …) are described in the Mode card doc ([`mode.md`](mode.md)).
+Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
 ## Tips
 
 - Pick just the fan entity first; sensors, presets and filter are usually found on their own.
 - A humidifier gets a dial for the target humidity and its modes; a "Refill water" chip appears when the tank is empty.
 - Use `layout: compact` in a grid, `minimal` for a small tile.
+
+## Questions and answers
+
+**A sensor is missing on the card.**<br>
+It belongs to another device in Home Assistant. Pick it by hand in Entities.
+
+**The oscillation item is not there.**<br>
+The fan does not report that it supports oscillation.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -62,14 +91,30 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 Ventilátor, čistička vzduchu nebo zvlhčovač v jedné kartě: rychlost (ovladač nebo posuvník), předvolby, kmitání a směr, cílová vlhkost a čidla téhož zařízení (kvalita vzduchu, vlhkost, teplota, filtr, nádržka na vodu). Ikona se točí rychleji s vyššími otáčkami; podle potřeby naskočí štítek „Doplnit vodu“ nebo „Vyměnit filtr“.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-fan-cs.png" width="380" alt="Karta Ventilátor"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta Ventilátor, 280 px](../snimky/ventilator-280.png) | ![Karta Ventilátor, 380 px](../snimky/ventilator-380.png) | ![Karta Ventilátor, 640 px](../snimky/ventilator-640.png) |
+## Co umí
+
+- **Rychlost** na posuvníku nebo ovladači, **předvolby**, kmitání a směr.
+- **Čistička:** PM2.5 se stupnicí zdravého pásma, opotřebení filtru a tlačítko vynulování.
+- **Zvlhčovač:** cílová vlhkost, režimy a štítek „Doplnit vodu“.
+- **Čidla stejného zařízení** se najdou sama.
+- Ikona se točí tím rychleji, čím vyšší je rychlost.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – jeden řádek s posuvníkem.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Ventilátor nebo zvlhčovač, Najít entity zařízení, Vlhkost, Teplota, PM2.5, Voda, Čidlo filtru, Životnost filtru (dny), Tlačítko nebo datum výměny filtru.
+- **Rozložení:** Posuvník, Stupnice vlhkosti a PM2.5, Ikona se točí podle rychlosti.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -78,7 +123,7 @@ type: custom:vi-fan-card
 entity: fan.obyvak
 ```
 
-Předvolby, kmitání a směr se ukážou, když je ventilátor umí; čidla téhož zařízení se najdou sama. Další příklady (čistička s ručně zvolenými čidly, zvlhčovač, zjednodušená podoba): [`../../priklady/vi-fan-card.yaml`](../priklady/vi-fan-card.yaml).
+Předvolby, kmitání a směr se ukážou, když je ventilátor umí; čidla téhož zařízení se najdou sama. Další příklady (čistička s ručně zvolenými čidly, zvlhčovač, zjednodušená podoba): [`../priklady/vi-fan-card.yaml`](../priklady/vi-fan-card.yaml).
 
 ## Volby
 
@@ -96,10 +141,23 @@ Předvolby, kmitání a směr se ukážou, když je ventilátor umí; čidla té
 | `consumables`, `consumables_show`, `consumables_low` | Spotřební díly: vlastní seznam, co ukázat (`low` / `all` / `hidden`) a práh opotřebení v % (výchozí 10). |
 | `layout` | `compact` (jeden řádek, posuvník místo ovladače) nebo `minimal` (malá dlaždice). |
 
-Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `values`, `elements`, `css` …) jsou popsané u karty Režim ([`mode.md`](mode.md#cesky)).
+Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 
 ## Tipy
 
 - Stačí zadat entitu ventilátoru; čidla, předvolby i filtr se většinou najdou sama.
 - Zvlhčovač dostane ovladač cílové vlhkosti a režimy; při prázdné nádržce naskočí štítek Doplnit vodu.
 - V mřížce použij `layout: compact`, pro malou dlaždici `minimal`.
+
+## Časté otázky
+
+**Na kartě chybí čidlo.**<br>
+V Home Assistantu patří k jinému zařízení. Vyber ho ručně v sekci Entity.
+
+**Chybí položka kmitání.**<br>
+Ventilátor nehlásí, že kmitání umí.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

@@ -6,16 +6,36 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A robot vacuum (`vacuum`) or lawn mower (`lawn_mower`). A row of **Clean / Pause / Home** (only what the robot supports; Stop, Locate and Spot optionally), the selected button = what the robot is doing, and it pulses while returning to the dock. The state shows the battery and when it was last active ("Docked · charging · 80 %"). **Rooms** as toggles: the selected ones turn white and the button changes to "Clean (2)". With HA 2026 the robot cleans **HA areas** (`vacuum.clean_area`), otherwise segments (`vacuum.send_command` `app_segment_clean` - Roborock, Xiaomi) or a custom service (Dreame, Valetudo). The card finds the battery, the error and the **consumables** (brushes, filter, sensors, mop) on the robot's device by itself; worn parts are shown with a bar and a Reset button, and an error and a low battery are labels. Optionally fan speed and a map (a camera or an image). The **Large picture** layout (`layout: picture`): instead of an icon with the name, a large robot icon or your own photo (`image`), with the state and controls below it. In the editor, a **Load rooms from the robot** button (HA 2026 `vacuum/get_segments` and the assigned areas). Problems reported by the device (binary "problem" sensors: full bin, low water) are labels. Proposal 40: without rooms in the editor the card **loads them from the robot by itself**; while cleaning, the state shows **room, area and time** and a **Cleaned** bar (device sensors); **Cleaning mode / Water / Mop** toggles (device selects); **station** buttons in the dock; a **map** found on the device as a label (or on the card, in Large picture instead of the icon); **saved cleanings** with a single tap.
+A robot vacuum (`vacuum`) or lawn mower (`lawn_mower`). Clean / Pause / Dock, rooms to choose, battery, consumables and a map – the card finds most of it on the robot's device by itself.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-robot-en.png" width="380" alt="Robot card"></p>
 
-From the same shared part (`parts/device-info.ts`), **Lock, Sensor and Security** have a low battery and device problems label (`battery_entity`, `battery_low`, `device_chips: false`), **Thermostat, Pool and Heating** have consumables (`consumables`, `consumables_show`, `consumables_low`), and **Lock, Thermostat and Switch** have the Large picture layout (`layout: picture`, `texts: { name: true }`).
+## What it can do
 
-![Robot card](../snimky/robot-380.png)
+- **Rooms:** choose them and the button changes to “Clean (2)”. They are loaded from the robot; HA areas, segments and own services work.
+- **While cleaning** the state shows the room, area and time with a progress bar.
+- **Cleaning mode, water and mop,** station buttons (empty the bin, wash the mop) and saved cleanings on one tap.
+- **Consumables** (brushes, filter, sensors, mop) with a Reset button.
+- **Map** as a chip, on the card or instead of the icon, or your own floor plan.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Large picture** (`layout: picture`) – a large icon, photo or map.
+- **Compact** (`layout: compact`) – a row with icons.
+- **Minimal** (`layout: minimal`) – a tile; tap cleans or pauses.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Robot (vacuum or mower), Battery, Robot error, Map (camera or image), Current room, Cleaned area, + Add part.
+- **Presets and values:** + Stop, + Locate, + Spot, + Add room, ↻ Load rooms from the robot, + Add cleaning.
+- **Layout:** Large picture, + Cleaning, + Map, + Maintenance, Own floor plan instead of the map.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-robot-card
@@ -49,7 +69,20 @@ robot_rules: { dock: [{ value: error, animation: double }] }
 layout: picture                          # picture = large picture, compact = a row with icons, minimal = a tile (tap = clean / pause)
 ```
 
-Examples: `docs/priklady/vi-robot-card.yaml`.
+Examples: [vi-robot-card.yaml](../priklady/vi-robot-card.yaml).
+
+## Questions and answers
+
+**The rooms do not work.**<br>
+Press *Load rooms from the robot*. For brands with their own service use `rooms_service` (see the YAML above).
+
+**Can I hide the consumables until they are worn?**<br>
+Yes, that is the default (`consumables_show: low`).
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -61,16 +94,36 @@ Examples: `docs/priklady/vi-robot-card.yaml`.
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Robotický vysavač (`vacuum`) nebo sekačka (`lawn_mower`). Řada **Uklidit / Pauza / Domů** (jen co robot umí; Stop, Najít a Bodově volitelně), vybrané tlačítko = co robot dělá, během návratu do doku pulzuje. Ve stavu baterie a kdy naposledy („V doku · nabíjí se · 80 %“). **Místnosti** jako přepínače: vybrané zbělají a tlačítko se změní na „Uklidit (2)“. Robot s HA 2026 uklidí **oblasti HA** (`vacuum.clean_area`), jinak segmenty (`vacuum.send_command` `app_segment_clean` – Roborock, Xiaomi) nebo vlastní služba (Dreame, Valetudo). Baterii, chybu a **spotřební díly** (kartáče, filtr, čidla, mop) najde karta u zařízení robota sama; opotřebené díly ukáže s proužkem a tlačítkem Vynulovat, chyba a slabá baterie jsou štítky. Volitelně sací výkon a mapa (kamera nebo obrázek). Podoba **Velký obrázek** (`layout: picture`): místo ikony s názvem velká ikona robota nebo vlastní fotka (`image`), pod ní stav a ovládání. V editoru tlačítko **Načíst místnosti z robota** (HA 2026 `vacuum/get_segments` a přiřazené oblasti). Problémy hlášené zařízením (binární čidla „problem“: plná nádoba, málo vody) jsou štítky. Návrh 40: bez místností v editoru je karta **načte z robota sama**; při úklidu ve stavu **místnost, plocha a čas** a proužek **Uklizeno** (čidla zařízení); přepínače **Režim úklidu / Voda / Mop** (výběry zařízení); tlačítka **stanice** v doku; **mapa** nalezená u zařízení jako štítek (nebo na kartě, ve Velkém obrázku místo ikony); **uložené úklidy** jedním ťuknutím.
+Robotický vysavač (`vacuum`) nebo sekačka (`lawn_mower`). Uklidit / Pauza / Domů, výběr místností, baterie, spotřební díly a mapa – většinu najde karta u zařízení robota sama.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-robot-cs.png" width="380" alt="Karta Robot"></p>
 
-Ze stejného sdíleného dílu (`parts/device-info.ts`) mají **Zámek, Senzor a Zabezpečení** štítek slabé baterie a problémů zařízení (`battery_entity`, `battery_low`, `device_chips: false`), **Termostat, Bazén a Topení** spotřební díly (`consumables`, `consumables_show`, `consumables_low`) a **Zámek, Termostat a Spínač** podobu Velký obrázek (`layout: picture`, `texts: { name: true }`).
+## Co umí
 
-![Karta Robot](../snimky/robot-380.png)
+- **Místnosti:** vybereš je a tlačítko se změní na „Uklidit (2)“. Načtou se z robota; fungují oblasti HA, segmenty i vlastní služby.
+- **Při úklidu** je ve stavu místnost, plocha a čas s proužkem průběhu.
+- **Režim úklidu, voda a mop,** tlačítka stanice (vysypat, umýt mop) a uložené úklidy na jedno ťuknutí.
+- **Spotřební díly** (kartáče, filtr, čidla, mop) s tlačítkem Vynulovat.
+- **Mapa** jako štítek, na kartě nebo místo ikony, případně vlastní půdorys.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Velký obrázek** (`layout: picture`) – velká ikona, fotka nebo mapa.
+- **Zjednodušená** (`layout: compact`) – řádek s ikonami.
+- **Minimalistická** (`layout: minimal`) – dlaždice; ťuknutí uklízí nebo pozastaví.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Robot (vysavač nebo sekačka), Baterie, Chyba robota, Mapa (kamera nebo obrázek), Aktuální místnost, Uklizená plocha, + Přidat díl.
+- **Předvolby a hodnoty:** + Stop, + Najít, + Bodově, + Přidat místnost, ↻ Načíst místnosti z robota, + Přidat úklid.
+- **Rozložení:** Velký obrázek, + Úklid, + Mapa, + Údržba, Vlastní půdorys místo mapy.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-robot-card
@@ -104,4 +157,17 @@ robot_rules: { dock: [{ value: error, animation: double }] }
 layout: picture                          # picture = velký obrázek, compact = řádek s ikonami, minimal = dlaždice (ťuknutí = uklidit / pauza)
 ```
 
-Příklady: `docs/priklady/vi-robot-card.yaml`.
+Příklady: [vi-robot-card.yaml](../priklady/vi-robot-card.yaml).
+
+## Časté otázky
+
+**Místnosti nefungují.**<br>
+Zmáčkni *Načíst místnosti z robota*. U značek s vlastní službou použij `rooms_service` (viz YAML výše).
+
+**Jde skrýt díly, dokud nejsou opotřebené?**<br>
+Ano, tak je to ve výchozím stavu (`consumables_show: low`).
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

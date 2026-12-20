@@ -6,14 +6,36 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-Photos from folders in **HA Media** (including subfolders), from URLs and from `image`, `camera` and `person` entities. The card shows only the photo. **Dragging** = next / previous, **holding** = pause, **tapping** = full screen (there another tap closes it, a hold shows the buttons). The **screensaver** shows photos with a clock across the whole screen after inactivity. Optionally a clock and a caption over the photo, buttons, a header, switches (below or over the photo), weather and More values (also over the photo). **Date and place from the photo** (EXIF, the place as an HA zone, nothing is sent to the internet), **memories** (this week in past years), choosing individual photos from Media in the editor. The screensaver supports a **motion sensor** and a **night mode**. The simplified and minimalist layouts show the current photo instead of an icon.
+A digital photo frame from your own pictures in Home Assistant Media, with a screensaver for a wall tablet. Nothing is sent to the internet.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-photo-en.png" width="380" alt="Photo frame card"></p>
 
-![Photo frame card](../snimky/foto-380.png)
+## What it can do
+
+- **Photos** from folders including subfolders, from addresses and from `image`, `camera` and `person` entities.
+- **Gestures:** drag for next / previous, hold to pause, tap for full screen.
+- **Screensaver** with a clock after inactivity, a motion sensor and a night mode.
+- **Date and place** from the photo (the place as a zone in HA) and **memories** – this week in past years.
+- Clock, weather, values and switches over the photo.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – a row with the current photo instead of the icon.
+- **Minimal** (`layout: minimal`) – a tile with the current photo.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** + Pick a folder, + Pick photos from Media, + Add picture.
+- **Content:** Next photo after (s), Order, Transition, Fit, Aspect ratio, Clock on the photo, Photo caption, Weather on the photo.
+- **Behaviour:** Memories, Screensaver after (min).
+- **Layout:** Header, Title on photo, Buttons on the photo.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-photo-card
@@ -47,6 +69,19 @@ night_to: '06:00'
 # night_entity: input_boolean.night
 ```
 
+## Questions and answers
+
+**Where do I upload the photos?**<br>
+Home Assistant → Media → My media, or copy them to the `media` folder.
+
+**The screensaver does not start.**<br>
+Set the minutes in Behaviour and keep the dashboard with the card open; the screensaver belongs to this card.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -57,14 +92,36 @@ night_to: '06:00'
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Fotky ze složek v **Médiích HA** (i s podsložkami), z adres a z entit `image`, `camera`, `person`. Na kartě je jen fotka. **Táhnutí** = další / předchozí, **podržení** = pozastavit, **ťuknutí** = celá obrazovka (tam další ťuknutí zavře, podržení ukáže tlačítka). **Spořič** ukáže po nečinnosti fotky s hodinami přes celou obrazovku. Volitelně hodiny a popisek přes fotku, tlačítka, záhlaví, přepínače (pod fotkou nebo na ní), počasí a Další hodnoty (i přes fotku). **Datum a místo z fotky** (EXIF, místo jako zóna HA, nic se neposílá na internet), **vzpomínky** (tento týden v minulých letech), výběr jednotlivých fotek z Médií v editoru. Spořič umí **čidlo pohybu** a **noční režim**. Zjednodušená a minimalistická podoba mají místo ikony aktuální fotku.
+Digitální fotorámeček z tvých obrázků v Médiích Home Assistantu, se spořičem pro tablet na zdi. Nic se neposílá na internet.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-photo-cs.png" width="380" alt="Karta Fotorámeček"></p>
 
-![Karta Fotorámeček](../snimky/foto-380.png)
+## Co umí
+
+- **Fotky** ze složek i podsložek, z adres a z entit `image`, `camera` a `person`.
+- **Gesta:** tažení další / předchozí, podržení pauza, ťuknutí celá obrazovka.
+- **Spořič** s hodinami po nečinnosti, čidlo pohybu a noční režim.
+- **Datum a místo** z fotky (místo jako zóna v HA) a **vzpomínky** – tento týden v minulých letech.
+- Hodiny, počasí, hodnoty a přepínače přes fotku.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – řádek s aktuální fotkou místo ikony.
+- **Minimalistická** (`layout: minimal`) – dlaždice s aktuální fotkou.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** + Vybrat složku, + Vybrat fotky z Médií, + Přidat obrázek.
+- **Obsah:** Další fotka po (s), Pořadí, Přechod, Výplň, Poměr stran, Hodiny na fotce, Popisek fotky, Počasí na fotce.
+- **Chování:** Vzpomínky, Spořič po nečinnosti (min).
+- **Rozložení:** Záhlaví, Název na fotce, Tlačítka na fotce.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-photo-card
@@ -97,3 +154,16 @@ night_from: '22:00'
 night_to: '06:00'
 # night_entity: input_boolean.noc
 ```
+
+## Časté otázky
+
+**Kam fotky nahraju?**<br>
+Home Assistant → Média → Moje média, nebo je zkopíruj do složky `media`.
+
+**Spořič se nespustí.**<br>
+Nastav minuty v Chování a nech otevřenou nástěnku s kartou; spořič patří k této kartě.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

@@ -23,7 +23,7 @@ import { actionField } from "../editor/action-field";
 import { confirmField } from "../editor/confirm-field";
 import type { ConfirmConfig } from "../parts/confirm";
 import { colorField, entityField, iconField, numberField, segmentedField, selectField, switchField, textField } from "../editor/fields";
-import { confirmOf, nodeColor, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, type ViHeatingCard } from "./vi-heating-card";
+import { confirmOf, nodeColor, nodeName, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, waterGradient, waterTarget, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatRun, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, type ViHeatingCard } from "./vi-heating-card";
 import { CURVE_ICONS, MODE_KEYS, type CurveConfig, type CurveMode, mqttTopic } from "./vi-heating-curve-card";
 import type { WindowConfig } from "./vi-settings-card";
 import type { TextSpec } from "../core/text-styles";
@@ -32,7 +32,7 @@ import { renderAnimRules } from "../editor/anim-rules-editor";
 import { renderTextStyle } from "../editor/font-settings";
 import { listRow, moveItem } from "../editor/row-drag";
 import { statusEditor } from "../editor/status-editor";
-import { faultRule, type StatusKind } from "../parts/status-chips";
+import { faultRule, moveFaultRule, type StatusKind } from "../parts/status-chips";
 import { gradientField } from "../editor/gradient-field";
 import type { AnimRule } from "../core/anim-rules";
 import type { Threshold } from "../core/thresholds";
@@ -1447,7 +1447,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     let n = 1;
     while (ids.has(`${type}${n}`)) n++;
     const p: HeatPartConfig = { id: `${type}${n}`, type, icon: TYPE_ICON[type] };
-    if (type === "dhw") p.temp_color = { on: true, ranges: DEFAULT_RANGES };
+    if (type === "dhw") p.temp_color = { on: true, smooth: true };
     // Nová část se nerozbalí (připomínka 60).
     this.saveParts([...this.parts(), p]);
     // Vlastní Řada hodnot: nová dlaždice se přidá i do ní (připomínka 174).
@@ -1508,7 +1508,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       keys: ["turn_on", "turn_off"],
       defaults: { turn_on: t("heat.confirm_on", { name: "{name}" }), turn_off: t("heat.confirm_off", { name: "{name}" }), change: "" },
       hint: t("heat.ed_confirm_text_hint"),
-      preview: (x) => x.replace(/\{name\}/g, name.toLowerCase()),
+      preview: (x) => x.replace(/\{name\}/g, name),
       // Bez potvrzení se uloží false (prázdný objekt by editor smazal a platilo by výchozí „obojí“).
       onChange: (c) => onChange(c && (c.turn_on || c.turn_off) ? c : false),
     })}</div>`;
@@ -1548,14 +1548,14 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const nodes = partNodes(p.type, p.nodes);
     const targets = this.parts()
       .filter((q) => q.id !== p.id)
-      .flatMap((q) => partNodes(q.type, q.nodes).map((n) => ({ value: `${q.id}.${n.id}`, label: `${q.name ?? t(`heat.type_${q.type}`)} · ${n.name ?? t(`heat.node_${n.id}`)}` })));
+      .flatMap((q) => partNodes(q.type, q.nodes).map((n) => ({ value: `${q.id}.${n.id}`, label: `${q.name ?? t(`heat.type_${q.type}`)} · ${n.name ?? nodeName(t, n.id)}` })));
     const save = (list: NodeConfig[]) => this.saveNodes(i, p, list);
     const upd = (j: number, patch: Partial<NodeConfig>) => save(nodes.map((n, k) => (k === j ? { ...n, ...patch } : n)));
     return html`<span class="hint">${t("heat.ed_nodes_hint")}</span>
       ${nodes.map(
         (n, j) => html`<div class="group node">
-          <p class="group-head node-head"><span class="node-dot" style=${`--_nc:${nodeColor(n, j)}`}></span>${n.name ?? t(`heat.node_${n.id}`)}</p>
-          ${textField({ label: t("heat.ed_node_name"), value: n.name, placeholder: t(`heat.node_${n.id}`), onChange: (v) => upd(j, { name: v || undefined }) })}
+          <p class="group-head node-head"><span class="node-dot" style=${`--_nc:${nodeColor(n, j)}`}></span>${n.name ?? nodeName(t, n.id)}</p>
+          ${textField({ label: t("heat.ed_node_name"), value: n.name, placeholder: nodeName(t, n.id), onChange: (v) => upd(j, { name: v || undefined }) })}
           ${colorField({ label: t("heat.ed_node_color"), value: n.color, inherited: NODE_COLORS[j % NODE_COLORS.length], clearLabel: t("editor.use_default"), onChange: (v) => upd(j, { color: v }) })}
           ${segmentedField<string>({ label: t("heat.ed_node_kind"), value: n.kind ?? "s", options: this.nodeKinds().map((k) => ({ value: k, label: t(`heat.kind_${k}`) })), onChange: (v) => upd(j, { kind: v as NodeConfig["kind"] }) })}
           ${selectField({ label: t("heat.ed_node_to"), value: n.to ?? "auto", options: [{ value: "auto", label: t("heat.to_auto") }, { value: "none", label: t("heat.to_none") }, ...targets.map((x) => ({ value: x.value, label: `→ ${x.label}` }))], onChange: (v) => upd(j, { to: v }) })}
@@ -1573,9 +1573,6 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const set = (patch: Partial<HeatPartConfig>) => this.patchPart(i, patch);
     const sub = (title: string, content: unknown, open = false) => html`<details class="subsec" ?open=${open}><summary><span>${title}</span></summary>${content}</details>`;
-    const g = this.geo.get(p.id);
-    const px = g ? g.x : p.x;
-    const py = g ? g.y : p.y;
     const show = p.value?.show ?? "both";
     return html`<div class="part-body">
       <span class="hint">${t("heat.ed_label_hint")}</span>
@@ -1583,14 +1580,6 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       ${textField({ label: t("heat.ed_label_name"), value: p.name, hint: t("heat.ed_label_name_hint"), onChange: (v) => set({ name: v || undefined }) })}
       ${show === "text" ? nothing : iconField({ hass: this.hass, label: t("heat.ed_icon"), value: p.icon, placeholder: TYPE_ICON.label, onChange: (v) => set({ icon: v || undefined }) })}
       ${show === "text" ? nothing : html`<span class="hint">${t("heat.ed_label_icon_hint")}</span>`}
-      ${this.view !== "schema" ? nothing : html`<div class="group">
-        <p class="group-head">${t("heat.ed_position")}</p>
-        <div class="pair">
-          ${numberField({ label: "X", value: px, step: 10, onChange: (v) => { if (v !== undefined) this.placePart(i, v, py ?? 0); } })}
-          ${numberField({ label: "Y", value: py, step: 10, onChange: (v) => { if (v !== undefined) this.placePart(i, px ?? 0, v); } })}
-        </div>
-        <span class="hint">${t("heat.ed_position_hint")}</span>
-      </div>`}
       ${sub(
         t("heat.ed_look"),
         html`${numberField({ label: t("heat.ed_label_size"), value: p.text_size, min: 10, max: 48, step: 1, placeholder: 16, onChange: (v) => set({ text_size: v === 16 ? undefined : v }) })}
@@ -2394,22 +2383,15 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const set = (patch: Partial<HeatPartConfig>) => this.patchPart(i, patch);
     const lines = p.lines ?? [];
+    // Nově zapnutá barva podle teploty přechází plynule (koment O40); dřív nastavené rozsahy zůstanou po stupních.
+    const smoothModes = ["smooth", "steps"] as const;
+    const wTarget = waterTarget(this.hass, p);
+    const water = waterGradient(p.temp_color?.gradient, wTarget);
+    const smooth = p.temp_color?.smooth ?? (p.temp_color?.on || p.temp_color?.text ? undefined : true);
     const sub = (title: string, content: unknown) => html`<details class="subsec"><summary><span>${title}</span></summary>${content}</details>`;
-    const g = this.geo.get(p.id);
-    // Skutečná poloha z náhledu (část, která by překryla sousední, karta odsune).
-    const px = g ? g.x : p.x;
-    const py = g ? g.y : p.y;
     // Energie (návrh 12): zařízení společné pro obě schémata; dlaždice jen ve Zjednodušeném, pilulka jen ve Vlastním.
     const dev = this.imageAllowed();
     const img = this.isImg();
-    const position = this.view !== "schema" ? nothing : html`<div class="group">
-        <p class="group-head">${t("heat.ed_position")}</p>
-        <div class="pair">
-          ${numberField({ label: "X", value: px, step: 10, onChange: (v) => { if (v !== undefined) this.placePart(i, v, py ?? 0); } })}
-          ${numberField({ label: "Y", value: py, step: 10, onChange: (v) => { if (v !== undefined) this.placePart(i, px ?? 0, v); } })}
-        </div>
-        <span class="hint">${t("heat.ed_position_hint")}</span>
-      </div>`;
     const look = sub(
       t("heat.ed_look"),
       html`${this.tileBgField(t, p.bg_mode ?? (p.bg ? "color" : "default"), p.bg, true, (mode, color) => set({ bg_mode: mode === "default" ? undefined : (mode as HeatPartConfig["bg_mode"]), bg: color }))}
@@ -2425,7 +2407,6 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       ${iconField({ hass: this.hass, label: t("heat.ed_icon"), value: p.icon, placeholder: TYPE_ICON[p.type], onChange: (v) => set({ icon: v || undefined }) })}
       ${iconField({ hass: this.hass, label: t(dev ? "heat.dev_icon_zero" : "heat.ed_icon_off"), value: p.icon_off, placeholder: p.icon || TYPE_ICON[p.type], onChange: (v) => set({ icon_off: v || undefined }) })}
       <span class="hint">${t("heat.ed_icon_hint")}</span>
-      ${dev ? nothing : position}
       ${sub(
         t("heat.ed_show"),
         html`${this.fieldRow(t("heat.ed_run"), p.run, (f) => set({ run: f ? { ...p.run, entity: f.entity } : undefined }), false,
@@ -2448,7 +2429,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
           </div>
           ${p.type === "circulation"
             ? html`${entityField({ hass: this.hass, label: t("heat.ed_manual"), value: p.manual?.entity, domains: ["input_boolean", "switch"], onChange: (v) => set({ manual: v ? { entity: v } : undefined }) })}
-                ${entityField({ hass: this.hass, label: t("heat.ed_pump"), value: p.pump?.entity, domains: ["switch", "binary_sensor", "input_boolean"], onChange: (v) => set({ pump: v ? { entity: v } : undefined }) })}`
+                ${!p.pump?.entity || p.since ? nothing : entityField({ hass: this.hass, label: t("heat.ed_pump"), value: p.pump?.entity, domains: ["switch", "binary_sensor", "input_boolean"], onChange: (v) => set({ pump: v ? { entity: v } : undefined }) })}`
             : nothing}
           ${p.type === "booster" ? this.stagesEditor(i, p) : nothing}
           ${p.type === "dhw" || p.type === "house" || p.type === "buffer" || p.type === "source" ? html`<div class="group">${this.stepEditor(i, p)}</div>` : nothing}`,
@@ -2459,9 +2440,17 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       ${p.type === "dhw" || p.type === "buffer"
         ? sub(
             t("heat.ed_temp_color"),
-            html`${switchField({ label: p.type === "dhw" ? t("heat.ed_tc_drop") : t("heat.ed_tc_on"), checked: !!p.temp_color?.on, onChange: (v) => set({ temp_color: { ...p.temp_color, on: v || undefined, ranges: p.temp_color?.ranges ?? DEFAULT_RANGES } }) })}
-              ${switchField({ label: t("heat.ed_tc_text"), checked: !!p.temp_color?.text, onChange: (v) => set({ temp_color: { ...p.temp_color, text: v || undefined, ranges: p.temp_color?.ranges ?? DEFAULT_RANGES } }) })}
+            html`${switchField({ label: p.type === "dhw" ? t("heat.ed_tc_drop") : t("heat.ed_tc_on"), checked: !!p.temp_color?.on, onChange: (v) => set({ temp_color: { ...p.temp_color, on: v || undefined, smooth } }) })}
+              ${switchField({ label: t("heat.ed_tc_text"), checked: !!p.temp_color?.text, onChange: (v) => set({ temp_color: { ...p.temp_color, text: v || undefined, smooth } }) })}
               ${p.temp_color?.on || p.temp_color?.text
+                ? segmentedField<string>({ label: t("heat.ed_tc_mode"), value: p.temp_color.smooth ? "smooth" : "steps", options: (smoothModes).map((v) => ({ value: v, label: t(`heat.ed_tc_${v}`) })), onChange: (v) => set({ temp_color: { ...p.temp_color, smooth: v === "smooth" } }) })
+                : nothing}
+              ${(p.temp_color?.on || p.temp_color?.text) && p.temp_color.smooth
+                ? html`${entityField({ hass: this.hass, label: t("heat.ed_tc_target"), value: p.temp_color.target, domains: ["number", "input_number", "sensor", "climate", "water_heater"], onChange: (v) => set({ temp_color: { ...p.temp_color, target: v || undefined } }) })}
+                  <span class="hint">${t("heat.ed_tc_target_hint")}${wTarget === undefined ? nothing : html` <b>${t("heat.ed_tc_target_now", { value: String(wTarget) })}</b>`}</span>
+                  ${gradientField({ t, value: p.temp_color.gradient, lo: water.from, hi: water.to, at: water.at, atColor: water.at_color, unit: "°C", defaults: waterGradient(undefined, wTarget), onChange: (v) => set({ temp_color: { ...p.temp_color, gradient: v } }) })}`
+                : nothing}
+              ${(p.temp_color?.on || p.temp_color?.text) && !p.temp_color.smooth
                 ? html`${(p.temp_color.ranges ?? DEFAULT_RANGES).map((r, k) => html`<div class="pair">
                       ${numberField({ label: t("heat.ed_tc_to"), value: r.to, onChange: (v) => set({ temp_color: { ...p.temp_color, ranges: (p.temp_color!.ranges ?? DEFAULT_RANGES).map((x, j) => (j === k ? { ...x, to: v ?? x.to } : x)) } }) })}
                       <vi-color-picker .label=${t("heat.ed_tc_color")} .value=${r.color} @value-changed=${(e: CustomEvent<{ value: string }>) => set({ temp_color: { ...p.temp_color, ranges: (p.temp_color!.ranges ?? DEFAULT_RANGES).map((x, j) => (j === k ? { ...x, color: e.detail.value } : x)) } })}></vi-color-picker>
@@ -2480,7 +2469,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       )}
       ${this.view === "list" ? sub(t("heat.ed_row_sizes"), this.rowEditor(p, set)) : nothing}
       ${dev ? nothing : nodes}
-      ${dev && !img ? sub(t("heat.dev_tile"), html`${position}${look}${nodes}`) : nothing}
+      ${dev && !img ? sub(t("heat.dev_tile"), html`${look}${nodes}`) : nothing}
       ${dev && img ? this.devicePill(p) : nothing}
       ${sub(
         t("editor.section_advanced"),
@@ -2556,6 +2545,15 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       moveRules: (from, to, count) => this.moveKeyedRules("st", count, from, to),
       dropRules: (k) => this.dropKeyedRules("st", k),
       hasFaultRule: (e) => (this.animRules().card ?? []).some((r) => r.entity === e),
+      onFaultEntity: (from, to) => {
+        const all = this.animRules();
+        const card = moveFaultRule(this.hass, all.card ?? [], from, to);
+        if (card === all.card) return;
+        const { card: _old, ...rest } = all;
+        void _old;
+        const next = card.length ? { ...rest, card } : rest;
+        this.set("anim_rules", Object.keys(next).length ? next : undefined);
+      },
       onFaultRule: (e) => {
         const all = this.animRules();
         if ((all.card ?? []).some((r) => r.entity === e)) return;
@@ -2707,8 +2705,8 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
         ${(pipes.animation ?? "dash") !== "none" ? numberField({ label: t("heat.ed_pipe_speed"), value: pipes.speed, min: 0.25, max: 4, step: 0.25, placeholder: 1, hint: t("heat.ed_pipe_speed_hint"), onChange: (v) => setPipes({ speed: v === 1 ? undefined : v }) }) : nothing}
         ${numberField({ label: t("heat.ed_pipe_width"), value: pipes.width, min: 2, max: 12, step: 1, placeholder: 6, hint: t("heat.ed_pipe_width_hint"), onChange: (v) => setPipes({ width: v === 6 ? undefined : v }) })}
         ${full ? nothing : colorField({ label: t("heat.ed_flow_pipe_color"), value: pipes.supply, inherited: t("editor.use_default"), preview: String(tv("color-heat")), clearLabel: t("editor.use_default"), onChange: (v) => setPipes({ supply: v || undefined }) })}
-        ${entityField({ hass: this.hass, label: t("heat.ed_cooling"), value: c.cooling?.entity, onChange: (v) => this.set("cooling", v ? { entity: v } : undefined) })}
-        ${!energy && (pipes.animation ?? "dash") !== "none"
+        ${!c.cooling?.entity ? nothing : entityField({ hass: this.hass, label: t("heat.ed_cooling"), value: c.cooling?.entity, onChange: (v) => this.set("cooling", v ? { entity: v } : undefined) })}
+        ${/* Koment O29: rychlost podle průtoku a Chlazení jen tam, kde už jsou nastavené (jdou tu zrušit). */ !energy && Object.keys(pipes.flow_entities ?? {}).length && (pipes.animation ?? "dash") !== "none"
           ? html`<details class="subsec">
               <summary><span>${t("heat.ed_flow_rate")}</span>${Object.keys(pipes.flow_entities ?? {}).length ? html`<small>${Object.keys(pipes.flow_entities ?? {}).length}</small>` : nothing}</summary>
               <span class="hint">${t("heat.ed_flow_rate_hint")}</span>
@@ -2775,7 +2773,7 @@ ${pipesBox}
   private tagsEditor(always = false): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     // Štítky stavu zvlášť od tlačítek (připomínky 58, 62); pořadí přetažením (připomínka 94).
-    const order = tagOrder(this.parts(), this.hc.tag_items);
+    const order = tagOrder(this.parts(), this.hc.tag_items).filter((id) => id !== "cooling" || !!this.hc.cooling?.entity);
     const hide = Array.isArray(this.hc.tag_hide) ? this.hc.tag_hide : [];
     const label = (id: string) => {
       if (id === "cooling") return t("heat.tag_cooling");
@@ -2998,7 +2996,7 @@ ${pipesBox}
     const nameOf = (pid: string, nid: string) => {
       const p = parts.find((q) => q.id === pid);
       const n = p ? partNodes(p.type, p.nodes).find((x) => x.id === nid) : undefined;
-      return `${p ? (p.name ?? t(`heat.type_${p.type}`)) : pid} · ${n?.name ?? t(`heat.node_${nid}`)}`;
+      return `${p ? (p.name ?? t(`heat.type_${p.type}`)) : pid} · ${n?.name ?? nodeName(t, nid)}`;
     };
     return `${nameOf(l.a[0], l.a[1])} → ${nameOf(l.b[0], l.b[1])}`;
   }
@@ -3037,6 +3035,44 @@ ${pipesBox}
     });
   }
 
+  /**
+   * Kdy potrubí teče (koment O16): bez entity podle propojených dlaždic; s entitami, když platí kterákoli nebo
+   * všechny. Platí pro celou trasu, ve společném úseku se animace potrubí sčítají.
+   */
+  private pipeRunFields(l: Link): TemplateResult {
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const id = linkId(l);
+    const ps = this.hc.pipe_settings?.[id] ?? {};
+    const runs = (Array.isArray(ps.run) ? ps.run : ps.run ? [ps.run] : []).filter((r) => r?.entity);
+    const save = (list: HeatRun[]) => this.setPipe(id, { run: list.length ? list : undefined, ...(list.length > 1 ? {} : { run_mode: undefined }) });
+    const w = l.when;
+    const auto = w.type === "source" ? w.source : "part" in w ? w.part : undefined;
+    const p = this.parts().find((x) => x.id === auto);
+    return html`<div class="group">
+      <p class="group-head">${t("heat.pipe_run")}</p>
+      ${runs.map(
+        (r, i) => html`<div class=${runs.length > 1 ? "group cond" : "cond"} data-cond=${i}>${runs.length > 1 ? html`<p class="group-head">${t("heat.pipe_run_n", { n: String(i + 1) })}</p>` : nothing}${entityField({ hass: this.hass, label: t("heat.img_run"), value: r.entity, onChange: (v) => save(v ? runs.map((x, j) => (j === i ? { entity: v } : x)) : runs.filter((_, j) => j !== i)) })}
+        ${textField({
+          label: t("heat.img_run_state"),
+          value: Array.isArray(r.state) ? r.state.join(", ") : r.state,
+          placeholder: "on / > 0",
+          hint: i === runs.length - 1 ? t("heat.pipe_run_hint") : undefined,
+          onChange: (v) => save(runs.map((x, j) => (j === i ? { ...x, state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()).filter(Boolean) : v) : undefined } : x))),
+        })}</div>`,
+      )}
+      ${entityField({ hass: this.hass, label: runs.length ? t("heat.pipe_run_more") : t("heat.img_run"), value: "", onChange: (v) => v && save([...runs, { entity: v }]) })}
+      ${runs.length > 1
+        ? segmentedField<"any" | "all">({
+            label: t("heat.pipe_run_mode"),
+            value: ps.run_mode === "all" ? "all" : "any",
+            options: (["any", "all"] as const).map((v) => ({ value: v, label: t(`heat.pipe_run_${v}`) })),
+            onChange: (v) => this.setPipe(id, { run_mode: v === "all" ? v : undefined }),
+          })
+        : nothing}
+      <span class="hint">${runs.length || !p ? nothing : t("heat.pipe_run_auto", { name: p.name ?? t(`heat.type_${p.type}`) })} ${t("heat.pipe_run_shared")}</span>
+    </div>`;
+  }
+
   private pipeGroup(l: Link): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const c = this.hc;
@@ -3050,6 +3086,7 @@ ${pipesBox}
         options: (["forward", "reverse", "none"] as const).map((d) => ({ value: d, label: t(`heat.dir_${d}`) })),
         onChange: (v) => this.setPipe(id, { direction: v === "forward" ? undefined : v }),
       })}
+      ${l.kind === "e" ? nothing : this.pipeRunFields(l)}
       ${l.kind === "e" && l.when.type === "power" ? this.energyColorField(l) : colorField({ label: t("heat.ed_pipe_color"), value: ps.color, inherited: kindColor[l.kind] ?? KIND_DEFAULT[l.kind] ?? "#ff8a3a", clearLabel: t("editor.use_default"), onChange: (v) => this.setPipe(id, { color: v }) })}
       ${ps.path || ps.via ? html`<button type="button" class="secondary" @click=${() => (this.remember(), this.setPipe(id, { path: undefined, via: undefined }))}>↺ ${t("heat.ed_pipe_auto")}</button>` : nothing}`;
   }

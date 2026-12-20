@@ -171,7 +171,7 @@ export class ViSettingsCard extends ViModeCard {
     if (!r.entity) return;
     const on = isOnState(this.stateOf(r.entity)?.state);
     if (r.confirm !== false) {
-      const text = this.t(on ? "heat.confirm_off" : "heat.confirm_on", { name: this.nameOf(r).toLowerCase() });
+      const text = this.t(on ? "heat.confirm_off" : "heat.confirm_on", { name: this.nameOf(r) });
       if (!(await this.confirm.ask(text))) return;
     }
     await this.callService("homeassistant", on ? "turn_off" : "turn_on", { entity_id: r.entity });
@@ -232,7 +232,7 @@ export class ViSettingsCard extends ViModeCard {
           label: name,
           lang: this.uiLang(),
           onSelect: async (opt) => {
-            if (r.confirm !== false && opt !== st?.state && !(await this.confirm.ask(this.t("settings.confirm_select", { name: name.toLowerCase(), option: opt })))) return;
+            if (r.confirm !== false && opt !== st?.state && !(await this.confirm.ask(this.t("settings.confirm_select", { name, option: opt })))) return;
             await this.callService(r.entity!.split(".")[0] === "input_select" ? "input_select" : "select", "select_option", { entity_id: r.entity, option: opt });
           },
         })}</div>`;

@@ -6,7 +6,7 @@
 // Změny se hned ukážou v náhledu, do HA se zapíšou až tlačítkem Uložit.
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
-import { VI_VERSION } from "../const";
+import { VI_BUILD, VI_VERSION } from "../const";
 import { localize, languageOf } from "../core/localize";
 import type { HomeAssistant, SettingsScope } from "../core/types";
 import { getSettings, onSettingsChange, saveTokens } from "../core/settings-sync";
@@ -338,7 +338,7 @@ export class ViPanel extends LitElement {
         <h2>${this.t("panel2.info")}</h2>
         <dl>
           <dt>${this.t("panel.version")}</dt>
-          <dd>${VI_VERSION}</dd>
+          <dd>${VI_VERSION}${VI_BUILD ? ` + ${VI_BUILD}` : ""}</dd>
           <dt>${this.t("panel.user")}</dt>
           <dd>${user ? `${user.name} (${user.is_admin ? this.t("panel.admin") : this.t("panel.not_admin")})` : "–"}</dd>
           <dt>${this.t("panel.language")}</dt>

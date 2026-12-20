@@ -22,12 +22,17 @@ const flame = (x: number, y: number, s: number) => svg`
   </g>`;
 
 /** Lopatky ventilátoru kolem středu (pohled zepředu nebo zespodu, točí se ve své rovině). */
-const blades = (cx: number, cy: number, r: number, n: number) => svg`
+const blades = (cx: number, cy: number, r: number, n: number, dark = false) => svg`
   <g class="spin" style="transform-box: view-box; transform-origin: ${cx}px ${cy}px">
     ${Array.from({ length: n }, (_, i) => (360 / n) * i).map(
-      (a) => svg`<path d="M${cx} ${cy} C${cx - r * 0.35} ${cy - r * 0.45} ${cx - r * 0.2} ${cy - r} ${cx + r * 0.15} ${cy - r} C${cx + r * 0.4} ${cy - r * 0.9} ${cx + r * 0.3} ${cy - r * 0.4} ${cx} ${cy} Z" fill="url(#s)" transform="rotate(${a} ${cx} ${cy})" />`,
+      (a) => svg`<path d="M${cx} ${cy} C${cx - r * 0.35} ${cy - r * 0.45} ${cx - r * 0.2} ${cy - r} ${cx + r * 0.15} ${cy - r} C${cx + r * 0.4} ${cy - r * 0.9} ${cx + r * 0.3} ${cy - r * 0.4} ${cx} ${cy} Z" style="fill: ${dark ? "color-mix(in srgb, var(--vi-color-light, #fff) 42%, var(--_dark))" : "url(#s)"}" transform="rotate(${a} ${cx} ${cy})" />`,
     )}
   </g>`;
+
+/** Střed vrtule: kov je poloprůhledný, proto pod ním plná barva, ať lopatky neprosvítají. */
+const hub = (cx: number, cy: number, r: number) => svg`
+  <circle cx="${cx}" cy="${cy}" r="${r}" style="fill: var(--_dark)" />
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#m)" />`;
 
 /** Kapka (voda): hrot nahoře, kulatá dole; s = měřítko (1 ≈ 9 jednotek vysoká). */
 function drop(x: number, y: number, s: number): string {
@@ -136,10 +141,10 @@ export const CLIMATE: IconDef[] = [
     aliases: ["mdi:heat-pump", "mdi:heat-pump-outline"],
     draw: () => svg`
       <rect x="4" y="7" width="40" height="32" rx="3" fill="url(#s)" />
-      <circle cx="18" cy="23" r="12" style="fill: var(--_metal-dark)" />
-      ${blades(18, 23, 10, 3)}
+      <circle cx="18" cy="23" r="12" style="fill: var(--_dark)" />
+      ${blades(18, 23, 10, 3, true)}
       <circle cx="18" cy="23" r="12" fill="none" style="stroke: var(--_metal-light)" stroke-width="0.8" opacity="0.7" />
-      <circle cx="18" cy="23" r="2.2" fill="url(#m)" />
+      ${hub(18, 23, 2.2)}
       ${[13, 17, 21, 25, 29, 33].map((y) => svg`<rect x="33" y="${y}" width="8" height="1.2" rx="0.6" style="fill: var(--_metal-dark)" opacity="0.6" />`)}
       ${led(37, 10)}
       <rect x="8" y="39" width="6" height="4" fill="url(#m)" />
@@ -155,10 +160,10 @@ export const CLIMATE: IconDef[] = [
       <rect x="6" y="2" width="36" height="41" rx="3" fill="url(#s)" />
       ${[12.5, 31.5].map(
         (cy) => svg`
-          <circle cx="19" cy="${cy}" r="8.6" style="fill: var(--_metal-dark)" />
-          ${blades(19, cy, 7.2, 3)}
+          <circle cx="19" cy="${cy}" r="8.6" style="fill: var(--_dark)" />
+          ${blades(19, cy, 7.2, 3, true)}
           <circle cx="19" cy="${cy}" r="8.6" fill="none" style="stroke: var(--_metal-light)" stroke-width="0.8" opacity="0.7" />
-          <circle cx="19" cy="${cy}" r="1.6" fill="url(#m)" />`,
+          ${hub(19, cy, 1.6)}`,
       )}
       ${[8, 12, 16, 20, 24, 28, 32, 36].map((y) => svg`<rect x="31" y="${y}" width="8" height="1.2" rx="0.6" style="fill: var(--_metal-dark)" opacity="0.6" />`)}
       ${led(35, 5)}
@@ -281,17 +286,18 @@ export const CLIMATE: IconDef[] = [
     mdi: "mdi:water-boiler",
     aliases: ["mdi:water-boiler", "mdi:water-boiler-alert", "mdi:water-boiler-off", "mdi:water-thermometer"],
     draw: () => {
-      const coil = "M19 30 q1.25 -4 2.5 0 t2.5 0 t2.5 0 t2.5 0";
+      // Stejná spirála jako akumulační nádrž (koment O50); kapka má barvu podle teploty (--_drop), i když se neohřívá.
+      const coil = "M17 26.3 H30.5 Q32.5 28.2 30.5 30.1 H17.5 Q15.5 32 17.5 33.9 H31";
       return svg`
-        <rect x="18" y="35" width="2.4" height="11" fill="url(#m)" />
-        <rect x="27.6" y="35" width="2.4" height="11" fill="url(#m)" />
-        <rect x="14" y="3" width="20" height="38" rx="9" fill="url(#s)" />
-        <path d="${drop(24, 14, 0.8)}" style="fill: var(--_metal-light)" opacity="0.7" />
-        <path class="shade-lit" d="${drop(24, 14, 0.8)}" style="fill: var(--_cold)" />
-        <rect x="17.5" y="24" width="13" height="11" rx="2" style="fill: var(--_dark)" />
-        <g opacity="0.35"><rect class="halo" x="17.5" y="24" width="13" height="11" rx="2" style="fill: var(--_heat)" /></g>
-        <path d="${coil}" fill="none" style="stroke: var(--_metal-dark)" stroke-width="1.4" stroke-linecap="round" />
-        <path class="shade-lit heatwave" d="${coil}" fill="none" style="stroke: var(--_heat)" stroke-width="1.5" stroke-linecap="round" />
+        <rect x="14" y="35" width="2.8" height="11" fill="url(#m)" />
+        <rect x="31.2" y="35" width="2.8" height="11" fill="url(#m)" />
+        <rect x="9" y="3" width="30" height="39" rx="11" fill="url(#s)" />
+        <path d="${drop(24, 13.5, 1.1)}" style="fill: var(--_drop, var(--_metal-light))" />
+        <path class="shade-lit" d="${drop(24, 13.5, 1.1)}" style="fill: var(--_drop, var(--_cold))" />
+        <rect x="14" y="23.5" width="20" height="13" rx="2" style="fill: var(--_dark)" />
+        <g opacity="0.35"><rect class="halo" x="14" y="23.5" width="20" height="13" rx="2" style="fill: var(--_heat)" /></g>
+        <path d="${coil}" fill="none" style="stroke: var(--_metal-dark)" stroke-width="1.6" stroke-linecap="round" />
+        <path class="shade-lit heatwave" d="${coil}" fill="none" style="stroke: var(--_heat)" stroke-width="1.7" stroke-linecap="round" />
       `;
     },
   },
@@ -479,8 +485,8 @@ export const CLIMATE: IconDef[] = [
       <circle cx="35.5" cy="36" r="4.6" style="fill: var(--_metal-dark)" />
       ${blades(12.5, 36, 4, 3)}
       ${blades(35.5, 36, 4, 3)}
-      <circle cx="12.5" cy="36" r="1.2" fill="url(#m)" />
-      <circle cx="35.5" cy="36" r="1.2" fill="url(#m)" />
+      ${hub(12.5, 36, 1.2)}
+      ${hub(35.5, 36, 1.2)}
       ${led(24, 38)}
     `,
   },
@@ -528,7 +534,7 @@ export const CLIMATE: IconDef[] = [
       <circle cx="24" cy="24" r="16" style="fill: var(--_metal-dark)" />
       ${blades(24, 24, 14, 5)}
       <circle cx="24" cy="24" r="16" fill="none" style="stroke: var(--_metal-light)" stroke-width="0.9" opacity="0.8" />
-      <circle cx="24" cy="24" r="3.4" fill="url(#m)" />
+      ${hub(24, 24, 3.4)}
       <circle class="bulb" cx="24" cy="24" r="1.5" style="fill: var(--_on)" />
     `,
   },

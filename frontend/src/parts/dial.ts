@@ -85,6 +85,8 @@ export class DialController implements ReactiveController {
   private pointerId?: number;
   /** Dotyk: začátek, dokud se prst nepohne o TOUCH_SLOP (ťuknutí ani rolování hodnotu nemění). */
   private touchStart?: { x: number; y: number };
+  /** Hodnota (u rozsahu obě) před tažením: přerušené tažení ji vrátí. */
+  private from?: { value: number; pair?: [number, number] };
 
   constructor(
     private host: ReactiveControllerHost,
@@ -126,6 +128,7 @@ export class DialController implements ReactiveController {
     const k = 200 / (box.width || 200);
     if (Math.hypot((e.clientX - box.left) * k - CX, (e.clientY - box.top) * k - CY) < DEAD_R) return;
     this.pointerId = e.pointerId;
+    this.from = { value: r.value, pair: r.pair && [...r.pair] };
     try {
       el.setPointerCapture(e.pointerId);
     } catch {
@@ -203,6 +206,21 @@ export class DialController implements ReactiveController {
     this.sent?.stop();
     this.sent = undefined;
     if (v !== undefined) this.send(v);
+    this.host.requestUpdate();
+  };
+
+  /** Tažení přerušil telefon (gesto Zpět, lišta oznámení, dlaň): nic neodeslat, stejně jako posuvník. */
+  onPointerCancel = (e: PointerEvent): void => {
+    if (this.pointerId !== e.pointerId) return;
+    const sent = this.sent;
+    sent?.stop();
+    this.pointerId = undefined;
+    this.touchStart = undefined;
+    this.dragValue = undefined;
+    this.sent = undefined;
+    // Něco už odešlo během tažení: vrátit hodnotu před tažením.
+    const back = this.from?.pair ? this.from.pair[this.dragWhich] : this.from?.value;
+    if (sent?.used && back !== undefined) this.send(back);
     this.host.requestUpdate();
   };
 
@@ -710,7 +728,7 @@ export function renderDial(o: DialOptions, c: DialController): TemplateResult {
         @pointerdown=${c.onPointerDown}
         @pointermove=${c.onPointerMove}
         @pointerup=${c.onPointerEnd}
-        @pointercancel=${c.onPointerEnd}
+        @pointercancel=${c.onPointerCancel}
         @touchstart=${c.onTouchStart}
         @touchmove=${c.onTouchMove}
         @keydown=${c.onKeyDown}

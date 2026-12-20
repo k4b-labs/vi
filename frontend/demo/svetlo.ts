@@ -16,6 +16,8 @@ add("light.vypnuto", "off", { friendly_name: "Ložnice", supported_color_modes: 
 add("light.nedostupne", "unavailable", { friendly_name: "Terasa" });
 add("light.resonate_horni", "on", { friendly_name: "Resonate horní", ...ct(2700, 200) });
 add("light.resonate_dolni", "off", { friendly_name: "Resonate dolní", ...ct(2700, 0) });
+add("light.ensis_horni", "on", { friendly_name: "Ensis horní", icon: "hue:ensis", ...ct(2700, 240) });
+add("light.ensis_dolni", "on", { friendly_name: "Ensis dolní", icon: "hue:ensis", supported_color_modes: ["color_temp", "hs"], color_mode: "hs", brightness: 120, hs_color: [220, 80], rgb_color: [51, 120, 255], min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500 });
 add("light.pasek", "on", { friendly_name: "LED pásek", supported_color_modes: ["hs"], color_mode: "hs", brightness: 220, hs_color: [190, 90], rgb_color: [20, 200, 255], effect_list: ["Duha", "Svíčka", "Disko"], effect: "Svíčka" });
 add("light.pasek_dlouhy", "on", { friendly_name: "LED pásek (hodně efektů)", supported_color_modes: ["hs"], color_mode: "hs", brightness: 200, hs_color: [300, 80], rgb_color: [230, 40, 230], effect_list: ["Duha", "Svíčka", "Disko", "Oheň", "Oceán", "Les", "Západ slunce", "Polární záře", "Pulz", "Stroboskop", "Vánoce", "Halloween", "Party", "Klid", "Čtení", "Noc"], effect: "Party" });
 add("light.kuchyn_skupina", "on", { friendly_name: "Kuchyň (skupina)", entity_id: ["light.bila", "light.jas", "light.vypnuto"], ...ct(3500, 200) });
@@ -52,6 +54,13 @@ const cases: [string, Record<string, unknown>][] = [
   ["Kolo v okně", { entity: "light.barevne", color_wheel: "popup" }],
   ["Kolo na kartě", { entity: "light.barevne", color_wheel: "card" }],
   ["Kolo pod kartou", { entity: "light.barevne", color_wheel: "below" }],
+  // Komenty O1–O3, O24, O25 z ostrého HA: nízká minimalistická podoba s přepínačem, dvě části, skupina.
+  ["Minimalistická malá", { entity: "light.obyvak", layout: "minimal", minimal_size: "s", minimal: { value: false } }],
+  ["Minimalistická velká", { entity: "light.barevne", layout: "minimal", minimal_size: "l" }],
+  ["Minimalistická, dvě části", { entity: "light.ensis_horni", entity_2: "light.ensis_dolni", name: "Jídelní stůl", layout: "minimal", minimal_size: "s" }],
+  ["Minimalistická, svítí jen dolní", { entity: "light.vypnuto", entity_2: "light.ensis_dolni", icon: "hue:ensis", name: "Jídelní stůl", layout: "minimal" }],
+  ["Minimalistická, ikona vpravo", { entity: "light.kuchyn_skupina", layout: "minimal", minimal_size: "s", icon: "vi:hue-bulb-gu10-group", minimal: { swap: true } }],
+  ["Minimalistická, nedostupné", { entity: "light.nedostupne", layout: "minimal" }],
 ];
 const grid = document.getElementById("grid")!;
 for (const [name, cfg] of cases) {

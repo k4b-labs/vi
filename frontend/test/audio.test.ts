@@ -130,6 +130,37 @@ describe("Audio: ekvalizér, obrázek, Přehrávač s ovladačem, časovač", ()
     h.states["select.p"] = { entity_id: "select.p", state: "Film", attributes: { options: ["Plochý", "Film"] } };
     return h as unknown as HomeAssistant;
   };
+  it("ekvalizér: přerušené tažení vrátí pásmo, zvednutí prstu hodnotu odešle a číslo sedí i po změně odjinud", async () => {
+    const call = vi.fn(async () => undefined);
+    const el = await mount({ entity: "media_player.r", eq: { display: "card", bands: [{ entity: "number.b" }] } }, eqHass(call));
+    const sent = () => (call.mock.calls as unknown as [string, string, { value: number }][]).map((c) => c[2].value);
+    const vt = el.shadowRoot!.querySelector(".eqband .vt") as HTMLElement;
+    const label = () => el.shadowRoot!.querySelector(".eqband b")!.textContent;
+    vt.getBoundingClientRect = () => ({ left: 0, top: 0, width: 20, height: 200, right: 20, bottom: 200, x: 0, y: 0 }) as DOMRect;
+    vt.setPointerCapture = () => undefined;
+    const ev = (type: string, clientY: number) => vt.dispatchEvent(new PointerEvent(type, { clientY, pointerId: 1 }));
+    ev("pointerdown", 100);
+    ev("pointercancel", 0);
+    expect(sent()).toEqual([]);
+    expect(label()).toBe("+3");
+    ev("pointerdown", 100);
+    ev("pointermove", 0);
+    expect(sent().length).toBe(1);
+    expect(label()).not.toBe("+3");
+    ev("pointercancel", 0);
+    expect(sent().at(-1)).toBe(3);
+    expect(label()).toBe("+3");
+    ev("pointerdown", 100);
+    ev("pointerup", 100);
+    expect(sent().length).toBe(3);
+    expect(sent().at(-1)).not.toBe(3);
+    const h = { ...el.hass!, states: { ...el.hass!.states } }; // změní se jen pásmo
+    h.states["number.b"] = { ...h.states["number.b"], state: "5" };
+    el.hass = h;
+    await el.updateComplete;
+    expect(label()).toBe("+5");
+  });
+
   it("ekvalizér na kartě: předvolby, pásmo, uložení vlastní předvolby", async () => {
     const call = vi.fn(async () => undefined);
     const el = await mount({ entity: "media_player.r", eq: { display: "card", preset_entity: "select.p", bands: [{ entity: "number.b" }] } }, eqHass(call));

@@ -125,6 +125,17 @@ export function faultRule(hass: HomeAssistant | undefined, entity: string): Anim
   return { entity, ...cond, animation: "pulse", color: "#ff5d5d", intensity: 80 };
 }
 
+/**
+ * Automatické pravidlo poruchy jde za štítkem (koment O39): štítek dostal jinou entitu nebo zmizel, pravidlo se
+ * přepíše nebo odebere. Pravidlo, které uživatel upravil, zůstane. Beze změny vrátí stejné pole.
+ */
+export function moveFaultRule(hass: HomeAssistant | undefined, rules: AnimRule[], from: string, to: string | undefined): AnimRule[] {
+  const auto = (r: AnimRule) => r.entity === from && r.animation === "pulse" && r.color === "#ff5d5d" && r.intensity === 80;
+  if (from === to || !rules.some(auto)) return rules;
+  const has = rules.some((r) => r.entity === to);
+  return rules.flatMap((r) => (!auto(r) ? [r] : to && !has ? [faultRule(hass, to)] : []));
+}
+
 export interface ChipGestures {
   down: (e: PointerEvent) => void;
   move: (e: PointerEvent) => void;

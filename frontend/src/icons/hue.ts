@@ -7,6 +7,19 @@ import { BULB_A60, bulb, drawA60, filamentBulb, screwBase } from "./lights";
 
 const BRAND = "Philips Hue";
 
+/** Bodovka GU10: hrnek s kolíky, svítící čelo a kužel světla. */
+const GU10_BODY = "M16.5 8 H31.5 Q33 8 33.3 9.5 L35 25 Q24 28 13 25 L14.7 9.5 Q15 8 16.5 8 Z";
+const gu10 = () => svg`
+  <path class="beam" d="M13.5 26 H34.5 L44 47.5 H4 Z" fill="url(#b)" />
+  <rect x="19" y="3" width="2.4" height="5.5" rx="1" fill="url(#m)" />
+  <rect x="26.6" y="3" width="2.4" height="5.5" rx="1" fill="url(#m)" />
+  <ellipse cx="20.2" cy="3.4" rx="2" ry="1" fill="url(#m)" />
+  <ellipse cx="27.8" cy="3.4" rx="2" ry="1" fill="url(#m)" />
+  <path d="${GU10_BODY}" fill="url(#g)" />
+  <path d="M16.5 8 H31.5 L32 12 H16 Z" style="fill: var(--_metal-dark)" opacity="0.5" />
+  <ellipse class="bulb" cx="24" cy="25.6" rx="10.8" ry="2.2" style="fill: var(--vi-color-light, #fff)" />
+`;
+
 export const HUE: IconDef[] = [
   {
     id: "hue-bulb-a60",
@@ -56,16 +69,7 @@ export const HUE: IconDef[] = [
     model: "GU10",
     mdi: "mdi:spotlight",
     aliases: ["hue:bulb-spot", "hue:bulb-spot-hung", "hue:bulb-gu10", "phu:hue-gu10"],
-    draw: () => svg`
-      <path class="beam" d="M13.5 26 H34.5 L44 47.5 H4 Z" fill="url(#b)" />
-      <rect x="19" y="3" width="2.4" height="5.5" rx="1" fill="url(#m)" />
-      <rect x="26.6" y="3" width="2.4" height="5.5" rx="1" fill="url(#m)" />
-      <ellipse cx="20.2" cy="3.4" rx="2" ry="1" fill="url(#m)" />
-      <ellipse cx="27.8" cy="3.4" rx="2" ry="1" fill="url(#m)" />
-      <path d="M16.5 8 H31.5 Q33 8 33.3 9.5 L35 25 Q24 28 13 25 L14.7 9.5 Q15 8 16.5 8 Z" fill="url(#g)" />
-      <path d="M16.5 8 H31.5 L32 12 H16 Z" style="fill: var(--_metal-dark)" opacity="0.5" />
-      <ellipse class="bulb" cx="24" cy="25.6" rx="10.8" ry="2.2" style="fill: var(--vi-color-light, #fff)" />
-    `,
+    draw: gu10,
   },
   {
     // Reflektor BR30: závit nahoře, tělo se rozšiřuje do velkého svítícího čela.
@@ -104,11 +108,31 @@ export const HUE: IconDef[] = [
     brand: BRAND,
     mdi: "mdi:lightbulb-group",
     aliases: ["hue:bulb-group", "mdi:lightbulb-group", "mdi:lightbulb-group-outline", "mdi:lightbulb-multiple", "mdi:lightbulb-multiple-outline"],
-    // Zadní dvě žárovky první, přední přes ně.
+    // Zadní dvě žárovky první, přední přes ně; žárovky se překrývají (koment O21). Pod přední je tmavý
+    // podklad, aby přes poloprůhledné sklo neprosvítaly zadní.
     draw: () => svg`
-      <g transform="translate(-4.8 2) scale(0.6)">${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}</g>
-      <g transform="translate(24 2) scale(0.6)">${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}</g>
-      <g transform="translate(9.6 13) scale(0.6)">${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}</g>
+      <g transform="translate(-4.4 -1.4) scale(0.74)">${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}</g>
+      <g transform="translate(16.9 -1.4) scale(0.74)">${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}</g>
+      <g transform="translate(6.2 11.4) scale(0.74)">
+        <path d="${BULB_A60}" style="fill: var(--_dark); stroke: var(--_dark)" stroke-width="3" stroke-linejoin="round" />
+        ${bulb(BULB_A60, { cx: 24, cy: 18, r: 22 }, screwBase(31, 11))}
+      </g>
+    `,
+  },
+  {
+    // Skupina bodovek GU10: tři bodovky přes sebe (koment O22).
+    id: "hue-bulb-gu10-group",
+    group: "hue",
+    brand: BRAND,
+    mdi: "mdi:spotlight",
+    aliases: ["hue:bulb-group-spot", "hue:bulb-group-spot-hung"],
+    draw: () => svg`
+      <g transform="translate(-4 0) scale(0.76)">${gu10()}</g>
+      <g transform="translate(15.5 0) scale(0.76)">${gu10()}</g>
+      <g transform="translate(5.8 9.5) scale(0.76)">
+        <path d="${GU10_BODY}" style="fill: var(--_dark); stroke: var(--_dark)" stroke-width="3" stroke-linejoin="round" />
+        ${gu10()}
+      </g>
     `,
   },
 ];

@@ -8,21 +8,37 @@
 
 Kitchen-style timer for a Home Assistant `timer` helper: a large countdown with a progress bar, Start, Pause, Cancel, duration presets, an "add a minute" button and a Done chip when the time runs out.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-timer-en.png" width="380" alt="Timer"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Timer card, 280 px](../snimky/casovac-280.png) | ![Timer card, 380 px](../snimky/casovac-380.png) | ![Timer card, 640 px](../snimky/casovac-640.png) |
+## What it can do
+
+- **Large countdown** with a progress bar, readable from across the kitchen.
+- **Start, Pause, Cancel** and **+ minute** while it runs.
+- **Duration presets** you choose.
+- **Done** chip after the time runs out, for as long as you want.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – header and bar.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Timer.
+- **Presets and values:** Durations (minutes), Add minutes, Cancel, Show Done for (s).
+- **Layout:** Countdown and bar, Switch (start / pause).
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
 ```yaml
 type: custom:vi-timer-card
-entity: timer.kuchyn
-name: Minutka
+entity: timer.kitchen
+name: Kitchen timer
 durations: [1, 3, 5, 8, 12, 20]
 add_minutes: 2
 cancel: false
@@ -44,13 +60,26 @@ Without further options the presets are 5, 10, 15 and 30 minutes. More examples:
 | `elements` | Show or hide parts, e.g. `progress: false` hides the progress bar. |
 | `layout` | `compact` (header and bar) or `minimal` (small tile). |
 
-Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in the Mode card doc ([`mode.md`](mode.md)).
+Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
 ## Tips
 
 - Create the timer under Settings → Devices & services → Helpers; the card needs nothing else.
 - Short custom `durations` (e.g. 1, 3, 5) suit a kitchen tablet.
 - Use `compact` to fit several timers into a grid.
+
+## Questions and answers
+
+**Can the timer ring?**<br>
+The card only shows and controls it. Make an automation with the trigger “timer finished” that plays a sound or sends a notification.
+
+**Does it keep running when I close the dashboard?**<br>
+Yes, the timer runs in Home Assistant.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -64,14 +93,30 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 Minutka pro pomocníka Home Assistantu `timer`: velký odpočet s proužkem průběhu, Spustit, Pozastavit, Zrušit, předvolby délek, tlačítko „přidat minutu“ a štítek Hotovo po doběhnutí.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-timer-cs.png" width="380" alt="Karta Časovač"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta Časovač, 280 px](../snimky/casovac-280.png) | ![Karta Časovač, 380 px](../snimky/casovac-380.png) | ![Karta Časovač, 640 px](../snimky/casovac-640.png) |
+## Co umí
+
+- **Velký odpočet** s proužkem, čitelný přes celou kuchyň.
+- **Start, Pauza, Zrušit** a **+ minuta** za běhu.
+- **Předvolby délek**, které si zvolíš.
+- Štítek **Hotovo** po doběhnutí, na jak dlouho chceš.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – záhlaví a proužek.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Časovač.
+- **Předvolby a hodnoty:** Délky (minuty), Přidat minut, Zrušit, Hotovo svítí (s).
+- **Rozložení:** Odpočet a proužek, Vypínač (spustit / pozastavit).
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -84,7 +129,7 @@ add_minutes: 2
 cancel: false
 ```
 
-Bez dalších voleb jsou předvolby 5, 10, 15 a 30 minut. Další příklady: [`../../priklady/vi-timer-card.yaml`](../priklady/vi-timer-card.yaml).
+Bez dalších voleb jsou předvolby 5, 10, 15 a 30 minut. Další příklady: [`../priklady/vi-timer-card.yaml`](../priklady/vi-timer-card.yaml).
 
 ## Volby
 
@@ -100,10 +145,23 @@ Bez dalších voleb jsou předvolby 5, 10, 15 a 30 minut. Další příklady: [`
 | `elements` | Zobrazení částí, např. `progress: false` skryje proužek. |
 | `layout` | `compact` (záhlaví a proužek) nebo `minimal` (malá dlaždice). |
 
-Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) jsou popsané u karty Režim ([`mode.md`](mode.md#cesky)).
+Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 
 ## Tipy
 
 - Časovač založ v Nastavení → Zařízení a služby → Pomocníci; karta nic dalšího nepotřebuje.
 - Krátké vlastní `durations` (např. 1, 3, 5) se hodí na kuchyňský tablet.
 - Více časovačů vedle sebe v mřížce: `compact`.
+
+## Časté otázky
+
+**Umí časovač zazvonit?**<br>
+Karta ho jen ukazuje a ovládá. Udělej automatizaci se spouštěčem „časovač skončil“, která přehraje zvuk nebo pošle upozornění.
+
+**Běží dál, když zavřu nástěnku?**<br>
+Ano, časovač běží v Home Assistantu.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

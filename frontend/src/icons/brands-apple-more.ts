@@ -90,7 +90,7 @@ export const BRANDS_APPLE_MORE: IconDef[] = [
     <rect x="12" y="43" width="24" height="2" rx="1" style="fill: var(--_metal-dark)" />`),
   // iMac G3: průsvitná barevná „kapka“ s obrazovkou.
   def("apple-imac-g3", "iMac G3", "mdi:desktop-classic", () => svg`
-    <path d="M8 10 Q8 4 14 4 H34 Q40 4 40 10 V34 Q40 42 32 42 H16 Q8 42 8 34 Z" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.55" />
+    <path d="M8 10 Q8 4 14 4 H34 Q40 4 40 10 V34 Q40 42 32 42 H16 Q8 42 8 34 Z" style="fill: color-mix(in srgb, var(--vi-color-accent-1, #35c6ff) 55%, var(--_mback))" />
     <path d="M8 10 Q8 4 14 4 H34 Q40 4 40 10 V34 Q40 42 32 42 H16 Q8 42 8 34 Z" fill="url(#s)" opacity="0.5" />
     <rect x="12" y="8" width="24" height="20" rx="2" style="fill: var(--_dark)" />
     <rect class="shade-lit" x="14" y="10" width="20" height="16" rx="1" fill="url(#k)" opacity="0.8" />
@@ -108,7 +108,7 @@ export const BRANDS_APPLE_MORE: IconDef[] = [
     <circle cx="24" cy="33" r="3" fill="url(#m)" />`),
   def("apple-ipod-shuffle", "iPod shuffle", "mdi:ipod", () => svg`
     ${shadow(svg`<rect x="12" y="12" width="24" height="24" rx="3" />`)}
-    <rect x="12" y="12" width="24" height="24" rx="3" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.7" />
+    <rect x="12" y="12" width="24" height="24" rx="3" style="fill: color-mix(in srgb, var(--vi-color-accent-1, #35c6ff) 70%, var(--_mback))" />
     <circle cx="24" cy="24" r="8" style="fill: var(--_metal-light)" opacity="0.8" />
     <circle cx="24" cy="24" r="3" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.7" />
     <path class="pulse" d="M8 20 Q6 24 8 28 M40 20 Q42 24 40 28" fill="none" style="stroke: var(--_on)" stroke-width="1.4" stroke-linecap="round" />`),

@@ -8,14 +8,27 @@
 
 Where people are: photo, home, away or zone name, since when and the phone battery. One person or the whole household.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-person-en.png" width="380" alt="Person"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Person card, 280 px](../snimky/osoba-280.png) | ![Person card, 380 px](../snimky/osoba-380.png) | ![Person card, 640 px](../snimky/osoba-640.png) |
+## What it can do
+
+- **Photo, place and since when;** a zone shows its name.
+- **Phone battery,** red when low.
+- **The whole household** in one card, or one person.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – photos in a row, a green ring means home.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** + Add person, Phone battery, Low battery below (%), Since when.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
@@ -41,13 +54,26 @@ The phone battery is found at the location source of each person. More examples 
 | `low` | Low phone battery threshold in % (default 20). |
 | `layout` | `compact` (photos in a row, green ring = home) or `minimal`. |
 
-Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in the Mode card doc ([`mode.md`](mode.md)).
+Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
 ## Tips
 
 - A photo comes from the person's picture in Home Assistant.
 - Set `battery_entity` when the battery sensor is not found automatically.
 - `compact` with several people gives a slim "who is home" strip.
+
+## Questions and answers
+
+**A person is always away.**<br>
+Assign a device tracker to the person in Settings → People.
+
+**The battery is missing.**<br>
+Pick the battery sensor of the phone in `battery_entity`.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -61,14 +87,27 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 Kde jsou lidé: fotka, doma, pryč nebo zóna, od kdy a baterie telefonu. Jedna osoba i celá domácnost.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-person-cs.png" width="380" alt="Karta Osoba"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta Osoba, 280 px](../snimky/osoba-280.png) | ![Karta Osoba, 380 px](../snimky/osoba-380.png) | ![Karta Osoba, 640 px](../snimky/osoba-640.png) |
+## Co umí
+
+- **Fotka, místo a odkdy;** u zóny je její název.
+- **Baterie telefonu,** slabá červeně.
+- **Celá domácnost** v jedné kartě, nebo jeden člověk.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – fotky v řadě, zelený kroužek znamená doma.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** + Přidat osobu, Baterie telefonu, Slabá baterie pod (%), Od kdy.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -81,7 +120,7 @@ entities:
 show_since: false
 ```
 
-Baterie telefonu se najde u zdroje polohy každé osoby. Další příklady (celá domácnost, jen fotky): [`../../priklady/vi-person-card.yaml`](../priklady/vi-person-card.yaml).
+Baterie telefonu se najde u zdroje polohy každé osoby. Další příklady (celá domácnost, jen fotky): [`../priklady/vi-person-card.yaml`](../priklady/vi-person-card.yaml).
 
 ## Volby
 
@@ -94,10 +133,23 @@ Baterie telefonu se najde u zdroje polohy každé osoby. Další příklady (cel
 | `low` | Práh slabé baterie telefonu v % (výchozí 20). |
 | `layout` | `compact` (fotky v řadě, zelený kroužek = doma) nebo `minimal`. |
 
-Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) jsou popsané u karty Režim ([`mode.md`](mode.md#cesky)).
+Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 
 ## Tipy
 
 - Fotka se bere z obrázku osoby v Home Assistantu.
 - `battery_entity` nastav, když se čidlo baterie samo nenajde.
 - `compact` s více lidmi dá úzký pás „kdo je doma“.
+
+## Časté otázky
+
+**Člověk je pořád pryč.**<br>
+Přiřaď mu sledované zařízení v Nastavení → Lidé.
+
+**Chybí baterie.**<br>
+Vyber čidlo baterie telefonu v `battery_entity`.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

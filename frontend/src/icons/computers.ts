@@ -11,7 +11,7 @@ function cuboid(x: number, y: number, w: number, h: number, d: number, frontFill
   const dy = d * 0.55;
   return svg`
     <polygon points="${x},${y} ${x + d},${y - dy} ${x + w + d},${y - dy} ${x + w},${y}" style="fill: var(--_metal-dark)" />
-    <polygon points="${x + w},${y} ${x + w + d},${y - dy} ${x + w + d},${y + h - dy} ${x + w},${y + h}" style="fill: var(--_metal-dark)" opacity="0.75" />
+    <polygon points="${x + w},${y} ${x + w + d},${y - dy} ${x + w + d},${y + h - dy} ${x + w},${y + h}" style="fill: color-mix(in srgb, var(--_metal-dark) 75%, var(--_mback))" />
     <rect x="${x}" y="${y}" width="${w}" height="${h}" style="${frontFill}" />`;
 }
 

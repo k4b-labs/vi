@@ -17,6 +17,8 @@ export class ViEntityPicker extends LitElement {
   @state() private query = "";
   @state() private open = false;
   @state() private active = 0;
+  @state() private keep = false;
+  private fresh = false;
   private readonly listId = `vi-entity-list-${++uid}`;
 
   private get options(): EntityOption[] {
@@ -30,13 +32,32 @@ export class ViEntityPicker extends LitElement {
 
   private choose(entityId: string): void {
     this.open = false;
+    this.keep = false;
     this.query = "";
     if (entityId === this.value) return;
     this.value = entityId;
     this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: entityId }, bubbles: true, composed: true }));
   }
 
+  /** Po kliknutí zůstane v poli ID vybrané entity označené ke zkopírování (koment O36); psaní ho nahradí hledáním. */
+  private onFocus = (e: Event): void => {
+    this.open = true;
+    this.keep = !!this.value && !this.query;
+    this.fresh = this.keep;
+    const input = e.target as HTMLInputElement;
+    if (this.keep) void this.updateComplete.then(() => input.select());
+  };
+
+  /** Kliknutí myší by označení zrušilo: první klik po vstupu do pole označí znovu celé ID. */
+  private onClick = (e: Event): void => {
+    const input = e.target as HTMLInputElement;
+    if (this.fresh && this.keep && input.selectionStart === input.selectionEnd) input.select();
+    this.fresh = false;
+    this.open = true;
+  };
+
   private onInput(e: Event): void {
+    this.keep = false;
     this.query = (e.target as HTMLInputElement).value;
     this.open = true;
     this.active = 0;
@@ -56,6 +77,7 @@ export class ViEntityPicker extends LitElement {
       this.choose(this.options[this.active].entityId);
     } else if (e.key === "Escape") {
       this.open = false;
+      this.keep = false;
       this.query = "";
     }
   }
@@ -64,7 +86,7 @@ export class ViEntityPicker extends LitElement {
     const t = (k: string) => localize(this.hass, k);
     const options = this.open ? this.options : [];
     const current = this.value ? this.hass?.states[this.value] : undefined;
-    const display = this.open || this.query ? this.query : this.value ? entityName(current, this.value) : "";
+    const display = this.keep ? this.value : this.open || this.query ? this.query : this.value ? entityName(current, this.value) : "";
     return html`
       <label for="input">${this.label}</label>
       <div class="field">
@@ -79,8 +101,9 @@ export class ViEntityPicker extends LitElement {
           aria-activedescendant=${options.length ? `${this.listId}-${this.active}` : ""}
           placeholder=${t("editor.entity_search")}
           .value=${display}
-          @focus=${() => (this.open = true)}
-          @blur=${() => (this.open = false)}
+          @focus=${this.onFocus}
+          @click=${this.onClick}
+          @blur=${() => ((this.open = false), (this.keep = false))}
           @input=${this.onInput}
           @keydown=${this.onKeyDown}
         />

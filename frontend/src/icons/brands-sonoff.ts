@@ -63,6 +63,7 @@ const doorPair = (big: number) => svg`
   </g>`;
 const motion = (round: boolean) => svg`
   ${waves(24, 22, 14)}
+  <rect x="22" y="31" width="4" height="6" fill="url(#m)" />
   ${round ? svg`<circle cx="24" cy="22" r="11" fill="url(#s)" />` : svg`<rect x="13" y="11" width="22" height="22" rx="4" fill="url(#s)" />`}
   <circle cx="24" cy="22" r="6" fill="url(#g)" />
   <rect x="20" y="36" width="8" height="6" rx="1.5" fill="url(#s)" />`;

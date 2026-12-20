@@ -87,7 +87,8 @@ export class ViHeatingCurveCardEditor extends ViModeCardEditor {
         });
       case "content":
         // Venkovní teplota vpravo nahoře (připomínka 153), volby jako záhlaví karty Topení.
-        return html`${textField({ label: t("curve.ed_title"), value: c.title, placeholder: t("curve.title"), onChange: (v) => this.set("title", v || undefined) })}
+        return html`${switchField({ label: t("editor.item_show_name"), checked: c.show_name !== false && c.title !== "", onChange: (v) => { if (v && c.title === "") this.set("title", undefined); this.set("show_name", v ? undefined : false); } })}
+          ${c.show_name === false || c.title === "" ? nothing : textField({ label: t("curve.ed_title"), value: c.title, placeholder: t("curve.title"), onChange: (v) => this.set("title", v || undefined) })}
           <div class="group">
             <p class="group-head">${t("heat.ed_head_outdoor")}</p>
             ${switchField({ label: t("curve.ed_outdoor_header"), checked: c.outdoor_header === true, hint: c.outdoor_entity ? t("curve.ed_outdoor_header_hint") : t("curve.ed_outdoor_need"), onChange: (v) => this.set("outdoor_header", v || undefined) })}

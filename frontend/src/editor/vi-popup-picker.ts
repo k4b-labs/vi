@@ -19,6 +19,8 @@ export class ViPopupPicker extends LitElement {
   @state() private query = "";
   @state() private open = false;
   @state() private active = 0;
+  @state() private keep = false;
+  private fresh = false;
   @state() private popups: PopupDef[] = [];
   @state() private loaded = false;
   private readonly listId = `vi-popup-list-${++uid}`;
@@ -40,6 +42,7 @@ export class ViPopupPicker extends LitElement {
 
   private choose(v: string): void {
     this.open = false;
+    this.keep = false;
     this.query = "";
     const next = v.trim() ? normalizeHash(v) : "";
     if (next === this.value) return;
@@ -47,14 +50,26 @@ export class ViPopupPicker extends LitElement {
     this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: next }, bubbles: true, composed: true }));
   }
 
-  private onFocus(): void {
+  private onFocus(e: Event): void {
     this.open = true;
+    // Adresa zůstane označená ke zkopírování (koment O36, stejně jako u entity).
+    this.keep = !!this.value && !this.query;
+    this.fresh = this.keep;
+    const input = e.target as HTMLInputElement;
+    if (this.keep) void this.updateComplete.then(() => input.select());
     this.active = 0;
     void this.load();
   }
 
+  private onClick(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    if (this.fresh && this.keep && input.selectionStart === input.selectionEnd) input.select();
+    this.fresh = false;
+  }
+
   /** Ruční zápis: po opuštění pole se napsaná adresa uloží. */
   private onBlur(): void {
+    this.keep = false;
     if (this.query.trim()) this.choose(this.query);
     this.open = false;
   }
@@ -74,6 +89,7 @@ export class ViPopupPicker extends LitElement {
       else if (this.query.trim()) this.choose(this.query);
     } else if (e.key === "Escape") {
       this.open = false;
+      this.keep = false;
       this.query = "";
     }
   }
@@ -81,7 +97,7 @@ export class ViPopupPicker extends LitElement {
   render() {
     const t = (k: string) => localize(this.hass, k);
     const options = this.open ? this.options : [];
-    const display = this.open || this.query ? this.query : this.value;
+    const display = this.keep ? this.value : this.open || this.query ? this.query : this.value;
     const name = this.popups.find((p) => p.hash === this.value)?.name;
     return html`
       <label for="input">${this.label}</label>
@@ -98,8 +114,9 @@ export class ViPopupPicker extends LitElement {
           placeholder=${this.value || "#kuchyn"}
           .value=${display}
           @focus=${this.onFocus}
+          @click=${this.onClick}
           @blur=${this.onBlur}
-          @input=${(e: Event) => ((this.query = (e.target as HTMLInputElement).value), (this.open = true), (this.active = 0))}
+          @input=${(e: Event) => ((this.keep = false), (this.query = (e.target as HTMLInputElement).value), (this.open = true), (this.active = 0))}
           @keydown=${this.onKeyDown}
         />
         <button type="button" class="clear" aria-label=${t("editor.clear")} ?disabled=${!this.value} @click=${() => this.choose("")}>×</button>

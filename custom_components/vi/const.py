@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "vi"
-VERSION: Final = "1.1.1"
+VERSION: Final = "1.2.0"
 
 # Sestavený balíček JavaScriptu (vzniká v frontend/ příkazem npm run build).
 FRONTEND_DIR: Final = "frontend"

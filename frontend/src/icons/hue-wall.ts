@@ -145,7 +145,7 @@ export const HUE_WALL: IconDef[] = [
   // Nyro: černé tělo se stříškou, světlo jen dolů po zdi (nástěnná i sloupek).
   def("hue-nyro", "Nyro outdoor wall light", "mdi:wall-sconce-flat", ["hue:nyro", "hue:nyro-wall"], () => svg`
     ${beamDown(12, 36, 15, 4, 46)}
-    <rect x="15" y="13" width="18" height="24" rx="1" style="fill: var(--_dark)" opacity="0.85" />
+    <rect x="15" y="13" width="18" height="24" rx="1" style="fill: color-mix(in srgb, var(--_dark) 85%, var(--_metal-light))" />
     <path d="M10 9 H38 L37 15 H11 Z" style="fill: var(--_dark)" />
     <path d="M10 9 H38" style="stroke: var(--_metal-dark)" stroke-width="0.6" />
     ${face(11.5, 14.4, 25, 1.4, 0.7)}`),

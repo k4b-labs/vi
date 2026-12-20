@@ -28,19 +28,19 @@ const glowPath = (d: string, width: number) => svg`
  * pruhem nahoře i dole. up/down = které světlo ikona ukazuje (druhý pruh zůstane zhasnutý).
  */
 function drawEnsis(up: boolean, down: boolean) {
-  const strip = (y: number, h: number, on: boolean, color: string) => svg`
+  const strip = (y: number, h: number, on: boolean, color: string, cls = "") => svg`
     <rect x="3" y="${y}" width="42" height="${h}" rx="${h / 2}" style="fill: var(--_metal-dark)" />
-    ${on ? svg`<rect class="bulb" x="3" y="${y}" width="42" height="${h}" rx="${h / 2}" style="fill: ${color}" />` : nothing}`;
+    ${on ? svg`<rect class="bulb ${cls}" x="3" y="${y}" width="42" height="${h}" rx="${h / 2}" style="fill: ${color}" />` : nothing}`;
   return svg`
     ${up ? svg`<g transform="matrix(1 0 0 -1 0 52)"><path class="beam" d="M4 26 H44 L47.5 41 H0.5 Z" fill="url(#b)" /></g>` : nothing}
-    ${down ? svg`<path class="beam" d="M3 31.5 H45 L48 48 H0 Z" fill="url(#b)" />` : nothing}
+    ${down ? svg`<path class="beam p2" d="M3 31.5 H45 L48 48 H0 Z" fill="url(#b2)" />` : nothing}
     <rect x="15" y="1.5" width="18" height="4.6" rx="2.3" style="fill: var(--_dark)" />
     <rect x="15" y="1.5" width="18" height="1.4" rx="0.7" style="fill: var(--_metal-dark)" opacity="0.7" />
     <rect x="18.8" y="6" width="0.5" height="20.5" style="fill: var(--_metal-light)" />
     <rect x="28.7" y="6" width="0.5" height="20.5" style="fill: var(--_metal-light)" />
     <rect x="2" y="26" width="44" height="5.6" rx="1.3" style="fill: var(--_dark)" />
     ${strip(25.6, 0.9, up, "var(--_light)")}
-    ${strip(30.6, 1.1, down, "var(--vi-color-light, #fff)")}
+    ${strip(30.6, 1.1, down, "var(--vi-icon-light-2, var(--vi-color-light, #fff))", "p2")}
   `;
 }
 

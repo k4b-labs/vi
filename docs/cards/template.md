@@ -8,20 +8,35 @@
 
 Your own card from Home Assistant templates: primary and secondary text, icon, icon colour and highlight come from a template, plus values, presets and a slider like on every Vi card.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-template-en.png" width="380" alt="Universal"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Universal card, 280 px](../snimky/univerzalni-280.png) | ![Universal card, 380 px](../snimky/univerzalni-380.png) | ![Universal card, 640 px](../snimky/univerzalni-640.png) |
+## What it can do
+
+- **Texts, icon, colour and highlight from templates,** evaluated by Home Assistant and updated live.
+- **Variables** `entity` and `user`.
+- **Values, presets, a slider and chips** like on every Vi card.
+- Works without an entity too.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – one row.
+- **Minimal** (`layout: minimal`) – a small tile.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Entity (optional), Slider (number, brightness, position…).
+- **Content:** Primary text, Secondary text, Icon colour, Highlight when.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
 ## Example
 
 ```yaml
 type: custom:vi-template-card
-entity: binary_sensor.garazova_vrata
+entity: binary_sensor.garage_door
 primary: "{{ 'Door open' if is_state(entity, 'on') else 'Door closed' }}"
 secondary: "Since {{ relative_time(states[entity].last_changed) }}"
 icon: "{{ 'mdi:garage-open' if is_state(entity, 'on') else 'mdi:garage' }}"
@@ -46,13 +61,26 @@ In templates the variables `entity` (the entity id) and `user` (the signed-in us
 | `elements` | Show or hide parts, e.g. `power_button: true` adds a switch for the entity. |
 | `layout` | `compact` or `minimal` (small tile). |
 
-Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in the Mode card doc ([`mode.md`](mode.md)).
+Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
 ## Tips
 
 - It also works without an entity: a greeting, a clock, a weather summary.
 - Combine with `tap_action` to turn the card into a button for any service or page.
 - Keep templates short; an error in a template shows an empty text instead of breaking the card.
+
+## Questions and answers
+
+**Where do I try a template?**<br>
+Home Assistant → Developer tools → Template.
+
+**The text is empty.**<br>
+There is an error in the template, or the entity does not exist.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -66,14 +94,29 @@ Layout options shared with all Vi cards (`layout`, `width`, `order`, `style`, `a
 
 Vlastní karta ze šablon Home Assistantu: hlavní a vedlejší text, ikona, barva ikony a zvýraznění podle šablony, k tomu hodnoty, předvolby a posuvník jako u každé karty Vi.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-template-cs.png" width="380" alt="Karta Univerzální"></p>
 
-| 280 px | 380 px | 640 px |
-| --- | --- | --- |
-| ![Karta Univerzální, 280 px](../snimky/univerzalni-280.png) | ![Karta Univerzální, 380 px](../snimky/univerzalni-380.png) | ![Karta Univerzální, 640 px](../snimky/univerzalni-640.png) |
+## Co umí
+
+- **Texty, ikona, barva a zvýraznění ze šablon,** které počítá Home Assistant a hned se mění.
+- **Proměnné** `entity` a `user`.
+- **Hodnoty, předvolby, posuvník a štítky** jako u každé karty Vi.
+- Funguje i bez entity.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – jeden řádek.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Entita (nepovinná), Posuvník (číslo, jas, poloha…).
+- **Obsah:** Hlavní text, Vedlejší text, Barva ikony, Zvýraznit, když.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
 ## Příklad
 
@@ -87,7 +130,7 @@ icon_color: "{{ 'orange' if is_state(entity, 'on') else '' }}"
 active: "{{ is_state(entity, 'on') }}"
 ```
 
-V šablonách jsou proměnné `entity` (id entity) a `user` (přihlášený uživatel). Další příklady (uvítání bez entity, pračka s hodnotami): [`../../priklady/vi-template-card.yaml`](../priklady/vi-template-card.yaml).
+V šablonách jsou proměnné `entity` (id entity) a `user` (přihlášený uživatel). Další příklady (uvítání bez entity, pračka s hodnotami): [`../priklady/vi-template-card.yaml`](../priklady/vi-template-card.yaml).
 
 ## Volby
 
@@ -104,10 +147,23 @@ V šablonách jsou proměnné `entity` (id entity) a `user` (přihlášený uži
 | `elements` | Zobrazení částí, např. `power_button: true` přidá vypínač entity. |
 | `layout` | `compact` nebo `minimal` (malá dlaždice). |
 
-Volby rozložení společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) jsou popsané u karty Režim ([`mode.md`](mode.md#cesky)).
+Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 
 ## Tipy
 
 - Funguje i bez entity: uvítání, hodiny, shrnutí počasí.
 - S `tap_action` z ní uděláš tlačítko pro libovolnou službu nebo stránku.
 - Šablony drž krátké; chyba v šabloně ukáže prázdný text, kartu nerozbije.
+
+## Časté otázky
+
+**Kde si šablonu vyzkouším?**<br>
+Home Assistant → Nástroje pro vývojáře → Šablona.
+
+**Text je prázdný.**<br>
+V šabloně je chyba, nebo entita neexistuje.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

@@ -30,6 +30,24 @@ export interface ValueGradient {
   mid?: string;
   hot?: string;
   mid_pos?: number;
+  /** Zlom před horní mezí (požadovaná teplota vody, koment O51): v něm barva at_color, dál přechod do hot. */
+  at?: number;
+  at_color?: string;
+}
+
+/** Barva přechodu pro jednu hodnotu (kapka a teplota vody v Topení; stejné volby jako barva čáry). */
+export function gradientAt(g: ValueGradient, v: number): string {
+  if (g.at !== undefined && g.at_color) {
+    if (v <= g.at) return gradientAt({ ...g, to: g.at, hot: g.at_color, at: undefined }, v);
+    const k = Math.min(1, (v - g.at) / (Number(g.to ?? 100) - g.at || 1));
+    return `color-mix(in srgb, ${g.hot} ${Math.round(k * 100)}%, ${g.at_color})`;
+  }
+  const from = Number(g.from ?? 0);
+  const to = Number(g.to ?? 100);
+  const f = Math.min(1, Math.max(0, (v - from) / (to - from || 1)));
+  const m = Math.min(0.95, Math.max(0.05, (g.mid_pos ?? 50) / 100));
+  const [c1, c2, part] = f <= m ? [g.cold, g.mid, f / m] : [g.mid, g.hot, (f - m) / (1 - m)];
+  return `color-mix(in srgb, ${c2} ${Math.round(part * 100)}%, ${c1})`;
 }
 
 export interface GraphOptions {

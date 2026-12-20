@@ -6,14 +6,35 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A diagram of a heating system built from any parts: sources (heat pump, boiler, fireplace), an electric boiler with stages, valves, a domestic hot water (DHW) tank, a buffer tank, the house and a DHW circulation loop. Each part is a tile with a Vi icon (or your own image), a large value, up to two lines, a switch (with confirmation) and - / + (also custom actions, e.g. `mqtt.publish`; comfort / eco by state). The pipes route themselves between nodes, only horizontally and vertically, and shared sections merge. Water flows only where it really flows (if only the electric boiler is running, it goes through it). For nodes, the connection can be changed (Auto / Not connected / with a node of another part). At the top are the outdoor temperature and the season, below the diagram buttons (night mode...) and status labels, and state-based animations for the card, the diagram and the parts. Tap and hold on a part: actions, e.g. a window (`action: popup`, `popup: "#heating-curve"`), which works with the Vi Popup and with bubble-card.
+A live diagram of your heating system built from any parts: heat pump, boilers, fireplace, valves, hot water tank, buffer tank, the house and a circulation loop. Water moves in the pipes only where it really flows.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-heating-en.png" width="640" alt="Heating card"></p>
 
-![Heating card](../snimky/topeni-640.png)
+## What it can do
+
+- **Parts are tiles** with a Vi icon or your own image, a large value, up to two lines, a switch and − / +.
+- **Pipes route themselves** and merge shared sections; you can drag tiles, nodes and pipes by hand.
+- **Water temperature as a colour,** also relative to the target temperature.
+- **COP** from an entity or computed from output and input.
+- **Temperature graph** under the diagram and a **replay of the day** with adjustable speed.
+- **Windows** for settings and the heating curve on hold, night mode buttons, status chips.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Rows** – rows instead of the diagram (`view: list`).
+- **Compact** – a summary or tiles (`view: compact`).
+- **Minimal** – a pill, a ring or a row of values (`view: minimal`).
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Diagram:** ✎ Edit schema, ↺ Straighten pipes, 🔓 Layout unlocked, Show graph, + Add node.
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 The full sample is in [docs/priklady/vi-heating-card.yaml](../priklady/vi-heating-card.yaml). In short:
 
@@ -31,7 +52,25 @@ view: schema        # schema / list (rows) / compact (one row) / minimal (tile)
 mobile: fit         # fit (shrink) / scroll (scroll with a finger) / landscape (landscape across the whole screen)
 ```
 
-A temperature graph can be turned on below the diagram (`temp_graph: { show: true, series: [outdoor, tuv], period: today }`, series are part ids (the default DHW tank is `tuv`); by default all tiles with a value and the outdoor temperature). Windows: on a part or button, `hold_window: comfort` opens a window from `windows` (the Settings window card in a Vi popup), `hold_window: curve` opens the heating curve from `curve`. In the editor preview, a part, a node and a pipe can be dragged after holding for 0.4 s (layout lock, Undo, Straighten pipes); a short tap on a part opens its settings.
+A temperature graph can be turned on below the diagram (`temp_graph: { show: true, series: [outdoor, dhw], period: today }`, series are part ids (the default DHW tank is `dhw`); by default all tiles with a value and the outdoor temperature). Windows: on a part or button, `hold_window: comfort` opens a window from `windows` (the Settings window card in a Vi popup), `hold_window: curve` opens the heating curve from `curve`. In the editor preview, a part, a node and a pipe can be dragged after holding for 0.4 s (layout lock, Undo, Straighten pipes); a short tap on a part opens its settings.
+
+When a pipe flows: by default by the part it serves. Your own condition: tap the pipe in the diagram editor → When the pipe flows, or `pipe_settings: { "dhw.cout>hp.ret": { run: [{ entity: binary_sensor.dhw_heating }, { entity: sensor.mode, state: dhw }], run_mode: any } }` (`any` or `all`). It applies to the whole route; a section shared with other pipes moves when any of them flows. Dragged tiles and nodes snap to other tiles and nodes.
+
+## Questions and answers
+
+**How do I start?**<br>
+Add the card, go to Diagram and add the parts one by one. For each choose the entity with the large value and the one that tells when it runs.
+
+**The water flows where it should not.**<br>
+Open Edit schema, tap the pipe and set *When the pipe flows* to your own entity.
+
+**The diagram is too small on a phone.**<br>
+Set `mobile: scroll` or `mobile: landscape`, or use the list layout there.
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
 
 ---
 
@@ -43,14 +82,35 @@ A temperature graph can be turned on below the diagram (`temp_graph: { show: tru
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Schéma topné soustavy z libovolných částí: zdroje (tepelné čerpadlo, kotel, krb), elektrokotel se stupni, ventily, zásobník TUV, akumulace, dům a cirkulace TUV. Každá část je dlaždice s ikonou Vi (nebo vlastním obrázkem), velkou hodnotou, až dvěma řádky, přepínačem (s potvrzením) a − / + (i vlastní akce, např. `mqtt.publish`; komfort / úspora podle stavu). Potrubí se trasuje samo mezi uzly, jen vodorovně a svisle, společné úseky se slévají. Voda teče jen tam, kudy opravdu proudí (běží-li jen elektrokotel, jde přes něj). U uzlů jde propojení změnit (Auto / Nepropojeno / s uzlem jiné části). Nahoře venkovní teplota a období, pod schématem tlačítka (noční režim…) a štítky stavu, animace podle stavu na kartu, schéma i části. Ťuknutí a podržení na části: akce, např. okno (`action: popup`, `popup: "#ekviterma"`), funguje s Popupem Vi i bubble-card.
+Živé schéma tvého topení poskládané z libovolných částí: tepelné čerpadlo, kotle, krb, ventily, zásobník teplé vody, akumulace, dům a cirkulace. Voda se v potrubí hýbe jen tam, kde opravdu teče.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-heating-cs.png" width="640" alt="Karta Topení"></p>
 
-![Karta Topení](../snimky/topeni-640.png)
+## Co umí
+
+- **Části jsou dlaždice** s ikonou Vi nebo vlastním obrázkem, velkou hodnotou, až dvěma řádky, vypínačem a − / +.
+- **Potrubí se vede samo** a společné úseky spojí; dlaždice, uzly i trubky jde přetáhnout ručně.
+- **Teplota vody jako barva,** i podle požadované teploty.
+- **COP** z entity nebo spočítané z výkonu a příkonu.
+- **Graf teplot** pod schématem a **přehrání dne** s volitelnou rychlostí.
+- **Okna** s nastavením a ekvitermní křivkou po podržení, tlačítka jako Noční režim, stavové štítky.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Řádky** – řádky místo schématu (`view: list`).
+- **Zjednodušená** – souhrn nebo dlaždice (`view: compact`).
+- **Minimalistická** – pilulka, kruh nebo řada hodnot (`view: minimal`).
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Schéma:** ✎ Upravit schéma, ↺ Srovnat potrubí, 🔓 Rozložení odemčené, Zobrazit graf, + Přidat uzel.
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 Celá ukázka je v [docs/priklady/vi-heating-card.yaml](../priklady/vi-heating-card.yaml). Zkráceně:
 
@@ -69,3 +129,21 @@ mobile: fit         # fit (zmenšit) / scroll (posouvat prstem) / landscape (na 
 ```
 
 Pod schéma jde zapnout graf teplot (`temp_graph: { show: true, series: [outdoor, tuv], period: today }`, výchozí všechny dlaždice s hodnotou a venkovní teplota). Okna: u části nebo tlačítka `hold_window: komfort` otevře okno z `windows` (karta Okno nastavení v popupu Vi), `hold_window: curve` otevře ekvitermní křivku z `curve`. V náhledu editoru jde část, uzel i potrubí po podržení 0,4 s táhnout (zámek rozložení, Zpět, Srovnat potrubí); krátké ťuknutí na část otevře její nastavení.
+
+Kdy potrubí teče: samo podle části, které veze teplo. Vlastní podmínka: ťukni na potrubí v editoru schématu → Kdy potrubí teče, nebo `pipe_settings: { "tuv.cout>hp.ret": { run: [{ entity: binary_sensor.ohrev_tuv }, { entity: sensor.rezim, state: tuv }], run_mode: any } }` (`any` kterákoli, `all` všechny). Platí pro celou trasu; úsek společný s jiným potrubím se hýbe, když teče kterékoli z nich. Tažené dlaždice a uzly se přichytávají k ostatním.
+
+## Časté otázky
+
+**Jak začít?**<br>
+Vlož kartu, v sekci Schéma přidávej části jednu po druhé. U každé zvol entitu s velkou hodnotou a tu, podle které se pozná, že běží.
+
+**Voda teče, kde nemá.**<br>
+Otevři Upravit schéma, ťukni na trubku a nastav, kdy trubka teče, podle vlastní entity.
+
+**Na telefonu je schéma moc malé.**<br>
+Nastav `mobile: scroll` nebo `mobile: landscape`, případně tam použij řádky.
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>

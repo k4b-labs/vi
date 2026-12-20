@@ -88,9 +88,9 @@ export const BRANDS_APPLE: IconDef[] = [
   // iMac: tenký barevný displej s bradou a stojanem.
   def("apple-imac", "iMac", "mdi:monitor", () => svg`
     ${screen(4, 5, 40, 26, 1.6, "im", 1.6)}
-    <rect x="4" y="29" width="40" height="5" rx="1.6" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.75" />
-    <path d="M19 34 L17.5 43 H30.5 L29 34 Z" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.6" />
-    <rect x="15" y="42.5" width="18" height="2" rx="1" style="fill: var(--vi-color-accent-1, #35c6ff)" opacity="0.6" />`),
+    <rect x="4" y="29" width="40" height="5" rx="1.6" style="fill: color-mix(in srgb, var(--vi-color-accent-1, #35c6ff) 75%, var(--_mback))" />
+    <path d="M19 34 L17.5 43 H30.5 L29 33 H19 Z" style="fill: color-mix(in srgb, var(--vi-color-accent-1, #35c6ff) 60%, var(--_mback))" />
+    <rect x="15" y="42.5" width="18" height="2" rx="1" style="fill: color-mix(in srgb, var(--vi-color-accent-1, #35c6ff) 60%, var(--_mback))" />`),
   // Mac mini: malá hliníková čtvercová krabička.
   def("apple-mac-mini", "Mac mini", "mdi:desktop-classic", () => svg`
     ${shadow(svg`<rect x="8" y="16" width="32" height="20" rx="4" />`)}

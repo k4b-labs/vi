@@ -2,7 +2,7 @@
 // je v nabídce jen „Vi“; po jejím výběru editor ukáže seznam karet Vi a klepnutím se karta
 // změní na vybranou (HA pak otevře její vlastní editor).
 import { LitElement, css, html, type TemplateResult } from "lit";
-import { property } from "lit/decorators.js";
+import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "../core/types";
 import { localize } from "../core/localize";
 import { tv } from "../tokens/tokens";
@@ -119,6 +119,20 @@ export class ViChooserEditor extends LitElement {
   /** Editor nemá co nastavovat; HA ho jen potřebuje mít. */
   setConfig(): void {}
 
+  @state() private query = "";
+
+  /** Hledání bez diakritiky v názvu, popisu a typu karty (koment O43). */
+  private shown(): typeof VI_CARDS {
+    const fold = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const words = fold(this.query).split(/\s+/).filter(Boolean);
+    const t = (k: string) => localize(this.hass, k);
+    return VI_CARDS.filter((c) => {
+      if (!customElements.get(c.type)) return false;
+      const text = fold(`${t(`${c.key}.name`)} ${t(`${c.key}.description`)} ${c.type}`);
+      return words.every((w) => text.includes(w));
+    });
+  }
+
   private pick(type: string): void {
     const Card = customElements.get(type) as (CustomElementConstructor & { getStubConfig?: (h?: HomeAssistant) => Record<string, unknown> }) | undefined;
     const stub = Card?.getStubConfig?.(this.hass) ?? {};
@@ -128,10 +142,21 @@ export class ViChooserEditor extends LitElement {
 
   render(): TemplateResult {
     const t = (k: string) => localize(this.hass, k);
+    const cards = this.shown();
     return html`
       <p class="hint">${t("chooser.hint")}</p>
+      <input
+        type="search"
+        class="search"
+        aria-label=${t("chooser.search")}
+        placeholder=${t("chooser.search")}
+        .value=${this.query}
+        @input=${(e: Event) => (this.query = (e.target as HTMLInputElement).value)}
+        @keydown=${(e: KeyboardEvent) => e.key === "Enter" && cards.length === 1 && this.pick(cards[0].type)}
+      />
+      ${cards.length ? "" : html`<p class="hint" role="status">${t("chooser.none")}</p>`}
       <div class="list" role="list">
-        ${VI_CARDS.filter((c) => customElements.get(c.type)).map(
+        ${cards.map(
           (c) => html`<button type="button" role="listitem" class="row" @click=${() => this.pick(c.type)}>
             <vi-icon .icon=${c.icon} still></vi-icon>
             <span class="txt"><b>${t(`${c.key}.name`)}</b><span>${t(`${c.key}.description`)}</span></span>
@@ -149,6 +174,18 @@ export class ViChooserEditor extends LitElement {
     .hint {
       margin: 0 0 12px;
       color: var(--secondary-text-color);
+    }
+    .search {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 44px;
+      margin: 0 0 12px;
+      padding: 0 12px;
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+      border-radius: 12px;
+      background: transparent;
+      color: var(--primary-text-color);
+      font: inherit;
     }
     .list {
       display: grid;

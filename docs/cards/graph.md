@@ -6,14 +6,37 @@
 
 *[Česky ↓](#cesky) · [All cards](../../README.md#cards)*
 
-A graph like mini-graph-card, ApexCharts or run-time bars, but in the Vi style and with an editor. Six kinds: **History** (line, area, steps, bars; up to 8 entities, two Y axes, several graphs stacked), **Bars by period** (consumption by hour, day, week, month; stacked, share in %, a line over the bars), **Comparison** (horizontal bars, sorted, also two-sided), **Shares** (ring or pie), **Strips** (battery, tanks, timer) and **Ring**. Drag a finger for a cursor with the values of all entities, a legend (tap hides an entity), a period switch on the card (up to a year), comparison with the previous period, background bands (low tariff, night), event strips under the graph (boiler, window), weather and PV forecast as dashed lines, shifting ◀ ▶ into the past and zooming, a trend next to the value, value labels, negative values in another color, an axis title, shortened numbers (9k) and minimum / average / maximum. Longer periods and bars use the long-term statistics of HA, so the graph runs smoothly even on a weak tablet.
+Six kinds of graphs with a visual editor: history, bars by period, comparison, shares, progress bars and rings. It replaces mini-graph-card and the common uses of ApexCharts, in the look of the other cards.
 
-<p align="center">
-  Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-graph-en.png" width="380" alt="Graph card"></p>
 
-![Graph card](../snimky/graf-380.png)
+## What it can do
+
+- **Up to eight entities,** two Y axes, several graphs stacked with a common cursor.
+- **Drag a finger** to read the values, tap the legend to hide an entity.
+- **Period switch** up to a year, shifting into the past, zoom and **comparison with the previous period.**
+- **Bars** of consumption by hour, day, week or month, stacked or as a share.
+- **Forecast** of weather and solar as dashed lines, background bands and event strips.
+- Fast even on a weak tablet: long periods use the long-term statistics of HA.
+
+## Layouts
+
+- **Normal** – everything above, the default.
+- **Compact** (`layout: compact`) – the graph with a small header.
+- **Minimal** (`layout: minimal`) – a tile with a small graph.
+
+## In the editor
+
+The pencil on the card → the section → the field:
+
+- **Entities:** Chart type, + Add entity, + Add event bar, Several charts stacked.
+- **Graph:** Period switch on the card, Period, Browse the past ◀ ▶, Zoom, Several entities, Grouping, Compare with previous period, + Add band, Axis title (unit), Short numbers (9k, 1.2M).
+- **Presets and values:** + Add threshold.
+- **Layout:** Legend, Summary (Min · Average · Max).
+
+The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
+
+## Example and options
 
 ```yaml
 type: custom:vi-graph-card
@@ -64,6 +87,19 @@ events:                          # strips under the graph: when the boiler ran, 
 
 More examples (stacked bars, labels, export below zero, Comparison, Shares, battery strips, timer) are in [docs/priklady/vi-graph-card.yaml](../priklady/vi-graph-card.yaml).
 
+## Questions and answers
+
+**How do I show the daily consumption?**<br>
+Choose the type *Bars by period* and an energy sensor in kWh.
+
+**Two sensors have different units.**<br>
+Give one of them the right axis (`axis: right`), or put it into its own panel (`panel: 1`).
+
+<p align="center">
+  Do you like Vi? I'll be glad for any support. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+</p>
+
 ---
 
 <a id="cesky"></a>
@@ -74,14 +110,37 @@ More examples (stacked bars, labels, export below zero, Comparison, Shares, batt
 
 *[English ↑](#english) · [Všechny karty](../../README.md#karty)*
 
-Graf jako mini-graph-card, ApexCharts nebo pruhy průběhu, ale ve stylu Vi a s editorem. Šest druhů: **Historie** (čára, plocha, schody, sloupce; až 8 entit, dvě osy Y, víc grafů nad sebou), **Sloupce po obdobích** (spotřeba po hodinách, dnech, týdnech, měsících; skládané, podíl v %, čára přes sloupce), **Porovnání** (vodorovné sloupce, seřazené, i na dvě strany), **Podíly** (prstenec nebo koláč), **Pruhy** (baterie, nádrže, časovač) a **Kruh**. Tažením prstem kurzor s hodnotami všech entit, legenda (klepnutí entitu skryje), přepínač období na kartě (až rok), porovnání s předchozím obdobím, pásma na pozadí (nízký tarif, noc), pruhy událostí pod grafem (kotel, okno), předpověď počasí a FVE přerušovaně, posun ◀ ▶ do minulosti a přiblížení, trend u hodnoty, popisky hodnot, záporné hodnoty jinou barvou, název osy, zkrácená čísla (9k) a minimum / průměr / maximum. Delší období a sloupce berou dlouhodobé statistiky HA, takže graf běží plynule i na slabém tabletu.
+Šest druhů grafů s vizuálním editorem: historie, sloupce po obdobích, porovnání, podíly, pruhy a kruhy. Nahradí mini-graph-card a běžné použití ApexCharts, ve vzhledu ostatních karet.
 
-<p align="center">
-  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
-</p>
+<p align="center"><img src="../snimky/navod-graph-cs.png" width="380" alt="Karta Graf"></p>
 
-![Karta Graf](../snimky/graf-380.png)
+## Co umí
+
+- **Až osm entit,** dvě osy Y, víc grafů pod sebou se společným kurzorem.
+- **Tažením prstu** čteš hodnoty, ťuknutím na legendu entitu skryješ.
+- **Přepínač období** až do roku, posun do minulosti, zvětšení a **porovnání s předchozím obdobím.**
+- **Sloupce** spotřeby po hodinách, dnech, týdnech nebo měsících, skládané nebo jako podíl.
+- **Předpověď** počasí a fotovoltaiky čárkovaně, pásy na pozadí a proužky událostí.
+- Rychlý i na slabém tabletu: dlouhá období berou dlouhodobou statistiku HA.
+
+## Podoby
+
+- **Normální** – vše uvedené výše, výchozí.
+- **Zjednodušená** (`layout: compact`) – graf s malým záhlavím.
+- **Minimalistická** (`layout: minimal`) – dlaždice s malým grafem.
+
+## V editoru
+
+Tužka na kartě → sekce → pole:
+
+- **Entity:** Druh grafu, + Přidat entitu, + Přidat pruh událostí, Víc grafů nad sebou.
+- **Graf:** Přepínač období na kartě, Období, Posun do minulosti ◀ ▶, Přiblížení, Více entit, Seskupení, Porovnat s předchozím obdobím, + Přidat pásmo, Název osy (jednotka), Zkrácená čísla (9k, 1,2M).
+- **Předvolby a hodnoty:** + Přidat práh.
+- **Rozložení:** Legenda, Souhrn (Min · Průměr · Max).
+
+Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
+
+## Příklad a volby
 
 ```yaml
 type: custom:vi-graph-card
@@ -131,3 +190,16 @@ events:                          # pruhy pod grafem: kdy běžel kotel, bylo ote
 ```
 
 Další příklady (skládané sloupce, popisky, přetok pod nulou, Porovnání, Podíly, pruhy baterií, časovač) jsou v [docs/priklady/vi-graph-card.yaml](../priklady/vi-graph-card.yaml).
+
+## Časté otázky
+
+**Jak ukázat denní spotřebu?**<br>
+Zvol druh *Sloupce po obdobích* a čidlo energie v kWh.
+
+**Dvě čidla mají různé jednotky.**<br>
+Dej jedno na pravou osu (`axis: right`), nebo do vlastního panelu (`panel: 1`).
+
+<p align="center">
+  Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
+  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+</p>
