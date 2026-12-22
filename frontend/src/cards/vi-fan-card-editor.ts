@@ -59,8 +59,12 @@ export class ViFanCardEditor extends ViModeCardEditor {
     return (list as string[]).filter((p) => p !== "none").map((p) => ({ entity: this.fc.entity, action: "select_option", option: p, name: p }) as ActionItem);
   }
 
+  protected hasMinimalHeight(): boolean {
+    return true;
+  }
+
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "minimal", "minimal_size", "order", "captions", "elements", "width"]) this.set(k, undefined);
   }
 
   private sensor(label: string, value: string | undefined, found: string | undefined, domains: string[], onChange: (v: string | undefined) => void): TemplateResult {
@@ -117,6 +121,7 @@ export class ViFanCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t(hum ? "fan.ed_layout_hint_hum" : "fan.ed_layout_hint")}</span>
+          ${c.layout === "minimal" ? html`${this.minimalHeightField()}${this.minimalSwitchField()}` : nothing}
           ${this.renderOrder()}
           <p class="group-title">${t("editor.elements")}</p>
           ${hum

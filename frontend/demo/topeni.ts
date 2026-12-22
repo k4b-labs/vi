@@ -147,6 +147,7 @@ show("Ekvitermní křivka s venkovní teplotou", "vi-heating-curve-card", { ...C
 show("Návrh 33: zjednodušená křivka", "vi-heating-curve-card", { ...CURVE, layout: "compact" }, w);
 show("Jedno tlačítko za sebou", "vi-heating-card", { ...HOME, view: "compact", compact_style: "flow", buttons: [HOME.buttons[0]] }, w);
 show("Štítek, řádky a tlačítka na šířku", "vi-heating-card", { ...HOME, name: "Zkouška", buttons_layout: "fill", parts: [...HOME.parts, { id: "lab", type: "label", name: "Venku", value: { entity: "sensor.tc_venkovni_teplota" }, icon: "mdi:thermometer", x: 20, y: 20 }] }, wide);
+show("N48 · bez oprávnění", "vi-heating-card", { ...HOME, allowed_users: ["x"] }, w);
 show("Řádky v pořadí", "vi-heating-card", { ...HOME, view: "list", list_order: ["house", "tuv"], list_hide: ["biv"], parts: HOME.parts.map((p) => (p.id === "house" ? { ...p, row: { icon: 44, name: 18, value: 34 } } : p)) }, w);
 
 // Okna nastavení podle skutečných popupů (Komfort a úspora, Noční režim, Cirkulace TUV, Režim topení / chlazení).

@@ -4,7 +4,7 @@
 // i ikony v Efektech), Rozložení a Pokročilé. Sekce Předvolby a hodnoty se nezobrazí.
 import { html, nothing, type TemplateResult } from "lit";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import { BUTTON_TEXT_SPECS, buttonShows, type ButtonCardConfig } from "./vi-button-card";
+import { BUTTON_TEXT_SPECS, buttonShows, buttonWide, type ButtonCardConfig } from "./vi-button-card";
 import type { CardWidth } from "../core/card-base";
 import { SECTIONS, type SectionId } from "../editor/editor-base";
 import { entityField, segmentedField, selectField, switchField, textField, tokenField } from "../editor/fields";
@@ -94,7 +94,7 @@ export class ViButtonCardEditor extends ViModeCardEditor {
     if (!next.icon && !next.state) next[key === "icon" ? "state" : "icon"] = true;
     this.set("show", undefined);
     this.set("show_name", undefined);
-    this.set("texts", { ...(c.texts ?? {}), icon: next.icon ? undefined : false, name: next.name ? true : undefined, state: next.state ? true : undefined });
+    this.set("texts", { ...(c.texts ?? {}), icon: next.icon ? undefined : false, name: next.name === buttonWide(c) ? undefined : next.name, state: next.state ? true : undefined });
   }
 
   protected renderSection(id: SectionId): TemplateResult | undefined {
@@ -155,6 +155,7 @@ export class ViButtonCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("confirm", v),
           })}
           ${confirmHoursField({ t, value: c.confirm_hours, onChange: (v) => this.set("confirm_hours", v) })}
+          ${this.allowedField()}
           <div class="group-title">${t("editor.gestures")}</div>
           ${actionField({ t, hass: this.hass, label: t("editor.tap_action"), value: c.actions?.icon?.tap_action, defaultLabel: t("tap.toggle"), onChange: (v) => this.set("actions.icon.tap_action", v) })}
           ${actionField({ t, hass: this.hass, label: t("editor.hold_action"), value: c.actions?.icon?.hold_action, defaultLabel: t("tap.more-info"), onChange: (v) => this.set("actions.icon.hold_action", v) })}

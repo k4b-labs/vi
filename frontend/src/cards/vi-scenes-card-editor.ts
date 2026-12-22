@@ -208,6 +208,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
     const cfg = c.actions?.[part];
     return html`
       ${confirmHoursField({ t, value: c.confirm_hours, onChange: (v) => this.set("confirm_hours", v) })}
+      ${this.allowedField()}
       ${selectField({
         label: t("scenes.active_mode"),
         value: mode,
@@ -225,14 +226,15 @@ export class ViScenesCardEditor extends ViModeCardEditor {
       <span class="hint">${t(`scenes.active_${mode}_hint`)}</span>
       ${mode === "none"
         ? nothing
-        : segmentedField<"restart" | "off">({
+        : segmentedField<"restart" | "off" | "ask">({
             label: t("scenes.active_tap"),
-            value: c.active_tap === "off" ? "off" : "restart",
+            value: c.active_tap === "off" || c.active_tap === "ask" ? c.active_tap : "restart",
             options: [
               { value: "restart", label: t("scenes.active_tap_restart") },
               { value: "off", label: t("scenes.active_tap_off") },
+              { value: "ask", label: t("scenes.active_tap_ask") },
             ],
-            onChange: (v) => this.set("active_tap", v === "off" ? v : undefined),
+            onChange: (v) => this.set("active_tap", v === "off" || v === "ask" ? v : undefined),
           })}
       ${segmentedField<string>({
         label: t("scenes.undo_field"),
@@ -334,6 +336,18 @@ export class ViScenesCardEditor extends ViModeCardEditor {
                 options: ["auto", "2", "3", "4", "5", "6"].map((v) => ({ value: v, label: v === "auto" ? t("scenes.columns_auto") : v })),
                 onChange: (v) => this.set("columns", v === "auto" ? undefined : Number(v)),
               })
+            : nothing}
+          ${mode === "compact" && !wheel
+            ? html`${segmentedField<"auto" | "fixed" | "inline">({
+                  label: t("editor.buttons_width"),
+                  value: c.buttons?.width ?? "auto",
+                  options: [
+                    { value: "auto", label: t("editor.buttons_width_auto") },
+                    { value: "fixed", label: t("editor.buttons_width_fixed") },
+                    { value: "inline", label: t("editor.buttons_width_inline") },
+                  ],
+                  onChange: (v) => this.set("buttons.width", v === "auto" ? undefined : v),
+                })}<span class="hint">${t("editor.presets_width_hint")}</span>`
             : nothing}
           ${segmentedField<"grid" | "wheel">({
             label: t("scenes.arrange"),

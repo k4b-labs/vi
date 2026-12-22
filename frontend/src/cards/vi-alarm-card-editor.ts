@@ -10,7 +10,7 @@ import { ALARM_DOMAINS, ALARM_MODE_IDS, alarmModes, alarmNeedsCode, alarmSupport
 import type { CardSection } from "./vi-mode-card";
 import type { SectionId } from "../editor/editor-base";
 import { renderAnimRules } from "../editor/anim-rules-editor";
-import { listRow, moveItem } from "../editor/row-drag";
+import { listRow, moveItem, switchBlock } from "../editor/row-drag";
 import { entityField, segmentedField, selectField, switchField, textField } from "../editor/fields";
 import { entityListBlock } from "../editor/entity-list";
 import { batteryLowField, deviceBatteryBlock } from "../editor/device-blocks";
@@ -201,10 +201,15 @@ export class ViAlarmCardEditor extends ViCoverCardEditor {
       case "content":
         return html`${super.renderSection(id) ?? nothing}
           ${switchField({ label: t("alarm.ed_changed"), checked: c.texts?.changed !== false, hint: t("alarm.ed_changed_hint"), onChange: (v) => this.set("texts.changed", v ? undefined : false) })}
-          ${switchField({ label: t("alarm.ed_changed_by"), checked: c.texts?.changed_by !== false, hint: t("alarm.ed_changed_by_hint"), onChange: (v) => this.set("texts.changed_by", v ? undefined : false) })}
-          ${c.texts?.changed_by !== false ? entityField({ hass: this.hass, label: t("lock.ed_by_entity"), value: c.by_entity, domains: ["sensor", "event", "input_text"], onChange: (v) => this.set("by_entity", v || undefined) }) : nothing}`;
+          ${switchBlock({
+            label: t("alarm.ed_changed_by"),
+            checked: c.texts?.changed_by !== false,
+            onChange: (v) => this.set("texts.changed_by", v ? undefined : false),
+            body: () => html`<span class="hint">${t("alarm.ed_changed_by_hint")}</span>
+              ${entityField({ hass: this.hass, label: t("lock.ed_by_entity"), value: c.by_entity, domains: ["sensor", "event", "input_text"], onChange: (v) => this.set("by_entity", v || undefined) })}`,
+          })}`;
       case "behavior":
-        return html`${c.device_chips !== false ? batteryLowField(t, c, (p, v) => this.set(p, v)) : nothing}${switchField({ label: t("alarm.ed_popup"), checked: c.alarm_popup === true, hint: t("alarm.ed_popup_hint"), onChange: (v) => this.set("alarm_popup", v ? true : undefined) })}${Array.isArray(c.sensors) && c.sensors.length
+        return html`${c.device_chips !== false ? batteryLowField(t, c, (p, v) => this.set(p, v)) : nothing}${switchBlock({ label: t("alarm.ed_popup"), checked: c.alarm_popup === true, onChange: (v) => this.set("alarm_popup", v ? true : undefined), body: () => html`<span class="hint">${t("alarm.ed_popup_hint")}</span>` })}${Array.isArray(c.sensors) && c.sensors.length
           ? switchField({ label: t("alarm.ed_warn_open"), checked: c.warn_open !== false, hint: t("alarm.ed_warn_open_hint"), onChange: (v) => this.set("warn_open", v ? undefined : false) })
           : nothing}${(ViModeCardEditor.prototype as unknown as { renderSection(i: SectionId): TemplateResult | undefined }).renderSection.call(this, id) ?? nothing}`;
       case "values":

@@ -10,6 +10,12 @@ A thermostat, air conditioner, radiator valve or water heater. The round dial se
 
 <p align="center"><img src="../snimky/navod-thermostat-en.png" width="380" alt="Thermostat card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-thermostat-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-thermostat-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-thermostat-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Colour follows the activity:** warm while heating, blue while cooling.
@@ -77,6 +83,12 @@ Modes → Which modes to show, or `modes: { list: [heat, "off"] }`.
 Termostat, klimatizace, termostatická hlavice nebo ohřívač vody. Kruhový ovladač nastaví požadovanou teplotu, uprostřed je „nyní 21,4 °C“ a značka na oblouku ukazuje, kolik v místnosti opravdu je.
 
 <p align="center"><img src="../snimky/navod-thermostat-cs.png" width="380" alt="Karta Termostat"></p>
+
+<p align="center">
+  <img src="../snimky/navod-thermostat-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-thermostat-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-thermostat-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

@@ -10,6 +10,12 @@ Door locks (`lock`), garage doors and gates (`cover`). Unlocking asks first, a j
 
 <p align="center"><img src="../snimky/navod-lock-en.png" width="380" alt="Lock, gate and garage card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-lock-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-lock-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-lock-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Lock / Unlock / Open;** Open only for locks with a latch.
@@ -23,7 +29,7 @@ Door locks (`lock`), garage doors and gates (`cover`). Unlocking asks first, a j
 
 - **Normal** – everything above, the default.
 - **Compact** (`layout: compact`) – a row with buttons.
-- **Minimal** (`layout: minimal`) – a tile with one button.
+- **Minimal** (`layout: minimal`) – a tile with one button. A gate or garage door can use a slider instead, also with *Height → Low* (`minimal: { control: slider, height: low }`).
 - **Large picture** (`layout: picture`) – a large picture of the door or lock.
 
 ## In the editor
@@ -79,6 +85,12 @@ Dveřní zámky (`lock`), garážová vrata a brány (`cover`). Odemknutí se ne
 
 <p align="center"><img src="../snimky/navod-lock-cs.png" width="380" alt="Karta Zámek, brána a garáž"></p>
 
+<p align="center">
+  <img src="../snimky/navod-lock-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-lock-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-lock-4-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Zamknout / Odemknout / Otevřít;** Otevřít jen u zámků se střelkou.
@@ -92,7 +104,7 @@ Dveřní zámky (`lock`), garážová vrata a brány (`cover`). Odemknutí se ne
 
 - **Normální** – vše uvedené výše, výchozí.
 - **Zjednodušená** (`layout: compact`) – řádek s tlačítky.
-- **Minimalistická** (`layout: minimal`) – dlaždice s jedním tlačítkem.
+- **Minimalistická** (`layout: minimal`) – dlaždice s jedním tlačítkem. Brána nebo garáž může mít místo něj posuvník, i s volbou *Výška → Nízká* (`minimal: { control: slider, height: low }`).
 - **Velký obrázek** (`layout: picture`) – velký obrázek dveří nebo zámku.
 
 ## V editoru

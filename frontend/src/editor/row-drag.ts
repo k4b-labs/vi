@@ -154,6 +154,33 @@ export function listRow(o: {
   </div>`;
 }
 
+/**
+ * Blok 2 s přepínačem (komenty O130, O133): vlevo tlačítko s názvem a ›, vpravo přepínač ve vlastním rámečku
+ * jako u vi-action-list. Zapnutí blok rozbalí, vypnutí sbalí; vypnutý se nerozbaluje, klepnutí na název ho zapne.
+ */
+export function switchBlock(o: { label: string; checked: boolean; onChange: (v: boolean) => void; body: () => unknown }): TemplateResult {
+  const set = (e: Event, v: boolean) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const d = (e.currentTarget as HTMLElement).closest("details");
+    if (d) d.open = v;
+    o.onChange(v);
+  };
+  return html`<div class="drow gi swb ${o.checked ? "" : "off"}">
+    <details class="part-item">
+      <summary @click=${(e: Event) => !o.checked && set(e, true)}><span class="sbtn"><span class="nm">${o.label}</span></span><button
+          type="button"
+          role="switch"
+          class="tog ${o.checked ? "on" : ""}"
+          aria-label=${o.label}
+          aria-checked=${o.checked ? "true" : "false"}
+          @click=${(e: Event) => set(e, !o.checked)}
+        ><span class="knob"></span></button></summary>
+      <div class="part-body">${o.checked ? o.body() : nothing}</div>
+    </details>
+  </div>`;
+}
+
 /** Přesun položky v poli. */
 export function moveItem<T>(arr: readonly T[], from: number, to: number): T[] {
   const next = [...arr];

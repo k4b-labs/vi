@@ -132,7 +132,7 @@ export class ViIconPicker extends LitElement {
                     this.emit(i);
                     this.open = false;
                   }}>
-                  <vi-icon .icon=${i} .on=${true} still></vi-icon>
+                  <vi-icon .icon=${i} .exact=${i.startsWith("mdi:")} .on=${true} still></vi-icon>
                   <span>${i.slice(4)}</span>
                 </button>`,
               )}
@@ -192,7 +192,7 @@ export class ViIconPicker extends LitElement {
             this.typed = "";
             this.suggOpen = false;
           }}>
-          <vi-icon .icon=${i} .on=${true} still></vi-icon>
+          <vi-icon .icon=${i} .exact=${i.startsWith("mdi:")} .on=${true} still></vi-icon>
           <span>${i.replace(/^(mdi|vi):/, "")}</span>
         </button>`,
       )}
@@ -212,7 +212,7 @@ export class ViIconPicker extends LitElement {
           title=${this.t("editor.icon_vi")}
           @click=${() => (this.open = !this.open)}
         >
-          <vi-icon .icon=${preview} .on=${true} still></vi-icon>
+          <vi-icon .icon=${preview} .exact=${preview.startsWith("mdi:") && !!this.value} .on=${true} still></vi-icon>
         </button>
         <input
           id="input"

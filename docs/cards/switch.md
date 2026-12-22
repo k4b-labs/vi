@@ -10,6 +10,12 @@ A socket, switch, automation, siren, script or a fan without speeds. The card sh
 
 <p align="center"><img src="../snimky/navod-switch-en.png" width="380" alt="Switch card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-switch-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-switch-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-switch-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Power draw** instead of the state or next to it (`power_entity`).
@@ -79,6 +85,12 @@ Turn on the confirmation (`confirm: { turn_off: true }`), or set the tap to open
 Zásuvka, vypínač, automatizace, siréna, skript nebo ventilátor bez rychlostí. Karta ukáže ikonu, název, stav nebo příkon a jeden velký přepínač ve stylu, který si vybereš.
 
 <p align="center"><img src="../snimky/navod-switch-cs.png" width="380" alt="Karta Přepínač"></p>
+
+<p align="center">
+  <img src="../snimky/navod-switch-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-switch-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-switch-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

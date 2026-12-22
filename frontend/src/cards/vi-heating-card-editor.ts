@@ -23,7 +23,7 @@ import { actionField } from "../editor/action-field";
 import { confirmField } from "../editor/confirm-field";
 import type { ConfirmConfig } from "../parts/confirm";
 import { colorField, entityField, iconField, numberField, segmentedField, selectField, switchField, textField } from "../editor/fields";
-import { confirmOf, nodeColor, nodeName, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, waterGradient, waterTarget, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatRun, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, type ViHeatingCard } from "./vi-heating-card";
+import { confirmOf, nodeColor, nodeName, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, waterGradient, waterTarget, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatRun, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, snapOn, toggleSnap, type ViHeatingCard } from "./vi-heating-card";
 import { CURVE_ICONS, MODE_KEYS, type CurveConfig, type CurveMode, mqttTopic } from "./vi-heating-curve-card";
 import type { WindowConfig } from "./vi-settings-card";
 import type { TextSpec } from "../core/text-styles";
@@ -516,6 +516,10 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       const bar = html`<div class="sfs-bar">
         ${this.addPartPick()}
         ${this.schPicked() ? html`<button type="button" class="secondary del" @click=${() => this.schDelete()}>× ${t("heat.add_delete")}</button>` : nothing}
+        <button type="button" class="secondary ${snapOn() ? "on" : ""}" aria-pressed=${snapOn() ? "true" : "false"} @click=${() => {
+          toggleSnap();
+          this.requestUpdate();
+        }}>⌗ ${t("heat.img_snap")}</button>
         <button type="button" class="secondary" ?disabled=${!this.undoStack.length} @click=${() => this.undo()}>↶ ${t("heat.img_step_back")}</button>
         <button type="button" class="secondary" ?disabled=${!this.redoStack.length} @click=${() => this.redo()}>↷ ${t("heat.img_step_fwd")}</button>
         ${panel ? nothing : html`<button type="button" class="secondary" title=${t("heat.fs_cancel_hint")} @click=${() => this.cancelFs()}>✕ ${t("heat.fs_cancel")}</button><button type="button" class="done" @click=${() => (this.autoFs = false)}>✓ ${t("heat.img_done")}</button>`}
@@ -1219,6 +1223,11 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     return false;
   }
 
+  /** Přepínač Hlavní ikona: dlaždice je jen ve zjednodušené a minimalistické podobě (21. 12. 2026). */
+  protected mainIconShown(): boolean {
+    return this.view === "compact" || this.view === "minimal";
+  }
+
   protected switchRulesLabel(): undefined {
     return undefined;
   }
@@ -1230,7 +1239,9 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
   protected sectionIds(): SectionId[] {
     // Okna a Ekvitermní křivka jen v YAML (připomínky 42, 43),
     // Chování bez hlavního tlačítka nemá co nastavit (připomínka 44).
-    return ["schema", "content", "appearance", "layout", "advanced"];
+    // Topení: Chování jen s „Ovládat smí jen vybraní“ (návrh 48).
+    const own = this.allowedField() !== nothing;
+    return ["schema", "content", ...(own ? (["behavior"] as SectionId[]) : []), "appearance", "layout", "advanced"];
   }
 
   private parts(): HeatPartConfig[] {
@@ -2404,6 +2415,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     // panelech; druh části se určí při přidání a je až v Pokročilé (připomínka 8).
     return html`<div class="part-body">${powerBlock}
       ${textField({ label: t("editor.text_name"), value: p.name, placeholder: t(`heat.type_${p.type}`), onChange: (v) => set({ name: v || undefined }) })}
+      ${numberField({ label: t("heat.ed_row_name"), value: p.name_size, min: 6, max: 40, step: 0.5, placeholder: 9.5, onChange: (v) => set({ name_size: v }) })}
       ${iconField({ hass: this.hass, label: t("heat.ed_icon"), value: p.icon, placeholder: TYPE_ICON[p.type], onChange: (v) => set({ icon: v || undefined }) })}
       ${iconField({ hass: this.hass, label: t(dev ? "heat.dev_icon_zero" : "heat.ed_icon_off"), value: p.icon_off, placeholder: p.icon || TYPE_ICON[p.type], onChange: (v) => set({ icon_off: v || undefined }) })}
       <span class="hint">${t("heat.ed_icon_hint")}</span>
@@ -3621,6 +3633,8 @@ ${pipesBox}
     const c = this.hc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     switch (id) {
+      case "behavior":
+        return html`${this.allowedField()}`;
       case "entity":
         // Záhlaví (připomínky 47, 48): kreslí se v Obsah → Záhlaví, samostatná sekce Entity není.
         return html`

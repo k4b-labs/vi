@@ -12,7 +12,7 @@ import type { CardSection } from "./vi-mode-card";
 import type { SectionId } from "../editor/editor-base";
 import type { ActionItem } from "../core/entity-actions";
 import { renderAnimRules } from "../editor/anim-rules-editor";
-import { listRow, moveItem } from "../editor/row-drag";
+import { listRow, moveItem, switchBlock } from "../editor/row-drag";
 import { entityField, segmentedField, switchField, textField } from "../editor/fields";
 import { batteryLowField, deviceBatteryBlock, pictureSizeField } from "../editor/device-blocks";
 
@@ -167,8 +167,13 @@ export class ViLockCardEditor extends ViCoverCardEditor {
           ${this.doorField()} ${this.locksBlock()}
           ${entityField({ hass: this.hass, label: t("lock.ed_camera"), value: c.camera_entity, domains: ["camera"], onChange: (v) => this.set("camera_entity", v || undefined) })}
           <span class="hint">${t("lock.ed_camera_hint")}</span>
-          ${switchField({ label: t("lock.ed_by"), checked: c.texts?.by !== false, hint: t("lock.ed_by_hint"), onChange: (v) => this.set("texts.by", v ? undefined : false) })}
-          ${c.texts?.by !== false ? entityField({ hass: this.hass, label: t("lock.ed_by_entity"), value: c.by_entity, domains: ["sensor", "event", "input_text"], onChange: (v) => this.set("by_entity", v || undefined) }) : nothing}
+          ${switchBlock({
+            label: t("lock.ed_by"),
+            checked: c.texts?.by !== false,
+            onChange: (v) => this.set("texts.by", v ? undefined : false),
+            body: () => html`<span class="hint">${t("lock.ed_by_hint")}</span>
+              ${entityField({ hass: this.hass, label: t("lock.ed_by_entity"), value: c.by_entity, domains: ["sensor", "event", "input_text"], onChange: (v) => this.set("by_entity", v || undefined) })}`,
+          })}
           ${deviceBatteryBlock(t, this.hass, c.entity, c, (p, v) => this.set(p, v))}
         `;
       case "behavior":

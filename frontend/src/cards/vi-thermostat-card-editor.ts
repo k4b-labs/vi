@@ -16,6 +16,7 @@ import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
 import { inheritedValue } from "../editor/appearance";
 import { entityField, numberField, segmentedField, switchField, textField, tokenField } from "../editor/fields";
+import { switchBlock } from "../editor/row-drag";
 import { entityArea, entityName } from "../core/entity-filter";
 import type { ActionItem } from "../core/entity-actions";
 import type { TokenGroup } from "../tokens/tokens";
@@ -220,10 +221,11 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
         const swings = Array.isArray(st?.attributes?.swing_modes) ? (st!.attributes.swing_modes as string[]) : [];
         const lab = (kind: string, m: string) => this.hass?.localize?.(`component.climate.entity_component._.state_attributes.${kind}.state.${m}`) || humanMode(m, (k, f) => this.tOr(k, f));
         return html`
-          ${switchField({ label: t("thermo.modes_show"), checked: c.modes?.show !== false, onChange: (v) => this.set("modes.show", v ? undefined : false) })}
-          ${c.modes?.show === false
-            ? nothing
-            : html`${segmentedField<"buttons" | "menu" | "auto">({
+          ${switchBlock({
+            label: t("editor.section_modes"),
+            checked: c.modes?.show !== false,
+            onChange: (v) => this.set("modes.show", v ? undefined : false),
+            body: () => html`${segmentedField<"buttons" | "menu" | "auto">({
                   label: t("thermo.modes_display"),
                   value: c.modes?.display ?? "buttons",
                   options: [
@@ -237,14 +239,23 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
                 <p class="group-title">${t("thermo.modes_which")}</p>
                 ${all.length
                   ? orderList({ all, list: c.modes?.list, name: (m) => c.modes?.names?.[m] || this.modeName(m), original: (m) => this.modeName(m), icon: (m) => MODE_ICONS[m], names: c.modes?.names, onRename: (v) => this.set("modes.names", v), onSave: (v) => this.set("modes.list", v), item: this.itemOf("modes", (m) => this.modeRules(m)), t: (k) => this.t(k) })
-                  : html`<span class="hint">${t("thermo.modes_none")}</span>`}`}
+                  : html`<span class="hint">${t("thermo.modes_none")}</span>`}`,
+          })}
           ${fans.length
-            ? html`${switchField({ label: t("thermo.fan_show"), checked: c.modes?.fan !== false, onChange: (v) => this.set("modes.fan", v ? undefined : false) })}
-                ${c.modes?.fan === false ? nothing : orderList({ all: fans, list: c.modes?.fan_list, name: (m) => c.modes?.fan_names?.[m] || lab("fan_mode", m), original: (m) => lab("fan_mode", m), names: c.modes?.fan_names, onRename: (v) => this.set("modes.fan_names", v), onSave: (v) => this.set("modes.fan_list", v), item: this.itemOf("fan"), t: (k) => this.t(k) })}`
+            ? switchBlock({
+                label: t("thermo.fan_show"),
+                checked: c.modes?.fan !== false,
+                onChange: (v) => this.set("modes.fan", v ? undefined : false),
+                body: () => orderList({ all: fans, list: c.modes?.fan_list, name: (m) => c.modes?.fan_names?.[m] || lab("fan_mode", m), original: (m) => lab("fan_mode", m), names: c.modes?.fan_names, onRename: (v) => this.set("modes.fan_names", v), onSave: (v) => this.set("modes.fan_list", v), item: this.itemOf("fan"), t: (k) => this.t(k) }),
+              })
             : nothing}
           ${swings.length
-            ? html`${switchField({ label: t("thermo.swing_show"), checked: c.modes?.swing !== false, onChange: (v) => this.set("modes.swing", v ? undefined : false) })}
-                ${c.modes?.swing === false ? nothing : orderList({ all: swings, list: c.modes?.swing_list, name: (m) => c.modes?.swing_names?.[m] || lab("swing_mode", m), original: (m) => lab("swing_mode", m), names: c.modes?.swing_names, onRename: (v) => this.set("modes.swing_names", v), onSave: (v) => this.set("modes.swing_list", v), item: this.itemOf("swing"), t: (k) => this.t(k) })}`
+            ? switchBlock({
+                label: t("thermo.swing_show"),
+                checked: c.modes?.swing !== false,
+                onChange: (v) => this.set("modes.swing", v ? undefined : false),
+                body: () => orderList({ all: swings, list: c.modes?.swing_list, name: (m) => c.modes?.swing_names?.[m] || lab("swing_mode", m), original: (m) => lab("swing_mode", m), names: c.modes?.swing_names, onRename: (v) => this.set("modes.swing_names", v), onSave: (v) => this.set("modes.swing_list", v), item: this.itemOf("swing"), t: (k) => this.t(k) }),
+              })
             : nothing}
           <span class="hint">${t("thermo.range_hint")}</span>
           ${this.buttonsWidthField()}
@@ -253,9 +264,12 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
       case "graph": {
         const g = c.graph ?? {};
         return html`
-          ${switchField({ label: t("sensor.g_show"), checked: g.show === true, hint: t("thermo.graph_hint"), onChange: (v) => this.set("graph.show", v || undefined) })}
-          ${g.show
-            ? graphFields({
+          ${switchBlock({
+            label: t("editor.section_graph"),
+            checked: g.show === true,
+            onChange: (v) => this.set("graph.show", v || undefined),
+            body: () => html`<span class="hint">${t("thermo.graph_hint")}</span>
+              ${graphFields({
                 t,
                 hass: this.hass,
                 g,
@@ -264,8 +278,8 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
                 forecast: true,
                 single: { value: (this.config?.style as Record<string, string> | undefined)?.["graph-color"], onChange: (v) => this.setStyleToken("graph-color", v) },
                 forecastHint: html`<span class="hint">${t("thermo.g_forecast_hint")}</span>`,
-              })
-            : nothing}
+              })}`,
+          })}
         `;
       }
       case "behavior":

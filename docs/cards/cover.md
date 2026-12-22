@@ -10,6 +10,12 @@ Roller blinds, venetian blinds, awnings, louvered pergolas, curtains, garage doo
 
 <p align="center"><img src="../snimky/navod-cover-en.png" width="380" alt="Blinds and pergola card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-cover-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-cover-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-cover-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Open / Stop / Close** with the direction of movement highlighted and a status such as “Closing · 40 %”.
@@ -22,7 +28,7 @@ Roller blinds, venetian blinds, awnings, louvered pergolas, curtains, garage doo
 
 - **Normal** – everything above, the default.
 - **Compact** (`layout: compact`) – one row with arrows.
-- **Minimal** (`layout: minimal`) – a tile with arrows or a slider.
+- **Minimal** (`layout: minimal`) – a tile with arrows or a slider. With the slider and *Height → Low* (`minimal: { height: low }`) the name and value share one line and the slider sits below next to a smaller icon.
 
 ## In the editor
 
@@ -55,6 +61,8 @@ More options:
 
 ```yaml
 covers: [cover.kitchen, { entity: cover.bedroom, name: Bedroom, control: vertical }]  # list of blinds (a group shows up by itself); without entity: the card is just a list
+captions: [{ id: "1", text: All screens, font: { size: 18 } }]   # own labels; place them with order: [covers, "label:1", modes, slider, presets]
+fonts: { member_name: { size: 18 } }   # names in the list; one blind: covers: [{ entity: …, fonts: { name: { size: 20 } } }]
 covers_layout: rows                # rows (arrows) / slider / sliders (arrows and slider) / vertical / hidden
 covers_tilt: true                  # for blinds with slats, a slat slider too
 automation: automation.shading     # a row with an automation switch (automation, input_boolean, switch)
@@ -78,6 +86,9 @@ In the Entities card, a blind row has `cover_control: slider | arrows`.
 Examples: [vi-cover-card.yaml](../priklady/vi-cover-card.yaml).
 
 ## Questions and answers
+
+**My blind or louvres do not report a position (e.g. Somfy RTS via Overkiz).**<br>
+Pick the blind, turn on *Calculate position by time* right below it and enter the full opening and closing time (for louvres also the angle when fully open) – nothing else. Vi keeps the position in its own entity `cover.vi_…` in the background, also across restarts; turning the switch off removes that entity again. Moving the blind with a remote or an app outside Home Assistant is not seen – a full open or close puts the position right again.
 
 **The slider works the other way round.**<br>
 Turn on `invert: true`; 100 % then means closed.
@@ -104,6 +115,12 @@ Rolety, žaluzie, markýzy, pergoly s lamelami, závěsy, garážová vrata a br
 
 <p align="center"><img src="../snimky/navod-cover-cs.png" width="380" alt="Karta Rolety a pergola"></p>
 
+<p align="center">
+  <img src="../snimky/navod-cover-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-cover-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-cover-4-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Otevřít / Stop / Zavřít** se zvýrazněným směrem pohybu a stavem „Zavírá se · 40 %“.
@@ -116,7 +133,7 @@ Rolety, žaluzie, markýzy, pergoly s lamelami, závěsy, garážová vrata a br
 
 - **Normální** – vše uvedené výše, výchozí.
 - **Zjednodušená** (`layout: compact`) – jeden řádek se šipkami.
-- **Minimalistická** (`layout: minimal`) – dlaždice se šipkami nebo posuvníkem.
+- **Minimalistická** (`layout: minimal`) – dlaždice se šipkami nebo posuvníkem. S posuvníkem a volbou *Výška → Nízká* (`minimal: { height: low }`) je název a hodnota v jednom řádku a pod ním posuvník vedle menší ikony.
 
 ## V editoru
 
@@ -149,6 +166,8 @@ Další volby:
 
 ```yaml
 covers: [cover.kuchyne, { entity: cover.loznice, name: Ložnice, control: vertical }]  # seznam rolet (skupina se ukáže sama); bez entity: karta je jen seznam
+captions: [{ id: "1", text: Všechny screeny, font: { size: 18 } }]   # vlastní popisky; místo určuje order: [covers, "label:1", modes, slider, presets]
+fonts: { member_name: { size: 18 } }   # názvy v seznamu; jedna roleta: covers: [{ entity: …, fonts: { name: { size: 20 } } }]
 covers_layout: rows                # rows (šipky) / slider / sliders (šipky a posuvník) / vertical / hidden
 covers_tilt: true                  # u rolet s lamelami i posuvník lamel
 automation: automation.stineni     # řádek s přepínačem automatiky (automation, input_boolean, switch)
@@ -172,6 +191,9 @@ V kartě Entity má řádek rolety `cover_control: slider | arrows`.
 Příklady: [vi-cover-card.yaml](../priklady/vi-cover-card.yaml).
 
 ## Časté otázky
+
+**Roleta nebo lamely nehlásí polohu (např. Somfy RTS přes Overkiz).**<br>
+Vyber roletu, hned pod ní zapni *Počítat polohu podle času* a zadej dobu úplného otevření a zavření (u lamel i úhel při úplném otevření) – nic víc. Vi si polohu drží na pozadí ve vlastní entitě `cover.vi_…`, i po restartu; vypnutím přepínače se tato entita zase smaže. Pohyb dálkovým ovladačem nebo aplikací mimo HA Vi nevidí – úplné otevření nebo zavření polohu srovná.
 
 **Posuvník funguje obráceně.**<br>
 Zapni `invert: true`; 100 % pak znamená zavřeno.

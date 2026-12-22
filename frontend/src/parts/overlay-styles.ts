@@ -59,7 +59,8 @@ export function presetsOnImageStyles(image: string) {
     ${at} {
       position: relative;
       z-index: 1;
-      margin-top: calc(-1 * (${tv("size-touch")} + 2 * ${tv("space-gap-small")} + var(--_pp-gap, ${tv("space-gap-small")})));
+      margin-top: calc(-1 * (${tv("size-touch")} + 2 * ${tv("space-gap-small")} + var(--_pp-gap, ${tv("space-gap-small")}) + var(--_pp-up, 0px)));
+      margin-bottom: var(--_pp-up, 0px);
       pointer-events: none;
     }
     ${at} .presets {

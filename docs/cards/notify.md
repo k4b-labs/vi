@@ -10,6 +10,12 @@ Everything that wants your attention in one place: Home Assistant notifications 
 
 <p align="center"><img src="../snimky/navod-notify-en.png" width="380" alt="Notifications"></p>
 
+<p align="center">
+  <img src="../snimky/navod-notify-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-notify-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-notify-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Home Assistant notifications** with a dismiss button for one or all.
@@ -96,6 +102,12 @@ Repairs and updates are shown to administrators only.
 Vše, co chce pozornost, na jednom místě: oznámení Home Assistantu (se zavřením), opravy, dostupné aktualizace a vlastní upozornění z entit. Opravy a aktualizace vidí jen správce.
 
 <p align="center"><img src="../snimky/navod-notify-cs.png" width="380" alt="Karta Upozornění"></p>
+
+<p align="center">
+  <img src="../snimky/navod-notify-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-notify-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-notify-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

@@ -10,6 +10,12 @@ A digital photo frame from your own pictures in Home Assistant Media, with a scr
 
 <p align="center"><img src="../snimky/navod-photo-en.png" width="380" alt="Photo frame card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-photo-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-photo-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-photo-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Photos** from folders including subfolders, from addresses and from `image`, `camera` and `person` entities.
@@ -95,6 +101,12 @@ Set the minutes in Behaviour and keep the dashboard with the card open; the scre
 Digitální fotorámeček z tvých obrázků v Médiích Home Assistantu, se spořičem pro tablet na zdi. Nic se neposílá na internet.
 
 <p align="center"><img src="../snimky/navod-photo-cs.png" width="380" alt="Karta Fotorámeček"></p>
+
+<p align="center">
+  <img src="../snimky/navod-photo-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-photo-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-photo-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

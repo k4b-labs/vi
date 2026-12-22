@@ -3,6 +3,278 @@
 import { css } from "lit";
 import { tv } from "../tokens/tokens";
 
+/** Tlačítka režimů (renderModes) a posuvné zvýraznění; samostatně pro prvky s vlastním Shadow DOM (časová osa kamery). */
+export const modesStyles = css`
+  /* Řada režimů (parts/modes.ts). */
+  /* Režimy se zalamují do více řad, žádný text přes sebe (24. 11. 2026). */
+  .modes {
+    /* Odstup od části nad řadou (ovladač, tlačítka − / +): nesmí se dotýkat (24. 11. 2026). */
+    margin-top: ${tv("space-section")};
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(calc(${tv("size-touch")} * 2.1), 1fr));
+    gap: ${tv("space-panel-gap")};
+    padding: ${tv("space-panel")};
+    border-radius: ${tv("radius-panel")};
+    background: ${tv("color-panel")};
+    border: ${tv("border-width")} solid ${tv("color-panel-border")};
+  }
+  /* Animace tlačítek (24. 11. 2026): zvýraznění vybraného tlačítka sklouzne na nové,
+     tlačítko se při stisku krátce zmáčkne. Bez JS nebo do prvního umístění platí obyčejné pozadí. */
+  .modes.anim,
+  .lt-seg.anim {
+    position: relative;
+  }
+  .mode-ind {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-radius: ${tv("radius-preset")};
+    /* Vybraný režim: pozadí vybrané položky (bílé, jde změnit i vypnout; návrh 24, bod 5). */
+    background: var(--vi-color-selected, ${tv("color-light")});
+    pointer-events: none;
+    transition:
+      transform ${tv("motion-base")} ${tv("motion-ease")},
+      width ${tv("motion-base")} ${tv("motion-ease")},
+      height ${tv("motion-base")} ${tv("motion-ease")};
+  }
+  .lt-seg .mode-ind {
+    border-radius: ${tv("radius-row")};
+    background: var(--vi-color-selected, ${tv("color-light")});
+  }
+  .mode-ind.jump {
+    transition: none;
+  }
+  .modes.anim.placed .mode.active,
+  .lt-seg.anim.placed button.on {
+    background: transparent;
+  }
+  .modes.anim .mode,
+  .lt-seg.anim button {
+    position: relative;
+    transition:
+      transform ${tv("motion-fast")} ${tv("motion-ease")},
+      color ${tv("motion-base")} ${tv("motion-ease")};
+  }
+  .modes.anim .mode:active:not(:disabled),
+  .lt-seg.anim button:active {
+    transform: scale(0.95);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mode-ind,
+    .modes.anim .mode,
+    .lt-seg.anim button {
+      transition: none;
+    }
+    .modes.anim .mode:active:not(:disabled),
+    .lt-seg.anim button:active {
+      transform: none;
+    }
+  }
+  /* Šířka Auto: tlačítka v každé řadě si rozdělí celou šířku. */
+  .modes.fill {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  /* Za sebou: řada jen tak široká jako tlačítka (27. 11. 2026). */
+  .modes.inline {
+    display: flex;
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .modes.inline .mode {
+    flex: 0 1 auto;
+    padding-inline: ${tv("space-row")};
+  }
+  .modes.fill .mode {
+    flex: 1 1 calc(${tv("size-touch")} * 2.1);
+  }
+  .mode {
+    min-width: 0;
+    min-height: ${tv("size-touch")};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: ${tv("space-panel")};
+    padding: 0 ${tv("space-panel")};
+    border: 0;
+    border-radius: ${tv("radius-preset")};
+    background: transparent;
+    color: ${tv("color-text-muted")};
+    font: inherit;
+    font-size: ${tv("font-size-small")};
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.15;
+  }
+  /* Dlouhý název režimu na dva řádky, pak tři tečky. */
+  .mode span {
+    min-width: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    /* Slova se nedělí uprostřed („Automatick-y“); dlouhé slovo rozdělí jen pravidla dělení jazyka. */
+    overflow-wrap: break-word;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  /* Jazyky s delšími povely (Déverrouiller, Відкрити): užší okraje, ať se slovo na úzké kartě nerozdělí. */
+  .modes.modes:not(.inline):lang(fr) .mode,
+  .modes.modes:not(.inline):lang(uk) .mode {
+    gap: calc(${tv("space-panel")} * 0.2);
+    padding-inline: 0;
+  }
+  .mode vi-icon {
+    flex: none;
+    --vi-icon-size: ${tv("size-button-icon")};
+  }
+  /* Animace podle stavu u tlačítka režimu (připomínka 183). */
+  .mode.ranim {
+    position: relative;
+  }
+  /* Skupina jen ukazuje stav (připomínka 184): bez stisku a bez ukazatele ruky. */
+  .modes.ro .mode {
+    cursor: default;
+  }
+  .modes.anim.ro .mode:active:not(:disabled) {
+    transform: none;
+  }
+  /* Bliknutí po klepnutí (Rolety, komenty 377–382): pozadí vybrané položky na chvíli, pak zmizí. */
+  /* Ikona Vi: barvy se spočítají na tlačítku (--_fbg, --_ffg) a ikona je převezme bez odkazu sama na sebe,
+     jinak by se kov ikony nakreslil barvou pozadí a na bílém zmizel (komenty 391, 397). */
+  .mode:is([data-flash], [data-hold]) {
+    --_fbg: var(--vi-color-selected, ${tv("color-light")});
+    --_ffg: var(--vi-color-on-selected, ${tv("color-on-light")});
+    animation: vi-mode-flash 1.6s ${tv("motion-ease")};
+  }
+  /* Během potvrzení nebo zadání kódu zůstane tlačítko zvýrazněné (modes.ts holdButton, koment 421). */
+  .mode[data-hold] {
+    animation: none;
+    background: var(--_fbg);
+    color: var(--_ffg);
+  }
+  .mode:is([data-flash], [data-hold]) vi-icon {
+    --vi-color-light: var(--_ffg);
+    --vi-color-on-light: var(--_fbg);
+    --vi-icon-metal-back: var(--_fbg);
+  }
+  /* Bílé pozadí svítí po potvrzení chvíli (koment 393), pak pomalu zmizí. */
+  @keyframes vi-mode-flash {
+    0%,
+    70% {
+      background: var(--vi-color-selected, ${tv("color-light")});
+      color: var(--vi-color-on-selected, ${tv("color-on-light")});
+    }
+  }
+  .mode.active {
+    background: var(--vi-color-selected, ${tv("color-light")});
+    color: var(--vi-color-on-selected, ${tv("color-on-light")});
+    font-weight: ${tv("font-weight-label")};
+  }
+`;
+
+/** Přepínač voleb Bílá / Barva, Teď / Dnes (.lt-seg); samostatně jako modesStyles. */
+export const segmentStyles = css`
+  .lt-seg {
+    display: inline-flex;
+    gap: ${tv("space-status-top")};
+    padding: ${tv("space-status-top")};
+    border-radius: ${tv("radius-row")};
+    background: ${tv("color-panel")};
+    margin-top: ${tv("space-gap")};
+  }
+  /* Šířka Auto: přepínač přes celou šířku, tlačítka napůl / na třetiny. */
+  .lt-seg.fill {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .lt-seg.fill button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .lt-seg button {
+    min-height: ${tv("size-touch")};
+    padding: 0 ${tv("space-preset-x")};
+    border: 0;
+    border-radius: ${tv("radius-row")};
+    background: transparent;
+    color: ${tv("color-text-muted")};
+    font: inherit;
+    font-weight: ${tv("font-weight-label")};
+    cursor: pointer;
+  }
+  .lt-seg button.on {
+    background: var(--vi-color-selected, ${tv("color-light")});
+    color: var(--vi-color-on-selected, ${tv("color-on-light")});
+  }
+  /* Malý přepínač v záhlaví (Teď / Dnes u Energie, časová osa kamery): menší než Bílá / Barva u Světla,
+     jen tak široký jako text; plocha nepřesahuje tlačítko (návrh 20). */
+  .tdtog .lt-seg {
+    margin-top: 0;
+  }
+  .tdtog .lt-seg button {
+    position: relative;
+    min-height: calc(${tv("size-touch")} * 0.75);
+    padding: 0 calc(${tv("space-preset-x")} * 0.7);
+    min-width: ${tv("size-touch")};
+    font-size: ${tv("font-size-small")};
+  }
+`;
+
+/** Panel a pás kolotoče (parts/wheel.ts): předvolby, filtr časové osy kamery. */
+export const partsWheelStyles = css`
+  /* Kolotoč předvoleb (návrh 33, bod 1): stejný jako u Scén a Entit. */
+  .pwheel-panel {
+    margin-top: ${tv("space-gap")};
+    border: ${tv("border-width")} solid ${tv("color-panel-border")};
+    border-radius: ${tv("radius-panel")};
+    background: ${tv("color-panel")};
+  }
+  .pwheel {
+    display: grid;
+    grid-template-columns: 100%;
+    justify-items: center;
+    align-items: center;
+    overflow: hidden;
+    /* Odsazení uvnitř ořezu: animace podle stavu (záře) se nahoře a dole neořízne (koment 474). */
+    padding: ${tv("space-panel")} 0;
+    touch-action: pan-y;
+    user-select: none;
+    perspective: calc(${tv("size-touch")} * 14);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black ${tv("space-panel")}, black calc(100% - ${tv("space-panel")}), transparent);
+    mask-image: linear-gradient(90deg, transparent, black ${tv("space-panel")}, black calc(100% - ${tv("space-panel")}), transparent);
+    cursor: grab;
+  }
+  .pwheel.drag {
+    cursor: grabbing;
+  }
+  .pwheel > * {
+    grid-area: 1 / 1;
+    will-change: transform, opacity;
+    max-width: min(calc(${tv("size-touch")} * 4), 46%);
+  }
+  /* Položky jako dlaždice Scén (komenty 359–361, 134): šířka podle karty, vlastní pozadí, sousedé u okrajů. */
+  .pwheel.wide > * {
+    box-sizing: border-box;
+    width: clamp(calc(${tv("size-touch")} * 2.6), 36%, calc(${tv("size-touch")} * 3.5));
+    max-width: none;
+    font-size: ${tv("font-size-body")};
+  }
+  /* Málo položek: vidět je jen jeden soused na každé straně, dlaždice proto rostou s kartou. */
+  .pwheel.wide.few > * {
+    width: max(36%, calc(${tv("size-touch")} * 2.6));
+  }
+  .pwheel.wide > :not(.active) {
+    background: color-mix(in srgb, ${tv("color-text")} 8%, transparent);
+    color: ${tv("color-text")};
+  }
+`;
+
 export const partsStyles = css`
   /* ---------- hlavička ---------- */
   .head {
@@ -1076,176 +1348,13 @@ export const partsStyles = css`
   .vmg .modes {
     margin-top: 0;
   }
-  /* Řada režimů (parts/modes.ts). */
-  /* Režimy se zalamují do více řad, žádný text přes sebe (24. 11. 2026). */
-  .modes {
-    /* Odstup od části nad řadou (ovladač, tlačítka − / +): nesmí se dotýkat (24. 11. 2026). */
-    margin-top: ${tv("space-section")};
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(calc(${tv("size-touch")} * 2.1), 1fr));
-    gap: ${tv("space-panel-gap")};
-    padding: ${tv("space-panel")};
-    border-radius: ${tv("radius-panel")};
-    background: ${tv("color-panel")};
-    border: ${tv("border-width")} solid ${tv("color-panel-border")};
-  }
-  /* Animace tlačítek (24. 11. 2026): zvýraznění vybraného tlačítka sklouzne na nové,
-     tlačítko se při stisku krátce zmáčkne. Bez JS nebo do prvního umístění platí obyčejné pozadí. */
-  .modes.anim,
-  .lt-seg.anim {
-    position: relative;
-  }
-  .mode-ind {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 0;
-    height: 0;
-    border-radius: ${tv("radius-preset")};
-    /* Vybraný režim: pozadí vybrané položky (bílé, jde změnit i vypnout; návrh 24, bod 5). */
-    background: var(--vi-color-selected, ${tv("color-light")});
-    pointer-events: none;
-    transition:
-      transform ${tv("motion-base")} ${tv("motion-ease")},
-      width ${tv("motion-base")} ${tv("motion-ease")},
-      height ${tv("motion-base")} ${tv("motion-ease")};
-  }
-  .lt-seg .mode-ind {
-    border-radius: ${tv("radius-row")};
-    background: var(--vi-color-selected, ${tv("color-light")});
-  }
-  .mode-ind.jump {
-    transition: none;
-  }
-  .modes.anim.placed .mode.active,
-  .lt-seg.anim.placed button.on {
-    background: transparent;
-  }
-  .modes.anim .mode,
-  .lt-seg.anim button {
-    position: relative;
-    transition:
-      transform ${tv("motion-fast")} ${tv("motion-ease")},
-      color ${tv("motion-base")} ${tv("motion-ease")};
-  }
-  .modes.anim .mode:active:not(:disabled),
-  .lt-seg.anim button:active {
-    transform: scale(0.95);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mode-ind,
-    .modes.anim .mode,
-    .lt-seg.anim button {
-      transition: none;
-    }
-    .modes.anim .mode:active:not(:disabled),
-    .lt-seg.anim button:active {
-      transform: none;
-    }
-  }
-  /* Šířka Auto: tlačítka v každé řadě si rozdělí celou šířku. */
-  .modes.fill {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  /* Za sebou: řada jen tak široká jako tlačítka (27. 11. 2026). */
-  .modes.inline {
-    display: flex;
-    flex-wrap: wrap;
-    width: fit-content;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  .modes.inline .mode {
-    flex: 0 1 auto;
-    padding-inline: ${tv("space-row")};
-  }
+  ${modesStyles}
   /* Velikost Minimalistické podoby (Malá / Velká) celou kartou, šířka zůstává. */
   :host([data-msize="s"]) .card {
     zoom: 0.85;
   }
   :host([data-msize="l"]) .card {
     zoom: 1.2;
-  }
-  .modes.fill .mode {
-    flex: 1 1 calc(${tv("size-touch")} * 2.1);
-  }
-  .mode {
-    min-width: 0;
-    min-height: ${tv("size-touch")};
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: ${tv("space-panel")};
-    padding: 0 ${tv("space-panel")};
-    border: 0;
-    border-radius: ${tv("radius-preset")};
-    background: transparent;
-    color: ${tv("color-text-muted")};
-    font: inherit;
-    font-size: ${tv("font-size-small")};
-    cursor: pointer;
-    text-align: center;
-    line-height: 1.15;
-  }
-  /* Dlouhý název režimu na dva řádky, pak tři tečky. */
-  .mode span {
-    min-width: 0;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    /* Slova se nedělí uprostřed („Automatick-y“); dlouhé slovo rozdělí jen pravidla dělení jazyka. */
-    overflow-wrap: break-word;
-    hyphens: auto;
-    -webkit-hyphens: auto;
-  }
-  .mode vi-icon {
-    flex: none;
-    --vi-icon-size: ${tv("size-button-icon")};
-  }
-  /* Animace podle stavu u tlačítka režimu (připomínka 183). */
-  .mode.ranim {
-    position: relative;
-  }
-  /* Skupina jen ukazuje stav (připomínka 184): bez stisku a bez ukazatele ruky. */
-  .modes.ro .mode {
-    cursor: default;
-  }
-  .modes.anim.ro .mode:active:not(:disabled) {
-    transform: none;
-  }
-  /* Bliknutí po klepnutí (Rolety, komenty 377–382): pozadí vybrané položky na chvíli, pak zmizí. */
-  /* Ikona Vi: barvy se spočítají na tlačítku (--_fbg, --_ffg) a ikona je převezme bez odkazu sama na sebe,
-     jinak by se kov ikony nakreslil barvou pozadí a na bílém zmizel (komenty 391, 397). */
-  .mode:is([data-flash], [data-hold]) {
-    --_fbg: var(--vi-color-selected, ${tv("color-light")});
-    --_ffg: var(--vi-color-on-selected, ${tv("color-on-light")});
-    animation: vi-mode-flash 1.6s ${tv("motion-ease")};
-  }
-  /* Během potvrzení nebo zadání kódu zůstane tlačítko zvýrazněné (modes.ts holdButton, koment 421). */
-  .mode[data-hold] {
-    animation: none;
-    background: var(--_fbg);
-    color: var(--_ffg);
-  }
-  .mode:is([data-flash], [data-hold]) vi-icon {
-    --vi-color-light: var(--_ffg);
-    --vi-color-on-light: var(--_fbg);
-    --vi-icon-metal-back: var(--_fbg);
-  }
-  /* Bílé pozadí svítí po potvrzení chvíli (koment 393), pak pomalu zmizí. */
-  @keyframes vi-mode-flash {
-    0%,
-    70% {
-      background: var(--vi-color-selected, ${tv("color-light")});
-      color: var(--vi-color-on-selected, ${tv("color-on-light")});
-    }
-  }
-  .mode.active {
-    background: var(--vi-color-selected, ${tv("color-light")});
-    color: var(--vi-color-on-selected, ${tv("color-on-light")});
-    font-weight: ${tv("font-weight-label")};
   }
   .dcol {
     display: grid;
@@ -2416,6 +2525,7 @@ export const partsStyles = css`
   }
   .cbtns {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: ${tv("space-buttons")};
   }
@@ -2711,26 +2821,9 @@ export const partsStyles = css`
   .lt-head + .slider {
     margin-top: ${tv("space-section")};
   }
-  .lt-seg {
-    display: inline-flex;
-    gap: ${tv("space-status-top")};
-    padding: ${tv("space-status-top")};
-    border-radius: ${tv("radius-row")};
-    background: ${tv("color-panel")};
-    margin-top: ${tv("space-gap")};
-  }
+  ${segmentStyles}
   .lt-head .lt-seg {
     margin-top: 0;
-  }
-  /* Šířka Auto: přepínač přes celou šířku, tlačítka napůl / na třetiny. */
-  .lt-seg.fill {
-    display: flex;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .lt-seg.fill button {
-    flex: 1 1 0;
-    min-width: 0;
   }
   /* Tlačítko barevného kola vedle Bílá | Barva (návrh 34, bod 15): přepínač se zúží, tlačítko zůstane v řádku. */
   .lt-head:has(.lt-wbtn) .lt-seg.fill {
@@ -2769,21 +2862,6 @@ export const partsStyles = css`
   .float .lt-wheel {
     margin: 0;
     width: min(240px, 70vw);
-  }
-  .lt-seg button {
-    min-height: ${tv("size-touch")};
-    padding: 0 ${tv("space-preset-x")};
-    border: 0;
-    border-radius: ${tv("radius-row")};
-    background: transparent;
-    color: ${tv("color-text-muted")};
-    font: inherit;
-    font-weight: ${tv("font-weight-label")};
-    cursor: pointer;
-  }
-  .lt-seg button.on {
-    background: var(--vi-color-selected, ${tv("color-light")});
-    color: var(--vi-color-on-selected, ${tv("color-on-light")});
   }
 
   /* ---------- minimalistická podoba: ikona a posuvník v řadě, název a hodnota nad nimi ---------- */
@@ -2832,36 +2910,61 @@ export const partsStyles = css`
     display: none;
   }
 
-  /* Nízká minimalistická podoba (Světlo, komenty O1–O3): ikona přes obě řady, vedle ní název a posuvník,
-     přepínač vpravo. Malá / Střední / Velká mění rozměry, ne zvětšení celé karty, ať text zůstane čitelný. */
+  /* Nízká minimalistická podoba (Světlo, komenty O1–O3, O57, O58, O60): nahoře název od levého okraje
+     a přepínač vpravo (výška řady podle tvaru přepínače), pod nimi menší ikona v rovině s posuvníkem, který
+     se roztáhne až k pravému okraji; u dvou posuvníků je ikona na jejich středu.
+     Malá / Střední / Velká mění rozměry, ne zvětšení celé karty, ať text zůstane čitelný. */
   .card.min.tight {
-    --_mk: 0.78;
+    --_mk: 0.62;
     --_ms: 0.66;
     --_mpad: 0.62;
     --_mslider: ${tv("size-slider")};
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "ic top sw" "ic sl sw";
+    grid-template-areas: "top top sw" "ic sl sl";
     align-items: center;
     column-gap: calc(${tv("space-gap")} * 0.8);
     row-gap: calc(${tv("space-label")} * 0.5);
-    padding: calc(${tv("space-card")} * var(--_mpad)) calc(${tv("space-card")} * (var(--_mpad) + 0.15));
+    /* Koment O65: vodorovně o něco víc vzduchu (dřív +0,15). */
+    padding: calc(${tv("space-card")} * var(--_mpad)) calc(${tv("space-card")} * (var(--_mpad) + 0.4));
     zoom: 1;
   }
   :host([data-msize="s"]) .card.min.tight {
-    --_mk: 0.64;
+    --_mk: 0.52;
     --_ms: 0.48;
     --_mpad: 0.42;
     row-gap: calc(${tv("space-label")} * 0.3);
   }
   :host([data-msize="l"]) .card.min.tight {
-    --_mk: 0.95;
+    --_mk: 0.78;
     --_ms: 0.85;
     --_mpad: 0.8;
   }
   .card.min.tight.swap {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "sw top ic" "sw sl ic";
+    grid-template-areas: "sw top top" "sl sl ic";
+  }
+  /* Skrytá hlavní ikona: posuvník od levého okraje. */
+  .card.min.tight.noic {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "top sw" "sl sl";
+  }
+  .card.min.tight.noic.swap {
+    grid-template-areas: "sw top" "sl sl";
+  }
+  /* Nízká bez vypínače (návrh 48): hodnota končí v rovině s posuvníkem. */
+  .card.min.tight.nosw {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "top top" "ic sl";
+  }
+  .card.min.tight.nosw.swap {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "sl ic";
+  }
+  .card.min.tight.nosw.noic,
+  .card.min.tight.nosw.noic.swap {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "sl";
   }
   .card.min.tight.taps {
     cursor: pointer;
@@ -2898,6 +3001,7 @@ export const partsStyles = css`
   }
   .card.min.tight .btns {
     grid-area: sw;
+    align-self: center;
   }
   .card.min.tight .err {
     grid-column: 1 / -1;
@@ -2913,6 +3017,10 @@ export const partsStyles = css`
     align-items: center;
     gap: calc(${tv("space-label")} * 0.5) ${tv("space-label")};
   }
+  /* Skrytá hodnota: bez prázdného sloupce, posuvníky končí pod přepínačem jako u jednoho světla (Jídelní stůl). */
+  .card.min .mparts:not(:has(.mpval)) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
   .card.min .mpart {
     display: grid;
     grid-column: 1 / -1;
@@ -2921,6 +3029,16 @@ export const partsStyles = css`
   }
   .card.min .mpart .slider {
     grid-column: 2;
+  }
+  /* Ikona ke každému světlu (koment O73): před názvem části, svítí podle svého světla. */
+  .card.min .mpname:has(.mpicon) {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(${tv("space-label")} * 0.6);
+  }
+  .card.min .mpicon {
+    flex: none;
+    --vi-icon-size: calc(var(--vi-size-tile-minimal, ${tv("size-tile")}) * 0.5);
   }
   .card.min .mpname,
   .card.min .mpval {
@@ -2978,4 +3096,5 @@ export const partsStyles = css`
       gap: ${tv("space-gap-large")};
     }
   }
+  ${partsWheelStyles}
 `;

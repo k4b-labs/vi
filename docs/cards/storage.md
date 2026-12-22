@@ -10,6 +10,12 @@ Home storage and BMS for a solar installation: state of charge with target and r
 
 <p align="center"><img src="../snimky/navod-storage-en.png" width="380" alt="Home battery"></p>
 
+<p align="center">
+  <img src="../snimky/navod-storage-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-storage-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-storage-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **State of charge** with marks for the target and the reserve, and an estimate of when it is full or empty.
@@ -99,6 +105,12 @@ Fill in `capacity` in kWh; without it the time cannot be computed.
 Domácí úložiště a BMS u fotovoltaiky: stav nabití s cílem a rezervou, nabíjí / vybíjí, odhad času, denní statistiky, graf, články s vyvažováním, režimy střídače, nabití ze sítě, vybíjení a cílové SoC.
 
 <p align="center"><img src="../snimky/navod-storage-cs.png" width="380" alt="Karta Domácí baterie"></p>
+
+<p align="center">
+  <img src="../snimky/navod-storage-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-storage-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-storage-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

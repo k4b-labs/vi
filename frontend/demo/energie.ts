@@ -1,6 +1,7 @@
 // Ukázka a snímky karty Energie (?w=280|380|640): schéma Zjednodušená, podoby, schéma Vlastní na fotce domu
 // skutečný vzhled Vi (dlaždice, obrázky zařízení, štítky, tlačítka). Jen pro návrh, ne finální karta.
 import "../src/index";
+import ZK from "./fve/dum-zk.json";
 
 type Card = HTMLElement & { hass?: unknown; setConfig(c: Record<string, unknown>): void };
 const w = Number(new URLSearchParams(location.search).get("w") ?? 380);
@@ -54,6 +55,18 @@ const ENERGY = {
   ],
 };
 
+// Panel ZK → FVE obr v testovacím HA (21. 12. 2026): fotka domu s nakreslenými toky – obrázek do README a návodu.
+kw("input_number.vi_fve_string_1", "3.2", "String 1");
+kw("input_number.vi_fve_string_2", "2.4", "String 2");
+kw("input_number.vi_sit_vykon", "1.1", "Síť");
+add("input_number.vi_stridac_teplota", "41", { unit_of_measurement: "°C", friendly_name: "Střídač" });
+add("input_number.vi_baterie_soc", "78", { unit_of_measurement: "%", friendly_name: "Baterie" });
+kw("input_number.vi_baterie_vykon", "2.1", "Baterie");
+kw("input_number.vi_dum_vykon", "1.4", "Dům");
+kw("input_number.vi_auto_vykon", "3.7", "Auto");
+kw("input_number.vi_bazen_vykon", "0.6", "Bazén");
+kw("input_number.vi_tc_vykon", "0.9", "TČ");
+add("sensor.outside_temperature", "18.4", { unit_of_measurement: "°C" });
 const grid = document.getElementById("grid")!;
 const show = (name: string, cfg: Record<string, unknown>, width: number, h: unknown = hass) => {
   const box = document.createElement("div");
@@ -144,3 +157,6 @@ customElements.get("hui-card-preview") ?? customElements.define("hui-card-previe
 // Návrh 34 na konci stránky (snímky starších karet beze změny).
 show("Návrh 34: Přehrát den (Teď sbalí lištu)", { ...ENERGY, replay: { show: true } }, 720, replayHass);
 show("Návrh 34: Přehrát den (lišta ztlumená)", { ...ENERGY, replay: { show: true, style: "dim" } }, 720, replayHass);
+
+// Panel ZK → FVE obr (vlastní fotka domu a nakreslené toky) – poslední na stránce, ať se nemění pořadí ostatních.
+show("Schéma Vlastní – fotka domu (panel ZK)", ZK as Record<string, unknown>, 720);

@@ -117,6 +117,13 @@ export class WheelController implements ReactiveController {
     if (!this.pos.has(key)) this.pos.set(key, Math.max(0, index));
   }
 
+  /** Hned natočí na položku `index` (nově otevřený kolotoč, změněný seznam), bez animace. */
+  reset(key: string, index = 0): void {
+    this.stop(key);
+    this.settle(key);
+    this.pos.set(key, Math.max(0, index));
+  }
+
   /** Index prostřední položky. */
   center(key: string, n: number): number {
     if (n <= 0) return -1;

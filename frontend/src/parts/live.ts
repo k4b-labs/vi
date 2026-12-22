@@ -3,8 +3,10 @@
 
 export const LIVE_MS = 300;
 /** Světla (jas, barva, teplota) častěji a s krátkým prolnutím, ať se mění plynule (koment 604). */
-export const LIGHT_MS = 150;
-export const LIGHT_FADE_S = 0.2;
+// Koment O66 (21. 12. 2026): s 150 ms a prolnutím 0,2 s jas po Zigbee skákal (zprávy se ve síti shlukují).
+// Prolnutí delší než odstup zpráv: světlo se pořád plynule blíží k poloze prstu.
+export const LIGHT_MS = 200;
+export const LIGHT_FADE_S = 0.5;
 
 /** Právě běží průběžné odeslání (volání služby k němu přidá prolnutí světla). */
 export const liveSend = { active: false };
@@ -41,5 +43,17 @@ export class Throttle {
 
   stop(): void {
     clearTimeout(this.timer);
+  }
+
+  /** Poslední hodnota po puštění: po průběžném odesílání také s prolnutím, ať světlo na konci neskočí. */
+  finish(send: () => void): void {
+    this.stop();
+    if (!this.used) return send();
+    liveSend.active = true;
+    try {
+      send();
+    } finally {
+      liveSend.active = false;
+    }
   }
 }

@@ -11,7 +11,9 @@ import { ViModeCardEditor } from "./vi-mode-card-editor";
 import type { CardPart, CardSection, ModeCardConfig } from "./vi-mode-card";
 import { actionField } from "../editor/action-field";
 import { POPUP_ACTION } from "../core/actions";
-import { extraLights, lightPresets, memberIds, type LightCardConfig, type LightLink, type MemberItem } from "./vi-light-card";
+import { extraLights, lightParts, lightPresets, memberIds, type LightCardConfig, type LightLink, type LightPart, type MemberItem } from "./vi-light-card";
+import { listRow, moveItem, switchBlock } from "../editor/row-drag";
+import { entityName } from "../core/entity-filter";
 import type { SectionId } from "../editor/editor-base";
 import { entityField, iconField, numberField, segmentedField, switchField, textField } from "../editor/fields";
 import { renderTextStyle } from "../editor/font-settings";
@@ -36,12 +38,82 @@ export class ViLightCardEditor extends ViModeCardEditor {
     const c = (this.config ?? {}) as LightCardConfig;
     const group = this.isGroup(v);
     if (group && !this.isGroup(c.entity) && c.elements?.members === undefined) this.set("elements.members", true);
-    if (group && c.entity_2) {
-      this.twoParts = false;
-      this.set("entity_2", undefined);
-      this.set("entity_names", undefined);
+    // Seznam částí: hlavní světlo je první část (koment O73).
+    if (Array.isArray(c.parts) && c.parts.length) {
+      const list = this.rawParts();
+      list[0] = { ...list[0], entity: v };
+      this.setParts(list);
     }
     this.set("entity", v);
+  }
+
+  /** Části svítidla tak, jak jsou v nastavení (i rozepsané bez světla). */
+  private rawParts(): LightPart[] {
+    const c = this.lcfg;
+    if (Array.isArray(c.parts)) return c.parts.map((x) => (typeof x === "string" ? { entity: x } : { entity: "", ...(x as Partial<LightPart>) }));
+    return lightParts(c);
+  }
+
+  /** Uloží části; starší zápis entity_2 a entity_names se převede na seznam. */
+  private setParts(list: LightPart[] | undefined): void {
+    const c = this.lcfg;
+    if (c.entity_2 !== undefined) this.set("entity_2", undefined);
+    if (c.entity_names !== undefined) this.set("entity_names", undefined);
+    if (!list) {
+      this.set("parts", undefined);
+      this.set("part_icons", undefined);
+      return;
+    }
+    this.set(
+      "parts",
+      list.map((x) => {
+        const o: Record<string, string> = {};
+        if (x.entity) o.entity = x.entity;
+        if (x.name) o.name = x.name;
+        if (x.icon) o.icon = x.icon;
+        return o.entity && Object.keys(o).length === 1 ? o.entity : o;
+      }),
+    );
+    if (list[0]?.entity && list[0].entity !== c.entity) this.set("entity", list[0].entity);
+  }
+
+  /** Svítidlo s víc částmi (koment O73): seznam světel s ⠿, názvy a ikonami, vždy k dispozici. */
+  private renderParts(c: LightCardConfig, t: (k: string) => string): TemplateResult {
+    const list = this.rawParts();
+    const on = this.twoParts || list.length >= 2 || Array.isArray(c.parts);
+    const put = (i: number, patch: Partial<LightPart>) => this.setParts(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    const defNames = [t("light.upper"), t("light.lower")];
+    return html`${switchField({
+        label: t("light.ed_parts"),
+        checked: on,
+        hint: t("light.ed_parts_hint"),
+        onChange: (v) => {
+          this.twoParts = v;
+          this.setParts(v ? [{ entity: c.entity ?? "" }, { entity: "" }] : undefined);
+          this.requestUpdate();
+        },
+      })}
+      ${on
+        ? html`<div class="rules">
+            ${list.map((x, i) => {
+              const st = x.entity ? this.hass?.states?.[x.entity] : undefined;
+              const name = x.name || (list.length === 2 ? defNames[i] : x.entity ? entityName(st, x.entity) : `${t("light.ed_part")} ${i + 1}`);
+              return listRow({
+                drag: { label: t("editor.item_move"), index: i, count: list.length, move: (a, b) => this.setParts(moveItem(list, a, b)) },
+                name,
+                sub: `${t("light.ed_part")} ${i + 1}`,
+                icon: c.part_icons ? x.icon || c.icon || undefined : undefined,
+                open: !x.entity,
+                remove: list.length > 2 ? { label: t("light.ed_part_remove"), onRemove: () => this.setParts(list.filter((_, j) => j !== i)) } : undefined,
+                body: html`${entityField({ hass: this.hass, label: t("light.ed_entity"), value: x.entity, domains: ["light"], onChange: (v) => put(i, { entity: v }) })}
+                  ${textField({ label: t("editor.item_name"), value: x.name, placeholder: name, onChange: (v) => put(i, { name: v || undefined }) })}
+                  ${c.part_icons ? iconField({ hass: this.hass, label: t("light.ed_part_icon"), value: x.icon, placeholder: c.icon, onChange: (v) => put(i, { icon: v || undefined }) }) : nothing}`,
+              });
+            })}
+            <button type="button" class="add" @click=${() => this.setParts([...list, { entity: "" }])}>+ ${t("light.ed_part_add")}</button>
+          </div>
+          ${switchField({ label: t("light.ed_part_icons"), checked: c.part_icons === true, hint: t("light.ed_part_icons_hint"), onChange: (v) => this.set("part_icons", v || undefined) })}`
+        : nothing}`;
   }
 
   private setLights(list: LightLink[] | undefined): void {
@@ -192,17 +264,13 @@ export class ViLightCardEditor extends ViModeCardEditor {
 
   // ---------- minimalistická podoba: jen co se v ní uplatní (komenty O4–O15) ----------
 
-  protected minimalSwitch(): boolean {
-    return this.cfg.elements?.power_button !== false;
-  }
-
-  protected minimalSwitchField(): TemplateResult {
-    return switchField({ label: this.t("editor.el_power"), checked: this.minimalSwitch(), onChange: (v) => this.set("elements.power_button", v ? undefined : false) });
+  protected minimalLow(): boolean {
+    return true;
   }
 
   /** Svítidlo ze dvou částí má dva posuvníky jasu. */
   protected minimalControlChoice(): boolean {
-    return !this.lcfg.entity_2;
+    return lightParts(this.lcfg).length < 2;
   }
 
   protected minimalHint(): TemplateResult {
@@ -210,10 +278,9 @@ export class ViLightCardEditor extends ViModeCardEditor {
   }
 
   protected minimalGestureParts() {
-    const parts = super.minimalGestureParts().filter((p) => p.id !== "value" || !this.lcfg.entity_2);
+    const parts = super.minimalGestureParts().filter((p) => p.id !== "value" || lightParts(this.lcfg).length < 2);
     return [
       ...parts.filter((p) => p.id !== "card"),
-      ...(this.minimalSwitch() ? [{ id: "power" as CardPart, def: this.t("tap.toggle") }] : []),
       { id: "card" as CardPart, def: this.t("minimal.card_default"), extra: [POPUP_ACTION] },
     ];
   }
@@ -300,38 +367,17 @@ export class ViLightCardEditor extends ViModeCardEditor {
 
   private renderEntity(c: LightCardConfig, t: (k: string) => string): TemplateResult {
     const group = this.isGroup(c.entity);
-    const two = !group && (this.twoParts || !!c.entity_2);
     const more = Array.isArray(c.lights);
     const lights = Array.isArray(c.lights) ? c.lights.map((x) => (typeof x === "string" ? { entity: x } : { entity: "", ...(x as object) } as LightLink)) : [];
     const put = (i: number, patch: Partial<LightLink>) => this.setLights(lights.map((x, j) => (j === i ? { ...x, ...patch } : x)));
     return html`
-      ${entityField({ hass: this.hass, label: t("light.ed_entity"), value: c.entity, domains: ["light"], onChange: (v) => this.setMain(v) })}
+      ${entityField({ hass: this.hass, label: t("light.ed_entity"), value: c.entity ?? lightParts(c)[0]?.entity, domains: ["light"], onChange: (v) => this.setMain(v) })}
       <span class="hint">${t(group ? "light.ed_entity_group_hint" : "light.ed_entity_hint")}</span>
       ${this.minimalRow()
         ? nothing
         : html`${entityField({ hass: this.hass, label: t("light.ed_power"), value: c.power_entity, domains: ["sensor"], onChange: (v) => this.set("power_entity", v || undefined) })}
             <span class="hint">${t("light.ed_power_hint")}</span>`}
-      ${group
-        ? nothing
-        : html`${switchField({
-            label: t("light.ed_two_parts"),
-            checked: two,
-            hint: t("light.ed_two_parts_hint"),
-            onChange: (v) => {
-              this.twoParts = v;
-              if (!v) {
-                this.set("entity_2", undefined);
-                this.set("entity_names", undefined);
-              }
-              this.requestUpdate();
-            },
-          })}
-          ${two
-            ? html`${entityField({ hass: this.hass, label: t("light.ed_entity_2"), value: c.entity_2, domains: ["light"], onChange: (v) => this.set("entity_2", v || undefined) })}
-                <span class="hint">${t("light.ed_entity_2_hint")}</span>
-                ${textField({ label: t("light.ed_name_1"), value: c.entity_names?.[0], placeholder: t("light.upper"), onChange: (v) => this.set("entity_names", [v || undefined, c.entity_names?.[1]]) })}
-                ${textField({ label: t("light.ed_name_2"), value: c.entity_names?.[1], placeholder: t("light.lower"), onChange: (v) => this.set("entity_names", [c.entity_names?.[0], v || undefined]) })}`
-            : nothing}`}
+      ${this.renderParts(c, t)}
       ${switchField({
         label: t("light.ed_more"),
         checked: more,
@@ -388,9 +434,12 @@ export class ViLightCardEditor extends ViModeCardEditor {
     const st = c.entity ? this.hass?.states?.[c.entity] : undefined;
     const hasEffects = Array.isArray(st?.attributes?.effect_list) && (st!.attributes.effect_list as unknown[]).length > 0;
     return hasEffects
-      ? html`${switchField({ label: t("light.ed_effects"), checked: c.elements?.effects === true, hint: t("light.ed_effects_hint"), onChange: (v) => this.set("elements.effects", v || undefined) })}
-          ${c.elements?.effects
-            ? segmentedField<"menu" | "chips" | "list">({
+      ? switchBlock({
+          label: t("light.part_effects"),
+          checked: c.elements?.effects === true,
+          onChange: (v) => this.set("elements.effects", v || undefined),
+          body: () => html`<span class="hint">${t("light.ed_effects_hint")}</span>
+            ${segmentedField<"menu" | "chips" | "list">({
                 label: t("light.ed_effect_style"),
                 value: c.effect_style ?? "menu",
                 options: [
@@ -399,8 +448,8 @@ export class ViLightCardEditor extends ViModeCardEditor {
                   { value: "list", label: t("light.es_list") },
                 ],
                 onChange: (v) => this.set("effect_style", v === "menu" ? undefined : v),
-              })
-            : nothing}`
+              })}`,
+        })
       : nothing;
   }
 
@@ -418,7 +467,7 @@ export class ViLightCardEditor extends ViModeCardEditor {
     if (id === "members") return this.renderMembers();
     if (id === "dial") {
       // Barevné kolo (návrh 34, bod 15): jen u světel s barvou; výchozí posuvník beze změny.
-      const hue = [c.entity, c.entity_2].some((e) => e && kindsFor(this.hass, e).includes("hue"));
+      const hue = [c.entity, ...lightParts(c).map((p) => p.entity)].some((e) => e && kindsFor(this.hass, e).includes("hue"));
       return html`${super.renderSection(id)}
         ${hue
           ? segmentedField<string>({

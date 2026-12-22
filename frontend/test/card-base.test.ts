@@ -142,3 +142,21 @@ describe("základ karty", () => {
     expect(text(el)).toBe("20");
   });
 });
+
+describe("překreslení na žádost karty", () => {
+  it("nový hass ve stejném okamžiku žádost nespolkne (okno potvrzení se musí otevřít)", async () => {
+    const h = hass({ "light.a": "on" });
+    const el = await mount({ entity: "light.a" }, h);
+    const n = el.renders;
+    el.hass = { ...h };
+    await el.updateComplete;
+    expect(el.renders).toBe(n); // sledovaná entita beze změny
+    el.requestUpdate();
+    el.hass = { ...h };
+    await el.updateComplete;
+    expect(el.renders).toBe(n + 1);
+    el.hass = { ...h };
+    await el.updateComplete;
+    expect(el.renders).toBe(n + 1); // žádost platí jen jednou
+  });
+});

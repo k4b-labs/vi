@@ -6,12 +6,15 @@
 import { LitElement, css, html } from "lit";
 import { property } from "lit/decorators.js";
 import { viIconFor, renderViIcon } from "../icons/catalog";
+import { isExplicitIcon } from "./explicit-icons";
 
 export class ViIcon extends LitElement {
   @property() icon = "";
   @property({ type: Boolean, reflect: true }) on = false;
   @property({ type: Boolean, reflect: true }) still = false;
   @property({ type: Boolean, reflect: true }) classic = false;
+  /** Ikona `mdi:…` vždy jako ikona HA, bez kresby Vi (výběr ikon, koment O72). */
+  @property({ type: Boolean }) exact = false;
   /** Barva světla (probarvení podle žárovky); prázdná = teplá bílá z tokenu color-lamp. */
   @property() light = "";
   /** Intenzita světla 0–1 podle jasu. */
@@ -76,7 +79,9 @@ export class ViIcon extends LitElement {
   render() {
     if (!this.icon) return html``;
     const vi = viIconFor(this.icon);
-    if (vi && !this.classic) return renderViIcon(vi);
+    // Ikona mdi: zvolená v nastavení karty zůstane ikonou HA (koment O72).
+    const own = this.icon.startsWith("mdi:") && (this.exact || isExplicitIcon(this, this.icon));
+    if (vi && !this.classic && !own) return renderViIcon(vi);
     const icon = vi && this.icon.startsWith("vi:") ? vi.mdi : this.icon;
     if (customElements.get("ha-icon")) return html`<ha-icon .icon=${icon}></ha-icon>`;
     const letter = icon.replace(/^mdi:/, "").charAt(0).toUpperCase() || "?";

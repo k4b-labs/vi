@@ -203,9 +203,13 @@ export class DialController implements ReactiveController {
     this.touchStart = undefined;
     const v = this.dragValue;
     this.dragValue = undefined;
-    this.sent?.stop();
+    const sent = this.sent;
     this.sent = undefined;
-    if (v !== undefined) this.send(v);
+    sent?.stop();
+    if (v !== undefined) {
+      if (sent) sent.finish(() => this.send(v));
+      else this.send(v);
+    }
     this.host.requestUpdate();
   };
 

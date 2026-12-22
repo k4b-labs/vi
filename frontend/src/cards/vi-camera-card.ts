@@ -16,12 +16,15 @@ import { closePopup, isPopupOpen, onSharedHass, openPopup } from "../parts/popup
 import { dashboardConfig, invalidateDashboardConfig } from "../parts/popup-router";
 import { inHours, type ConfirmHours } from "../parts/confirm";
 import { relTime } from "../core/value-items";
-import { type CameraItem, cameraGridStyles, cameraItems, renderCameraGrid, type CameraGridLayout } from "../parts/camera-grid";
-import { DETECT_ICONS, loadDetections, recordingsRoot, withLive, type Detection } from "../parts/camera-events";
+import { type CameraItem, cameraGridStyles, cameraItems, placedCameras, renderCameraGrid, type CameraGridLayout } from "../parts/camera-grid";
+import { type EventCat, DETECT_ICONS, cameraSensors, frigateOf, loadDetections, recordingsRoot, withLive, type Detection } from "../parts/camera-events";
 import { CAMERA_RECORDINGS, ViCameraRecordings } from "../parts/camera-recordings";
+import { CAMERA_TIMELINE, SEGMENT, ViCameraTimeline, type TimelineCam, type TimelinePlay } from "../parts/camera-timeline";
+import { protectVideoUrl } from "../parts/camera-events";
 import { define } from "../core/define";
 import { CAMERA_VIEW, ViCameraView, snapshotUrl, type CameraStream } from "../parts/camera-view";
 import { overlayStyles, presetsOnImageStyles, thumbStyles } from "../parts/overlay-styles";
+import { CAMERA_BAR_PATHS, cameraBarStyles, downloadSnapshot, renderCameraBar, toggleFullscreen } from "../parts/camera-bar";
 import { tv } from "../tokens/tokens";
 
 export const CAMERA_CARD_TYPE = "vi-camera-card";
@@ -61,7 +64,7 @@ export interface CameraCardConfig extends ModeCardConfig {
   /** Karta v okně s živým obrazem (nastaví karta sama): ťuknutí na obraz = celá obrazovka. */
   in_popup?: boolean;
   texts?: ModeCardConfig["texts"] & { badge?: boolean };
-  elements?: ModeCardConfig["elements"] & { image?: boolean; camera_power?: boolean; recordings?: boolean; detections?: boolean };
+  elements?: ModeCardConfig["elements"] & { image?: boolean; camera_power?: boolean; recordings?: boolean; detections?: boolean; hover_bar?: boolean; timeline_filter?: boolean; timeline_legend?: boolean };
   /** Návrh 39, bod 1: víc kamer v mřížce (snímky); ťuknutí zvětší kameru přes kartu / celá obrazovka / okno. */
   cameras?: (string | CameraItem)[];
   grid?: CameraGridLayout;
@@ -81,6 +84,14 @@ export interface CameraCardConfig extends ModeCardConfig {
   thumb?: "square" | "wide";
   /** Bod 9: tlačítko zvuku v okně s živým obrazem (výchozí ano). */
   sound?: boolean;
+  /** Koment O108: Záznamy jako tlačítko (okno), nebo časová osa pod obrazem (UniFi Protect). */
+  recordings_view?: "button" | "timeline";
+  /** Koment O109: časová osa u víc kamer – přepínač kamer, nebo osy pod sebou. */
+  timeline_cameras?: "switch" | "stack";
+  /** Filtr událostí osy: řada přes celou šířku (výchozí), nebo kolotoč (koment O122). */
+  timeline_filter_layout?: "row" | "wheel";
+  /** Druhy ve filtru (person, car, animal, package, ring, audio, motion); bez toho vše, co kamery umí (koment O127). */
+  timeline_filters?: EventCat[];
 }
 
 /** Čidla detekcí z konfigurace. */
@@ -357,6 +368,7 @@ export class ViCameraCard extends ViModeCard {
     const c = (config && typeof config === "object" ? config : {}) as CameraCardConfig;
     // Kamera nemá kruhový ovladač, posuvník ani vypínač; přepínače pod obrazem ve výchozím stavu v jedné řadě.
     define(CAMERA_RECORDINGS, ViCameraRecordings);
+    if (c.recordings_view === "timeline") define(CAMERA_TIMELINE, ViCameraTimeline);
     const cams = cameraItems(c.cameras);
     super.setConfig({
       ...c,
@@ -371,6 +383,8 @@ export class ViCameraCard extends ViModeCard {
     this.detectConfig = c;
     this.gridOwn = !c.entity && cams.length > 0;
     this.zoomed = -1;
+    this.playback = undefined;
+    this.tlOff = false;
     if (this.isConnected) {
       if (this.hasAttribute("data-in-editor")) unregisterDetect(this);
       else registerDetect(c, this);
@@ -386,6 +400,11 @@ export class ViCameraCard extends ViModeCard {
   private detKey = "";
   private hasRec = false;
   private tick?: number;
+  /** Přehrávaný záznam z časové osy (místo živého obrazu); undefined = živě. */
+  private playback?: TimelinePlay & { failed?: boolean };
+  private playAt?: number;
+  /** Časová osa neumí zdroj záznamů (není UniFi Protect): místo ní tlačítko Záznamy. */
+  private tlOff = false;
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -400,15 +419,37 @@ export class ViCameraCard extends ViModeCard {
     super.disconnectedCallback();
     if (this.tick !== undefined) window.clearInterval(this.tick);
     this.tick = undefined;
+    this.underRo?.disconnect();
+    this.underRo = undefined;
+    this.underEl = undefined;
     // Přesun v DOM kartu hned připojí zpět: hlídání ani časovač zavření se nesmí přerušit.
     queueMicrotask(() => {
       if (!this.isConnected) unregisterDetect(this);
     });
   }
 
+  private underRo?: ResizeObserver;
+  private underEl?: HTMLElement;
+
+  /** Přepínače na obraze patří na obraz, i když jsou pod ním detekce nebo záznamy: zvednou se o jejich výšku. */
+  private watchUnder(): void {
+    const el = this.cc?.presets_place === "overlay" ? (this.renderRoot.querySelector<HTMLElement>(".under") ?? undefined) : undefined;
+    if (el === this.underEl) return;
+    this.underRo?.disconnect();
+    this.underRo = undefined;
+    this.underEl = el;
+    const set = () => (this.underEl ? this.style.setProperty("--_pp-up", `${this.underEl.offsetHeight}px`) : this.style.removeProperty("--_pp-up"));
+    set();
+    if (el && typeof ResizeObserver === "function") {
+      this.underRo = new ResizeObserver(set);
+      this.underRo.observe(el);
+    }
+  }
+
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
     const c = this.cc;
+    this.watchUnder();
     if (!changed.has("hass") || !this.hass) return;
     // Host atributy pro varianty vzhledu (CSS): přepínače / záhlaví na obraze, široký náhled.
     this.toggleAttribute("data-pp", c.presets_place === "overlay" && !this.small());
@@ -425,7 +466,7 @@ export class ViCameraCard extends ViModeCard {
       });
     }
     // Tlačítko Záznamy: jen když jsou v Médiích HA (zjistí se jednou).
-    if (c.elements?.recordings !== false && !this.small() && !this.hasRec && !c.in_popup) {
+    if (c.elements?.recordings !== false && !this.small() && !this.hasRec) {
       recRoot ??= recordingsRoot(this.hass);
       void (c.recordings_root ? Promise.resolve(c.recordings_root) : recRoot).then((r) => {
         if (r && !this.hasRec) {
@@ -476,10 +517,10 @@ export class ViCameraCard extends ViModeCard {
       if (this.small()) return nothing;
       const c = this.cc;
       const cams = cameraItems(c.cameras);
-      const img = c.elements?.image === false ? nothing : cams.length && !c.in_popup ? this.renderGrid(cams) : this.renderImage();
+      const img = c.elements?.image === false ? nothing : this.playback ? this.renderPlayback() : cams.length && !c.in_popup ? this.renderGrid(cams) : this.renderImage();
       const det = this.renderDetections();
       const rec = this.renderRecButton();
-      return img === nothing && det === nothing && rec === nothing ? nothing : html`${img}${det}${rec}`;
+      return img === nothing && det === nothing && rec === nothing ? nothing : html`${img}${det === nothing && rec === nothing ? nothing : html`<div class="under">${det}${rec}</div>`}`;
     }
     return super.extraPart(p);
   }
@@ -541,8 +582,9 @@ export class ViCameraCard extends ViModeCard {
   }
 
   /** Bod 1: mřížka kamer; zvětšená kamera živě přes celou kartu (✕ nebo ťuknutí vrátí mřížku). */
-  private renderGrid(cams: CameraItem[]): TemplateResult {
+  private renderGrid(items: CameraItem[]): TemplateResult {
     const c = this.cc;
+    const cams = placedCameras(items, c.grid);
     const texts = { live: this.t("camera.live"), off: this.t("camera.off"), failed: this.t("camera.no_image"), at: (time: string) => this.t("camera.at", { time }) };
     if (this.zoomed >= 0 && cams[this.zoomed]) {
       const it = cams[this.zoomed];
@@ -551,9 +593,9 @@ export class ViCameraCard extends ViModeCard {
         this.requestUpdate();
       };
       const p = press(back, () => this.openMoreInfo(it.entity));
-      return html`<div class="cam zoom" role="button" tabindex="0" aria-label=${this.t("camera.grid_back")} @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
-        <div class="zimg"><vi-camera-view .hass=${this.hass} .entity=${it.entity} .live=${true} .stream=${c.stream ?? "auto"} .fit=${c.fit === "contain" ? "contain" : "cover"} .ratio=${c.aspect_ratio ?? "16:9"} .badge=${c.texts?.badge !== false} .texts=${texts}></vi-camera-view>
-        <span class="zname ovcap">${this.camName(it)}</span></div>
+      return html`<div class="cam zoom cbar-host ${this.barPinned() ? "pinned" : ""}" role="button" tabindex="0" aria-label=${this.t("camera.grid_back")} @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
+        <div class="zimg"><vi-camera-view .hass=${this.hass} .entity=${it.entity} .live=${true} .stream=${c.stream ?? "auto"} .fit=${c.fit === "contain" ? "contain" : "cover"} .ratio=${c.aspect_ratio ?? "16:9"} .badge=${c.texts?.badge !== false} .sound=${this.barOn() && c.sound !== false} .soundTexts=${{ on: this.t("camera.sound_on"), off: this.t("camera.sound_off") }} .texts=${texts}></vi-camera-view>
+        <span class="zname ovcap">${this.camName(it)}</span>${this.camBar(it.entity, this.camName(it), () => this.renderRoot.querySelector(`.cam.zoom ${CAMERA_VIEW}`))}</div>
         ${this.zoomPtz(it)}
         <button type="button" class="zclose ovb" aria-label=${this.t("camera.grid_back")} title=${this.t("camera.grid_back")} @click=${(e: Event) => (e.stopPropagation(), back())} @pointerdown=${(e: Event) => e.stopPropagation()}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -564,9 +606,13 @@ export class ViCameraCard extends ViModeCard {
       hass: this.hass,
       items: cams,
       layout: c.grid,
+      exact: this.hasAttribute("data-in-editor"),
       ratio: c.aspect_ratio,
       fit: c.fit,
       refresh: Number(c.refresh) || 10,
+      live: c.camera_view === "live",
+      badge: c.texts?.badge !== false,
+      stream: c.stream ?? "auto",
       label: this.cardTitle(),
       texts,
       name: (x) => this.camName(x),
@@ -581,6 +627,12 @@ export class ViCameraCard extends ViModeCard {
         }
       },
       onHold: (x) => this.openMoreInfo(x.entity),
+      ...(this.barOn()
+        ? {
+            bar: (x: CameraItem, i: number) => this.camBar(x.entity, this.camName(x), () => this.renderRoot.querySelectorAll(`.ccell ${CAMERA_VIEW}`)[i]),
+            ...(c.camera_view === "live" && c.sound !== false ? { sound: { on: this.t("camera.sound_on"), off: this.t("camera.sound_off") } } : {}),
+          }
+        : {}),
     });
   }
 
@@ -593,12 +645,8 @@ export class ViCameraCard extends ViModeCard {
   }
 
   private fullscreenCell(i: number): void {
-    const el = this.renderRoot.querySelectorAll<HTMLElement>(".ccell")[i];
-    try {
-      void el?.requestFullscreen?.();
-    } catch {
-      // Prohlížeč celou obrazovku nedovolí.
-    }
+    // Celá obrazovka patří pohledu kamery (ukáže celý obraz bez ořezu, koment O110), ne buňce mřížky.
+    toggleFullscreen(this.renderRoot.querySelectorAll(`.ccell ${CAMERA_VIEW}`)[i]);
   }
 
   /** Bod 2: Poslední detekce (druh, kdy); ťuknutí = záznamy (když jsou), jinak podrobnosti čidla. */
@@ -625,23 +673,142 @@ export class ViCameraCard extends ViModeCard {
   /** Bod 3: tlačítko Záznamy (jen když jsou v Médiích HA). */
   private renderRecButton(): TemplateResult | typeof nothing {
     const c = this.cc;
-    if (!this.hasRec || c.elements?.recordings === false || c.in_popup) return nothing;
+    if (c.elements?.recordings === false || c.in_popup) return nothing;
+    // Osa umí i kamery bez záznamů v Médiích HA (Frigate podle entity, jinak čidla).
+    if (c.recordings_view === "timeline" && !this.tlOff && !this.small() && (this.hasRec || this.timelineCams().some((x) => x.sensors?.length || frigateOf(this.hass, x.entity)))) return this.renderTimeline();
+    if (!this.hasRec) return nothing;
     return html`<div class="recrow"><button type="button" class="recb" @click=${() => this.openRecordings()}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11v12H4zM15 10l5-3v10l-5-3"></path></svg>${this.t("camera.recordings")}
     </button></div>`;
   }
 
-  openRecordings(): void {
+  /** Záznamy celé karty, nebo jedné kamery (`entity`, lišta po najetí u kamery v mřížce). */
+  /** Kamery na časové ose: hlavní kamera a kamery mřížky (bez opakování). */
+  private timelineCams(): TimelineCam[] {
+    const c = this.cc;
+    const out: TimelineCam[] = [];
+    if (!this.gridOwn && c.entity) out.push({ entity: c.entity, name: this.cardTitle(), sensors: [c.motion_entity ?? ""] });
+    for (const x of cameraItems(c.cameras)) if (!out.some((o) => o.entity === x.entity)) out.push({ entity: x.entity, name: this.camName(x), sensors: [x.motion_entity ?? ""] });
+    // Čidla pro osu kamery bez záznamů: u jediné kamery i Čidla detekcí, u více kamer jen čidla stejného zařízení (koment O129).
+    const devOf = (id: string) => this.hass?.entities?.[id]?.device_id;
+    for (const o of out) {
+      const det = detectionIds(c).filter((id) => out.length === 1 || (!!devOf(id) && devOf(id) === devOf(o.entity)));
+      o.sensors = cameraSensors(this.hass, o.entity, [...(o.sensors ?? []), ...det]);
+    }
+    return out;
+  }
+
+  /** Koment O108: časová osa záznamů pod obrazem (sdílený díl camera-timeline). */
+  private renderTimeline(): TemplateResult {
+    const c = this.cc;
+    return html`<div class="tlrow">
+      <vi-camera-timeline
+        .hass=${this.hass}
+        .cameras=${this.timelineCams()}
+        .mode=${c.timeline_cameras === "stack" ? "stack" : "switch"}
+        .root=${c.recordings_root}
+        .filters=${c.elements?.timeline_filter !== false}
+        .filterKinds=${c.timeline_filters}
+        .filterLayout=${c.timeline_filter_layout === "wheel" ? "wheel" : "row"}
+        .legend=${c.elements?.timeline_legend !== false}
+        .plain=${this.hlClass() === "nohl"}
+        .playEntity=${this.playback?.entity}
+        .playAt=${this.playAt}
+        @vi-timeline-play=${(e: CustomEvent<TimelinePlay>) => this.onTimelinePlay(e.detail)}
+        @vi-timeline-unsupported=${() => {
+          this.tlOff = true;
+          this.requestUpdate();
+        }}
+      ></vi-camera-timeline>
+    </div>`;
+  }
+
+  private onTimelinePlay(p: TimelinePlay): void {
+    this.playback = p.entity ? { ...p, failed: !p.url } : undefined;
+    this.playAt = p.entity ? p.at : undefined;
+    this.requestUpdate();
+  }
+
+  /** Přehrávání záznamu z osy přes obraz karty; souvislý záznam navazuje po minutách. */
+  private renderPlayback(): TemplateResult {
+    const c = this.cc;
+    const pb = this.playback!;
+    const ratio = c.aspect_ratio && c.aspect_ratio !== "auto" ? c.aspect_ratio.replace(":", " / ") : "16 / 9";
+    const next = async () => {
+      if (!pb.cam || pb.at === undefined) return;
+      const at = pb.at + SEGMENT;
+      const end = Math.min(at + SEGMENT, Date.now() - 5_000);
+      if (end <= at) return this.onTimelinePlay({});
+      const url = await protectVideoUrl(this.hass, pb.cam, at, end);
+      if (this.playback !== pb) return;
+      const time = new Date(at);
+      const label = (pb.label ?? "").replace(/\d{1,2}:\d{2}:\d{2}/, `${time.getHours()}:${String(time.getMinutes()).padStart(2, "0")}:${String(time.getSeconds()).padStart(2, "0")}`);
+      this.onTimelinePlay({ ...pb, url, at, label });
+    };
+    const tu = (e: Event) => {
+      const v = e.target as HTMLVideoElement;
+      const at = (pb.at ?? 0) + v.currentTime * 1000;
+      if (Math.abs(at - (this.playAt ?? 0)) >= 1000) {
+        this.playAt = at;
+        this.requestUpdate();
+      }
+    };
+    return html`<div class="cam pb" style=${`aspect-ratio:${ratio}`}>
+      ${pb.url && !pb.failed
+        ? html`<video
+            src=${pb.url}
+            autoplay
+            controls
+            playsinline
+            @timeupdate=${tu}
+            @ended=${() => void next()}
+            @error=${() => {
+              if (this.playback === pb) {
+                this.playback = { ...pb, failed: true };
+                this.requestUpdate();
+              }
+            }}
+          ></video>`
+        : html`<div class="pbmsg">${this.t("camera.tl_failed")}</div>`}
+      <span class="ocap ovcap pbcap">${pb.label ?? ""}</span>
+    </div>`;
+  }
+
+  openRecordings(entity?: string, name?: string): void {
     const c = this.cc;
     if (this.hasAttribute("data-in-editor")) return;
+    const cam = entity ?? (this.gridOwn ? undefined : c.entity);
+    const title = name ?? this.cardTitle();
     openPopup({
-      id: `vi-camera-rec-${c.entity ?? ""}`,
-      title: `${this.t("camera.recordings")} – ${this.gridOwn ? this.cardTitle() : this.cardTitle()}`,
+      id: `vi-camera-rec-${cam ?? c.entity ?? ""}`,
+      title: `${this.t("camera.recordings")} – ${title}`,
       icon: "mdi:filmstrip",
       hass: this.hass,
       width: "min(760px, 96vw)",
-      cards: [{ type: `custom:${CAMERA_RECORDINGS}`, entity: this.gridOwn ? undefined : c.entity, name: this.gridOwn ? undefined : this.cardTitle(), ...(c.recordings_root ? { root: c.recordings_root } : {}) }],
+      cards: [{ type: `custom:${CAMERA_RECORDINGS}`, entity: cam, name: cam ? title : undefined, ...(c.recordings_root ? { root: c.recordings_root } : {}) }],
     });
+  }
+
+  /** Lišta po najetí myší (koment O98): Záznamy, Snímek, Celá obrazovka; vypíná `elements.hover_bar: false`. */
+  private barOn(): boolean {
+    return this.cc.elements?.hover_bar !== false && !this.small();
+  }
+
+  private camBar(entity: string | undefined, name: string, target: () => Element | null | undefined): TemplateResult | typeof nothing {
+    if (!entity || !this.barOn()) return nothing;
+    const st = this.stateOf(entity);
+    const usable = !!st && st.state !== "unavailable" && st.state !== "unknown";
+    const own = entity === this.cc.entity && !this.cc.in_popup;
+    return renderCameraBar([
+      ...(this.hasRec && this.cc.elements?.recordings !== false ? [{ path: CAMERA_BAR_PATHS.recordings, label: this.t("camera.recordings"), run: () => this.openRecordings(own || this.cc.in_popup ? undefined : entity, own || this.cc.in_popup ? undefined : name) }] : []),
+      ...(usable ? [{ path: CAMERA_BAR_PATHS.snapshot, label: this.t("camera.snapshot"), run: () => void downloadSnapshot(this.hass, entity, name) }] : []),
+      ...(usable ? [{ path: CAMERA_BAR_PATHS.fullscreen, label: this.t("camera.fullscreen"), run: () => toggleFullscreen(target()) }] : []),
+    ]);
+  }
+
+  /** Na dotykovém displeji je lišta vidět stále jen v okně s živým obrazem (karta ťuknutím okno otevře). */
+  private barPinned(): boolean {
+    return this.cc.in_popup === true && typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
   }
 
   /** Ve zjednodušené a minimalistické podobě otevře ťuknutí na náhled okno s živým obrazem. */
@@ -712,7 +879,8 @@ export class ViCameraCard extends ViModeCard {
   private renderImage(): TemplateResult {
     const c = this.cc;
     const title = this.cardTitle();
-    const def = c.in_popup ? () => this.fullscreen() : () => this.openLive();
+    // V celé obrazovce ťuknutí na obraz ukončí celou obrazovku, neotevře okno pod ní.
+    const def = c.in_popup ? () => this.fullscreen() : () => (document.fullscreenElement ? this.fullscreen() : this.openLive());
     const g = this.gestures("image", c.entity, title, c.entity ? def : undefined);
     const vp = press(g.tap, g.hold ?? (c.entity ? () => this.openMoreInfo() : undefined));
     // Přepínače na obraze (bod 5): plocha pro ťuknutí končí nad nimi, ať jim nebere dotyk.
@@ -726,12 +894,15 @@ export class ViCameraCard extends ViModeCard {
       .fit=${c.fit === "contain" ? "contain" : "cover"}
       .ratio=${c.aspect_ratio ?? "16:9"}
       .badge=${c.texts?.badge !== false}
-      .sound=${c.in_popup === true && c.sound !== false}
+      .sound=${c.sound !== false && (c.in_popup === true || (this.barOn() && c.camera_view === "live"))}
       .soundTexts=${{ on: this.t("camera.sound_on"), off: this.t("camera.sound_off") }}
       .texts=${{ live: this.t("camera.live"), off: this.t("camera.off"), failed: this.t("camera.no_image"), at: (time: string) => this.t("camera.at", { time }) }}
     ></vi-camera-view>`;
     const inner = html`${this.renderPtz()}
       ${c.header_place === "overlay" && !c.in_popup ? html`<span class="ocap ovcap" part="camera-caption">${[this.cardTitle(), this.stateText(this.mainStatus())].filter(Boolean).join(" · ")}</span>` : nothing}`;
+    const bar = this.camBar(c.entity, this.cardTitle(), () => this.renderRoot.querySelector(CAMERA_VIEW));
+    // Zvuk v okně je vidět stále jako dřív; na kartě se ukáže s lištou po najetí.
+    const host = this.barOn() ? (c.in_popup && !this.barPinned() ? "cbar-host popup" : `cbar-host ${this.barPinned() ? "pinned" : ""}`) : "";
     const hit = (cls: string, content: unknown) => html`<div
       class=${cls}
       role="button"
@@ -748,13 +919,14 @@ export class ViCameraCard extends ViModeCard {
       ${content}
     </div>`;
     const motion = this.motion() ? "motion" : "";
-    return pp ? html`<div class="cam ${motion}">${view}${hit("hit", inner)}</div>` : hit(`cam ${motion}`, html`${view}${inner}`);
+    return pp ? html`<div class="cam ${motion} ${host}">${view}${hit("hit", inner)}${bar}</div>` : hit(`cam ${motion} ${host}`, html`${view}${inner}${bar}`);
   }
 
   static styles = [
     ...ViModeCard.styles,
     cameraGridStyles,
     overlayStyles,
+    cameraBarStyles,
     thumbStyles,
     presetsOnImageStyles("cam"),
     css`
@@ -802,6 +974,10 @@ export class ViCameraCard extends ViModeCard {
         stroke-linejoin: round;
       }
       /* Bod 2: Poslední detekce – řádky v tmavém panelu (jako Další hodnoty). */
+      /* Detekce a záznamy pod obrazem: výška i s odstupem (viz watchUnder). */
+      .under {
+        display: flow-root;
+      }
       .dets {
         display: grid;
         gap: 2px;
@@ -843,6 +1019,33 @@ export class ViCameraCard extends ViModeCard {
         padding: ${tv("space-gap-small")} ${tv("space-preset-x")};
       }
       /* Bod 3: Záznamy – vedlejší tlačítko Vi (color-control, okraj). */
+      /* Koment O108: časová osa záznamů a přehrávání záznamu přes obraz. */
+      .tlrow {
+        margin-top: ${tv("space-gap-small")};
+      }
+      .cam.pb {
+        overflow: hidden;
+        border-radius: ${tv("radius-panel")};
+        background: ${tv("color-panel")};
+      }
+      .cam.pb video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: var(--vi-camera-video-bg, #000);
+      }
+      .pbmsg {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        color: ${tv("color-text-muted")};
+        font-size: ${tv("font-size-small")};
+      }
+      .cam.pb .pbcap {
+        top: ${tv("space-gap-small")};
+        bottom: auto;
+      }
       .recrow {
         display: flex;
         margin-top: ${tv("space-gap-small")};

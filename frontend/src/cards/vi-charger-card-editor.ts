@@ -48,7 +48,7 @@ export class ViChargerCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width"]) this.set(k, undefined);
   }
 
   private sensor(label: string, value: string | undefined, found: string | undefined, domains: string[], onChange: (v: string | undefined) => void): TemplateResult {

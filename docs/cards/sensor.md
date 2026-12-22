@@ -10,6 +10,12 @@ Temperature, humidity, power, CO₂, doors or motion: one large value, a trend a
 
 <p align="center"><img src="../snimky/navod-sensor-en.png" width="380" alt="Sensor card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-sensor-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-sensor-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-sensor-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Colours by value** tint the number, the icon and the graph.
@@ -78,6 +84,12 @@ The entity must be recorded by the Home Assistant recorder; a new sensor needs s
 Teplota, vlhkost, příkon, CO₂, dveře nebo pohyb: jedna velká hodnota, trend a graf historie až k okrajům karty.
 
 <p align="center"><img src="../snimky/navod-sensor-cs.png" width="380" alt="Karta Senzor"></p>
+
+<p align="center">
+  <img src="../snimky/navod-sensor-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-sensor-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-sensor-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

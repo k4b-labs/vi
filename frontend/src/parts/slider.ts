@@ -211,7 +211,11 @@ export function sliderGuard(o: Pick<SliderOptions, "min" | "max" | "step" | "dis
       gestures.delete(el);
       g.sent?.stop();
       // Ťuknutí bez tažení hodnotu nemění.
-      if (g.drag && g.v !== undefined) o.onCommit(g.v);
+      const v = g.v;
+      if (g.drag && v !== undefined) {
+        if (g.sent) g.sent.finish(() => o.onCommit(v));
+        else o.onCommit(v);
+      }
     },
     /** Prohlížeč gesto převzal (rolování): nic neodeslat, náhled vrátit na skutečnou hodnotu. */
     cancel: (e: PointerEvent) => {

@@ -10,6 +10,12 @@ The current temperature, an hourly forecast with precipitation, a daily forecast
 
 <p align="center"><img src="../snimky/navod-weather-en.png" width="380" alt="Weather card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-weather-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-weather-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-weather-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Hours and days** as columns, rows or a graph; tapping a day shows its hours.
@@ -97,6 +103,12 @@ Yes, add `status: [{ kind: rain, entity: weather.home }]` to Blinds or Security.
 Aktuální teplota, hodinová předpověď se srážkami, denní předpověď s proužky teplot a štítek, který řekne, kdy bude pršet.
 
 <p align="center"><img src="../snimky/navod-weather-cs.png" width="380" alt="Karta Počasí"></p>
+
+<p align="center">
+  <img src="../snimky/navod-weather-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-weather-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-weather-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

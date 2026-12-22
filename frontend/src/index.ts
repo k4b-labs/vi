@@ -105,6 +105,7 @@ import { ViPopupPicker } from "./editor/vi-popup-picker";
 import { ViIconPicker } from "./editor/vi-icon-picker";
 import { ViColorPicker } from "./editor/color-picker";
 import { ViActionList } from "./editor/vi-action-list";
+import { ViGridLayout } from "./editor/vi-grid-layout";
 import { ViControlPreview } from "./editor/control-settings";
 import { applyCachedTokens } from "./tokens/engine";
 import { applyPerfMode } from "./core/perf-mode";
@@ -248,6 +249,7 @@ define("vi-popup-picker", ViPopupPicker);
 define("vi-icon-picker", ViIconPicker);
 define("vi-color-picker", ViColorPicker);
 define("vi-action-list", ViActionList);
+define("vi-grid-layout", ViGridLayout);
 define("vi-control-preview", ViControlPreview);
 
 // Seznam karet pro výběr v HA. Jazyk z prohlížeče, protože hass tu ještě není.

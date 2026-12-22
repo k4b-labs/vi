@@ -10,6 +10,12 @@ An area as a tile: temperature and humidity, values, presence, open windows and 
 
 <p align="center"><img src="../snimky/navod-room-en.png" width="380" alt="Room"></p>
 
+<p align="center">
+  <img src="../snimky/navod-room-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-room-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-room-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Only the area is needed:** temperature, humidity, lights and windows are found by themselves.
@@ -93,6 +99,12 @@ One card per room in the `compact` layout, each with `tap_action` to its page or
 Oblast jako dlaždice: teplota a vlhkost, hodnoty, přítomnost, otevřená okna a dveře, co hraje a rychlé přepínače světel. Entity oblasti se najdou samy.
 
 <p align="center"><img src="../snimky/navod-room-cs.png" width="380" alt="Karta Místnost"></p>
+
+<p align="center">
+  <img src="../snimky/navod-room-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-room-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-room-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

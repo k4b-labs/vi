@@ -50,6 +50,9 @@ const cases: [string, Record<string, unknown>][] = [
   ["Návrh 28: kolotoč ikon", { layout: "minimal", arrange: "wheel", scenes: ["scene.kino", "scene.vecer", "scene.cteni", "scene.uklid", "script.odjezd", "script.dobrou"] }],
   ["Návrh 28: stav pod názvem", { texts: { item_state: true }, scenes: ["scene.kino", "scene.vecer", "script.odjezd", "light.lampa"] }],
   ["Prázdná", {}],
+  ["N48 · bez oprávnění", { allowed_users: ["x"], scenes: ["scene.kino", "scene.vecer"] }],
+  ["N48 · bez oprávnění, čipy", { layout: "compact", allowed_users: ["x"], scenes: ["scene.kino", "scene.vecer"] }],
+  ["N48 · bez oprávnění, ikony", { layout: "minimal", allowed_users: ["x"], scenes: ["scene.kino", "scene.vecer"] }],
 ];
 const grid = document.getElementById("grid")!;
 if (q.get("editor") === "1") {

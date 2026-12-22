@@ -10,6 +10,12 @@ Overview of the batteries of your devices (sensors, remotes, phones …): found 
 
 <p align="center"><img src="../snimky/navod-battery-en.png" width="380" alt="Batteries"></p>
 
+<p align="center">
+  <img src="../snimky/navod-battery-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-battery-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-battery-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Finds all batteries** in Home Assistant, the weakest on top, coloured by level.
@@ -93,6 +99,12 @@ Use the Notifications card with an own alert, or an automation in Home Assistant
 Přehled baterií zařízení (čidla, ovladače, telefony …): najdou se samy, nejslabší jsou nahoře, barva podle úrovně. Umí i jen slabé baterie. Domácí úložiště u fotovoltaiky má kartu Domácí baterie.
 
 <p align="center"><img src="../snimky/navod-battery-cs.png" width="380" alt="Karta Baterie"></p>
+
+<p align="center">
+  <img src="../snimky/navod-battery-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-battery-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-battery-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

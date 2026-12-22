@@ -17,12 +17,17 @@ const cases: [string, Record<string, unknown>][] = [
   ["Stav", { entity: "sensor.venku", show: "state" }],
   ["Ikona i stav", { entity: "sensor.venku", show: "both", show_name: true }],
   ["Nedostupné", { entity: "fan.vetrak" }],
+  ["Celá šířka, ikona a stav", { entity: "switch.zasuvka", show: "both", width: "full" }],
+  ["Celá šířka, vypnuto, jen název", { entity: "light.lozni", width: "full" }],
+  ["Celá šířka, stav místo ikony", { entity: "sensor.venku", show: "state", width: "full" }],
+  ["Polovina", { entity: "sensor.venku", show: "both", width: "half" }],
+  ["Celá šířka, obrys karty", { entity: "light.obyvak", show: "both", width: "full", inherit_style: false, style: { "radius-button-from": "card" } }],
 ];
 const grid = document.getElementById("grid")!;
 for (const [name, cfg] of cases) {
   const box = document.createElement("div");
   box.className = "item";
-  box.style.width = "110px";
+  box.style.width = cfg.width === "full" ? "440px" : cfg.width === "half" ? "215px" : "110px";
   box.textContent = name;
   const c = document.createElement("vi-button-card") as Card;
   c.hass = hass;

@@ -10,6 +10,13 @@ A receiver, speaker, soundbar or TV (`media_player`). Volume is on the round dia
 
 <p align="center"><img src="../snimky/navod-media-en.png" width="380" alt="Media card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-media-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-5-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Safe volume:** a maximum, a step for − / + and volume presets.
@@ -97,6 +104,13 @@ Choose the remote entity (`tv: { remote: … }`) and the platform by hand instea
 Receiver, reproduktor, soundbar nebo televize (`media_player`). Hlasitost je na kruhovém ovladači, zdroje jsou předvolby a pod nimi obal alba s přehráváním. Televize dostane ovladač se šipkami nebo touchpadem.
 
 <p align="center"><img src="../snimky/navod-media-cs.png" width="380" alt="Karta Média"></p>
+
+<p align="center">
+  <img src="../snimky/navod-media-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-media-5-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

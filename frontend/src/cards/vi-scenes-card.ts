@@ -66,8 +66,9 @@ export interface ScenesCardConfig extends ModeCardConfig {
   active_entity?: string;
   /** Naposledy spuštěná je aktivní jen tolik minut (0 = stále). */
   active_minutes?: number;
-  /** Ťuknutí na aktivní scénu: spustit znovu (výchozí), nebo vypnout její světla. */
-  active_tap?: "restart" | "off";
+  /** Ťuknutí na aktivní scénu: spustit znovu (výchozí), vypnout její světla, nebo se zeptat
+   *  (vrátit světla do stavu před scénou / vypnout je; koment O70). */
+  active_tap?: "restart" | "off" | "ask";
   /** ↶ Vrátit: kolik sekund po spuštění scény jde vrátit předchozí stav světel (0 = ne). */
   undo?: number;
   /** ✓ po spuštění (výchozí zapnuto). */
@@ -220,6 +221,26 @@ export function sceneGroups(c: ScenesCardConfig, items: SceneItem[], hass: HomeA
 }
 
 export { snapshotStates } from "../core/undo-snap";
+
+/** Stav světel před spuštěním scény (active_tap: ask), v prohlížeči pro každou scénu. */
+const BEFORE_KEY = "vi-scene-before:";
+export function saveBefore(scene: string, states: UndoStates | undefined): void {
+  try {
+    if (states && Object.keys(states).length) localStorage.setItem(BEFORE_KEY + scene, JSON.stringify(states));
+    else localStorage.removeItem(BEFORE_KEY + scene);
+  } catch {
+    /* bez úložiště jen bez návratu */
+  }
+}
+export function loadBefore(scene: string): UndoStates | undefined {
+  try {
+    const raw = localStorage.getItem(BEFORE_KEY + scene);
+    const v = raw ? (JSON.parse(raw) as UndoStates) : undefined;
+    return v && typeof v === "object" && Object.keys(v).length ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Co vrátit u záznamu (sdílený díl parts/undo.ts). */
 export { undoTargets } from "../parts/undo";
@@ -431,8 +452,24 @@ export class ViScenesCard extends ViModeCard {
     const st = id ? this.hass?.states?.[id] : undefined;
     const data = it.data && typeof it.data === "object" ? it.data : {};
     const members = d === "scene" ? sceneMembers(st) : [];
-    // Ťuknutí na aktivní scénu může vypnout její světla (návrh 26, s4).
-    const turnOff = d === "scene" && active && c.active_tap === "off" && members.length > 0;
+    // Ťuknutí na aktivní scénu může vypnout její světla (návrh 26, s4), nebo se zeptat (koment O70).
+    let turnOff = d === "scene" && active && c.active_tap === "off" && members.length > 0;
+    if (d === "scene" && id && active && c.active_tap === "ask" && members.length > 0) {
+      const before = loadBefore(id);
+      const choices = before ? [this.t("scenes.ask_restore"), this.t("scenes.ask_off")] : [this.t("scenes.ask_off")];
+      const pick = await this.confirm.askChoice(this.t("scenes.ask_text", { name }), choices);
+      if (pick === undefined) return;
+      if (before && pick === 0) {
+        const t = lastRun(st);
+        if (Number.isFinite(t)) this.undone.add(`${id}@${t}`);
+        const ok = await this.callService("scene", "apply", { entities: before });
+        if (ok) saveBefore(id, undefined);
+        this.setFlash(i, ok ? "ok" : "err");
+        this.requestUpdate();
+        return;
+      }
+      turnOff = true;
+    }
     // Skript s poli: okno s poli místo potvrzení (návrh 26, s6).
     const fields: ScriptField[] = d === "script" && !this.running(it) && it.ask_fields !== false ? scriptFields(this.hass, id) : [];
     const askFields = fields.length > 0 && (it.ask_fields === true || !Object.keys(data).length);
@@ -451,7 +488,10 @@ export class ViScenesCard extends ViModeCard {
       if (!st || st.state === "unavailable") return;
       if (d === "scene") {
         this.pushUndo(i, id, members);
+        // Stav světel před spuštěním pro „Vrátit předchozí stav“ (přežije obnovení stránky).
+        if (!turnOff && c.active_tap === "ask") saveBefore(id, snapshotStates(this.hass, members));
         if (turnOff) {
+          if (c.active_tap === "ask") saveBefore(id, undefined);
           ok = await this.callService("homeassistant", "turn_off", { entity_id: members });
           // Zhasnutá scéna už není aktivní, ani během ochranné doby (komentář 343); další ťuknutí ji spustí.
           const t = lastRun(st);
@@ -724,12 +764,14 @@ export class ViScenesCard extends ViModeCard {
     const named = groups.length > 1 || !!groups[0]?.name;
     const showGroup = c.texts?.group !== false;
     const wheel = this.wheelOn;
+    // Šířka tlačítek scén (koment O81): Auto = řadu si rozdělí rovným dílem, Pevná = stejné sloupce, Za sebou = podle textu.
+    const chipW = c.buttons?.width ?? "auto";
     const body = groups.map((g, k) => {
       const act = this.activeAll(items, g.idx);
       const active = this.activeOf(items, g.idx);
       const gname = g.name || (named ? this.t("scenes.group_other") : "");
       return html`${gname && showGroup ? html`<div class="sgt ${k === 0 && !headerShown ? "first" : ""}" role="heading" aria-level="3">${gname}</div>` : nothing}
-        ${wheel ? this.renderWheel(items, g.idx, act, active, mode, k, gname, headerShown || (gname && showGroup) || k > 0) : html`<div class="sgrid g-${mode} ${headerShown || (gname && showGroup) || k > 0 ? "" : "nohead"}" role="list" aria-label=${gname || nothing} style=${cols}>
+        ${wheel ? this.renderWheel(items, g.idx, act, active, mode, k, gname, headerShown || (gname && showGroup) || k > 0) : html`<div class="sgrid g-${mode} ${mode === "chips" ? `bw-${chipW}` : ""} ${headerShown || (gname && showGroup) || k > 0 ? "" : "nohead"}" role="list" aria-label=${gname || nothing} style=${cols}>
           ${g.idx.map((i) => this.renderItem(items[i], i, act, mode))}
         </div>`}
         ${mode === "icons" ? nothing : this.renderBrightness(items, active, k)}`;
@@ -794,6 +836,24 @@ export class ViScenesCard extends ViModeCard {
       /* Komenty 359–361: kolotoč vyplní panel – prostřední dlaždice podle šířky karty, sousedé u okrajů. */
       .vwheel > .stile {
         width: clamp(calc(${tv("size-touch")} * 2), 36%, calc(${tv("size-touch")} * 3.5));
+      }
+      .g-chips.bw-auto > .schip {
+        flex: 1 1 0;
+        min-width: max-content;
+        justify-content: center;
+      }
+      .g-chips.bw-fixed {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(calc(${tv("size-touch")} * 3), 1fr));
+      }
+      .g-chips.bw-fixed > .schip {
+        justify-content: center;
+        min-width: 0;
+      }
+      .g-chips.bw-fixed > .schip .sn {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .vwheel > .schip {
         max-width: min(calc(${tv("size-touch")} * 4), 46%);

@@ -48,6 +48,10 @@ const cases: [string, Record<string, unknown>][] = [
   ["N29 · Svislý posuvník otočený, plná výplň", { entity: "cover.obyvak", vertical: { slider: true }, invert: true }],
   ["N29 · Vítr: otevírání zamčené, meze 20–80 %", { entity: "cover.markyza", lock: { entity: "sensor.vitr_silny", op: "gt", value: "12", text: "Silný vítr" }, min_position: 20, max_position: 80 }],
   ["N29 · Předvolba poloha + lamely", { entity: "cover.zaluzie", presets: [{ type: "slider", name: "Otevřeno", value: 100 }, { type: "slider", name: "Soukromí", value: 0, tilt: 50 }, { type: "slider", name: "Zavřeno", value: 0, tilt: 0 }] }],
+  ["N48 · nízká s posuvníkem", { entity: "cover.obyvak", layout: "minimal", minimal: { control: "slider", height: "low" } }],
+  ["N48 · nízká, ikona vpravo, malá", { entity: "cover.obyvak", layout: "minimal", minimal_size: "s", minimal: { control: "slider", height: "low", swap: true } }],
+  ["N48 · bez oprávnění, minimalistická", { entity: "cover.obyvak", layout: "minimal", allowed_users: ["x"] }],
+  ["N48 · bez oprávnění", { entity: "cover.obyvak", allowed_users: ["x"] }],
   ["N29 · Minimalistická s posuvníkem", { entity: "cover.obyvak", layout: "minimal", minimal: { control: "slider" } }],
   ["N29 · Klasické ikony šipek", { entity: "cover.obyvak", style: { "icon-style": "classic" } }],
 ];

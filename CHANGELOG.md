@@ -2,6 +2,64 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.3.0
+
+### Added
+- Camera: **recordings timeline** (Content → Recordings → Show as: Timeline) for UniFi Protect, Frigate and Reolink; other cameras show events from their sensors – a horizontal timeline under the image with event thumbnails and bars, day picker, Now, zoom with the mouse wheel or two fingers, drag to move; tapping a thumbnail plays the event over the card image, tapping elsewhere plays the continuous recording from that time. Several cameras: camera switcher or stacked timelines. Vi reads the whole day from UniFi Protect, newest first and without its event limit (one small shared request every 30 s while the timeline is visible). Filter buttons by detection (person, vehicle, animal, package, doorbell, sound, motion) and a colour legend, both can be hidden; the calendar offers only days since the first recording.
+- Camera timeline: heading with a small Now / day switch (calendar icon), event filter with names across the full card width or as a carousel, with a choice of which filters to show and in what order (only the types the cameras can recognise); holding Person picks a person named in UniFi Protect or Frigate from a carousel that always starts at Anyone. The timeline opens on the last 2 hours. Dragging moves on to other days and the day button follows; Now is marked on the timeline and the Now button goes off once you move back. All recordings settings are together in Content → Recordings, with the switch right in the heading (the same for Open window on detection).
+- Camera: **your own camera layout** (Layout → Grid → Custom) – draw where each camera goes and how big it is: drag to move or swap, drag an edge or a corner to resize, or start from a ready-made layout. On narrow cards small cameras line up two in a row.
+- Camera: **buttons on hover** over the image – Recordings, Snapshot (saves a JPG), Full screen and, for live video, Sound; for a single camera, each camera in the grid and the enlarged camera (Layout → Elements → Buttons on hover).
+- Graph: **several big values at the top** (Content → Value): pick which series, order them with ⠿, colour each (default, line colour, custom); layout Auto (spread across the card) or Inline, a single value can be aligned left, centre or right.
+- Heating and Energy: **name size** for each tile (Tile → Name size).
+- Covers: **Position by time** for blinds and louvres that do not report a position (e.g. Somfy RTS via Overkiz) – pick the blind, turn on *Calculate position by time* below it and enter the travel times and, for louvres, the angle. Vi calculates the position from the travel time (remembered across restarts), sets positions by stopping the motor at the right moment, follows commands sent to the cover from Home Assistant and shows the louvre angle in degrees. Turning it off removes the entity Vi created.
+- All cards with *Order of card parts*: **own labels** between the parts of the card (Layout → Order of card parts → Add label) – text, font, size and colour, drag them where you need.
+- Covers: **size and font** of the names and states in the cover list, for all or for each cover on its own.
+- **Only selected people can control it** (Behaviour) for Light, Switch, Button, Scenes, Mode, Thermostat, Heating, Pool, Ventilation, Fan, Covers, Lock, Alarm, Media, Robot, Charger and Irrigation – others see a dimmed card with a lock and “No permission” instead of the state.
+- Mode, Fan, Covers with a slider and gates on the Lock card, minimal layout: new choice **Height → Low** – name and value in one line, slider below next to a smaller icon; Mode and Fan also with a power switch that can be hidden.
+
+### Changed
+- Card editors: blocks with an on/off switch in the heading also for Thermostat (Modes, Fan, Swing, Graph), Light (Effects), Lock (Who unlocked), Alarm (Open window on alarm, Last changed by) and Media (TV lock, Turn off after).
+- Camera: **Live / snapshot time label** also in the camera grid (hidden while the hover buttons are shown).
+- Button: with **Card width** ½ or more the button fills the whole width – icon on the left, name and state next to it.
+- Graph: units of the big values keep the neutral unit colour; the cursor line also runs through the event bars and follows the mouse over them.
+- Camera: full screen always shows the whole picture without cropping, also from the camera grid; tapping the picture leaves full screen.
+- Camera: switches on the image stay on the image when detections or recordings are shown below it.
+- Graph: names of the event bars sit right above their own bar with a clear gap to the other bars.
+- Energy schema: values in W switch to kW from 1000 W (1 867 W → 1.9 kW).
+- Graph: event bars below the chart line up exactly with the plot; legend has more space between dot, name and value; a band or event bar without its own colour uses the colour the entity already has in the graph.
+- Heating: buttons in the schema snap to tiles and other buttons; a label may sit right next to a tile; the tile name and switch of a tile with hidden parts sit like on other tiles; Circulation header no taller than other tiles.
+- Camera recordings: thumbnails that need sign-in (UniFi Protect, Frigate…) are shown.
+- Camera: live view uses **WebRTC** through Home Assistant when the camera offers it (smooth like the built-in cards), otherwise HLS or MJPEG as before; **Live view** now also applies to the camera grid.
+- Scenes (Chips layout): new **Button width** – Auto (buttons share the row evenly), Fixed (equal columns), Inline (by text).
+- Heating, Energy, Pool, Ventilation: **Snap** toggle in the full-screen schema editor (off = place tiles, buttons and pills freely); circulation tile only as tall as its content; tile with hidden icon or lines keeps its title and switch at the top; season shown in two lines; replay speed menu on long-press (1× to 10×), flow animation follows the replay speed.
+- Light: **Fixture has several parts** is always available, with any number of lights (drag ⠿ to reorder, + Add light), a name for each and optionally **Icon for each light**; a two-part fixture with an upper/lower icon works as before (`entity_2` still supported, new `parts:`).
+- Scenes: new choice **Tap on active scene → Ask**: restore the lights to how they were before the scene, or turn them off.
+- Icons typed as `mdi:…` in a card's settings are always the standard HA icons (Vi drawings are chosen as `vi:…`); the icon search shows both.
+- Stack cards: icon before the title and font settings for the title.
+- Popups on phones: no flicker while open, and swiping down slides the sheet away smoothly.
+- Custom fonts (Appearance → Fonts) always override the card's built-in text styles; in the minimal layout the name size had no effect.
+- Minimal layout with two lights: the sliders end under the power switch like on other cards when the value is hidden.
+- Lights follow the slider, dial and colour wheel smoothly while dragging (longer fade between steps, also on the final value).
+- Card editors open with all sections collapsed when editing an existing card; the first section opens only for a new card.
+- Minimal layout: a little more space on the left and right.
+- Stack editor: the group title field has a label.
+- Vi Settings: the glass performance probe is now called "Performance test".
+- Main icon can be hidden on every card: new switch **Content → Main icon** (like the status dot), also in the minimal layouts, the Button card and the compact and minimal layouts of Heating and Energy. In the minimal layout the name then takes over tap and hold of the icon; with the name hidden the icon stays.
+- Light, minimal layout: name and power switch on top, a smaller icon in line with the slider below; with two sliders the icon sits in their middle.
+- Icon size for the current layout is always in Appearance → Icons, also with the default look kept.
+- Vi Settings → Density: a slider for fine-tuning, from 15 % denser than Compact to 15 % more spacious than Airy.
+- Popup window follows the finger directly when dragged by its header.
+- Light control popup looks the same for every light (round brightness dial, White / Colour or white temperature), whatever the card's own control settings.
+- Card editors show only what takes effect in the chosen layout (compact, minimal, picture, chips, graph, player…): options with no effect there are hidden, their saved values stay and they come back in the other layouts. In the shared minimal layout, Content offers the name and value the card really shows. Options a card passes on to its popup window (Camera live view, Light control, Heating and Energy diagram) stay visible.
+- Editor fixes found along the way: Robot and Alarm no longer offer the cover's "Position slider label"; Battery no longer offers "Switch all" and its confirmation, which it never shows; Room hides "Lights on" outside the compact layout; Media hides "Shuffle and repeat" where the player controls don't show it.
+
+### Fixed
+- All cards: a confirmation window or another change on the card could stay hidden when Home Assistant sent new states at the same moment.
+- Heating and Energy: the icon of an active button with its own light colour is readable on the white button.
+- Camera: Recordings find the camera folder by its device name too (UniFi Protect names folders after the device, not the entity).
+- Graph: more space between event bars and their names.
+- Longer words fit on narrow cards: buttons in French and Ukrainian, and the time range in a status chip no longer breaks at the dash.
+
 ## 1.2.0
 
 ### Added

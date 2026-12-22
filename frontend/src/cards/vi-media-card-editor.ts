@@ -13,6 +13,8 @@ import type { CardSection, ModeCardConfig } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
 import { entityField, iconField, numberField, segmentedField, selectField, switchField, textField } from "../editor/fields";
+import { switchBlock } from "../editor/row-drag";
+import { loadUsers } from "../editor/users-field";
 import { orderList } from "../editor/order-list";
 import { itemList } from "../editor/item-list";
 import { TV_KEYS, TV_PLATFORMS, TV_PAD_BUTTONS, tvPlatform, type TvApp, type TvButton, type TvKey } from "../parts/tv-remote";
@@ -39,10 +41,9 @@ export class ViMediaCardEditor extends ViModeCardEditor {
   private loadGuardUsers(entity: string): void {
     if (!this.hass?.callWS || this.guardUsers?.entity === entity) return;
     this.guardUsers = { entity, all: [], sel: [] };
-    type U = { id: string; name: string; is_active?: boolean; system_generated?: boolean; group_ids?: string[] };
-    void Promise.all([this.hass.callWS<U[]>({ type: "config/auth/list" }), this.hass.callWS<{ users: string[] }>({ type: "vi/tv/users/get", entity_id: entity })])
+    void Promise.all([loadUsers(this.hass), this.hass.callWS<{ users: string[] }>({ type: "vi/tv/users/get", entity_id: entity })])
       .then(([all, mine]) => {
-        const users = (Array.isArray(all) ? all : []).filter((u) => !u.system_generated && u.is_active !== false && !(u.group_ids ?? []).includes("system-admin"));
+        const users = all.filter((u) => !u.admin);
         this.guardUsers = { entity, all: users.map((u) => ({ id: u.id, name: u.name })), sel: mine?.users ?? [] };
       })
       .catch(() => (this.guardUsers = { entity, all: [], sel: [], failed: true }));
@@ -69,10 +70,13 @@ export class ViMediaCardEditor extends ViModeCardEditor {
     const u = this.guardUsers;
     return html`<details class="subsec" ?open=${on}>
       <summary><span>${t("audio.guard_title")}</span></summary>
-      ${switchField({ label: t("audio.guard_lock"), checked: g.lock === true, hint: t("audio.guard_lock_hint"), onChange: (v) => this.set("tv.guard.lock", v || undefined) })}
-      ${switchField({ label: t("audio.guard_timer"), checked: g.timer === true, hint: t("audio.guard_timer_hint"), onChange: (v) => this.set("tv.guard.timer", v || undefined) })}
-      ${g.timer
-        ? html`${textField({
+      ${switchBlock({ label: t("audio.guard_lock"), checked: g.lock === true, onChange: (v) => this.set("tv.guard.lock", v || undefined), body: () => html`<span class="hint">${t("audio.guard_lock_hint")}</span>` })}
+      ${switchBlock({
+        label: t("audio.guard_timer"),
+        checked: g.timer === true,
+        onChange: (v) => this.set("tv.guard.timer", v || undefined),
+        body: () => html`<span class="hint">${t("audio.guard_timer_hint")}</span>
+          ${textField({
             label: t("audio.guard_times"),
             value: Array.isArray(g.times) ? g.times.join(", ") : undefined,
             placeholder: TV_GUARD_TIMES.join(", "),
@@ -82,8 +86,8 @@ export class ViMediaCardEditor extends ViModeCardEditor {
               this.set("tv.guard.times", list.length ? guardTimes({ times: list }) : undefined);
             },
           })}
-          ${g.lock ? switchField({ label: t("audio.guard_lock_after"), checked: g.lock_after !== false, hint: t("audio.guard_lock_after_hint"), onChange: (v) => this.set("tv.guard.lock_after", v ? undefined : false) }) : nothing}`
-        : nothing}
+          ${g.lock ? switchField({ label: t("audio.guard_lock_after"), checked: g.lock_after !== false, hint: t("audio.guard_lock_after_hint"), onChange: (v) => this.set("tv.guard.lock_after", v ? undefined : false) }) : nothing}`,
+      })}
       ${on ? switchField({ label: t("audio.guard_confirm"), checked: g.confirm !== false, onChange: (v) => this.set("tv.guard.confirm", v ? undefined : false) }) : nothing}
       ${on
         ? html`<p class="group-title">${t("audio.guard_users")}</p>

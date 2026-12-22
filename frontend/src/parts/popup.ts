@@ -151,8 +151,13 @@ export class ViPopupWindow extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     if (changed.has("hass")) for (const el of this.cards) el.hass = this.hass;
-    this.tokenProps = applyCardTokens(this, cardTokens(this.options.style), this.tokenProps);
-    applyCustomCss(this.renderRoot as ShadowRoot, sanitizeCss(this.options.css));
+    // Koment O71: styly jen při změně (dřív při každé změně stavu v HA – okno na telefonu problikávalo).
+    const key = JSON.stringify([this.options.style ?? null, this.options.css ?? ""]);
+    if (key !== this.styleKey) {
+      this.styleKey = key;
+      this.tokenProps = applyCardTokens(this, cardTokens(this.options.style), this.tokenProps);
+      applyCustomCss(this.renderRoot as ShadowRoot, sanitizeCss(this.options.css));
+    }
   }
 
   protected firstUpdated(): void {
@@ -198,8 +203,13 @@ export class ViPopupWindow extends LitElement {
     };
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (!dlg || reduce) return done();
-    dlg.classList.add("closing");
-    window.setTimeout(done, 180);
+    // Spodní list odjede dolů od místa, kam ho prst stáhl (koment O71: dřív skočil zpět a zmizel).
+    if (this.sheet) {
+      dlg.classList.remove("dragging");
+      dlg.classList.add("leaving");
+      dlg.style.transform = "translateY(100%)";
+    } else dlg.classList.add("closing");
+    window.setTimeout(done, 200);
   }
 
   private onCancel = (e: Event) => {
@@ -238,7 +248,10 @@ export class ViPopupWindow extends LitElement {
     if (!d || d.id !== e.pointerId) return;
     d.dy = Math.max(0, e.clientY - d.y);
     const dlg = this.dialog();
-    if (dlg) dlg.style.transform = d.dy ? `translateY(${d.dy}px)` : "";
+    if (!dlg) return;
+    // Bez přechodu během tažení: okno jde přímo za prstem (koment O61, 21. 12. 2026).
+    dlg.classList.add("dragging");
+    dlg.style.transform = d.dy ? `translateY(${d.dy}px)` : "";
   };
 
   private onUp = (e: PointerEvent) => {
@@ -246,11 +259,15 @@ export class ViPopupWindow extends LitElement {
     if (!d || d.id !== e.pointerId) return;
     this.drag = undefined;
     const dlg = this.dialog();
-    if (dlg) dlg.style.transform = "";
-    if (d.dy > 80) this.close();
+    if (d.dy > 80) return this.close();
+    if (dlg) {
+      dlg.classList.remove("dragging");
+      dlg.style.transform = "";
+    }
   };
 
   private tokenProps: string[] = [];
+  private styleKey?: string;
 
   render(): TemplateResult {
     const o = this.options;
@@ -315,6 +332,13 @@ export class ViPopupWindow extends LitElement {
     dialog.sheet[open] {
       animation-name: vi-pop-sheet;
     }
+    dialog.dragging {
+      transition: none;
+    }
+    dialog.leaving {
+      animation: none;
+      transition: transform ${tv("motion-fast")} ${tv("motion-ease")};
+    }
     dialog.closing {
       opacity: 0;
       transition: opacity ${tv("motion-fast")} ${tv("motion-ease")};
@@ -325,6 +349,7 @@ export class ViPopupWindow extends LitElement {
     }
     .head {
       position: relative;
+      touch-action: none;
       display: flex;
       align-items: center;
       gap: ${tv("space-row")};

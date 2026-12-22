@@ -10,6 +10,12 @@ Your own card from Home Assistant templates: primary and secondary text, icon, i
 
 <p align="center"><img src="../snimky/navod-template-en.png" width="380" alt="Universal"></p>
 
+<p align="center">
+  <img src="../snimky/navod-template-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-template-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-template-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Texts, icon, colour and highlight from templates,** evaluated by Home Assistant and updated live.
@@ -95,6 +101,12 @@ There is an error in the template, or the entity does not exist.
 Vlastní karta ze šablon Home Assistantu: hlavní a vedlejší text, ikona, barva ikony a zvýraznění podle šablony, k tomu hodnoty, předvolby a posuvník jako u každé karty Vi.
 
 <p align="center"><img src="../snimky/navod-template-cs.png" width="380" alt="Karta Univerzální"></p>
+
+<p align="center">
+  <img src="../snimky/navod-template-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-template-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-template-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

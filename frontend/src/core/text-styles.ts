@@ -62,12 +62,14 @@ export function textStylesCss(entries: { selector: string; style: TextStyle | un
   return entries
     .map((e) => {
       const d = textDeclarations(e.style, e.svg);
-      // :host .card zvýší přednost nad výchozími styly karty.
-      const sel = e.selector
-        .split(",")
-        .map((x) => `:host .card ${x.trim()}`)
-        .join(", ");
-      return d ? `${sel} { ${d} }` : "";
+      // Vlastní písmo vždy vyhraje nad výchozími styly karty (koment O64: `.card.min.tight .mname` ho
+      // přebíjelo). `:is(.card, #vi-text)` má přednost jako id, přitom vybírá jen `.card` (Chrome 88+).
+      // `display` (kvůli posunu) zůstává na původní přednosti, ať nepřebije skrytí prvku kartou.
+      const list = e.selector.split(",").map((x) => x.trim());
+      const sel = list.map((x) => `:host .card:is(.card, #vi-text) ${x}`).join(", ");
+      const decl = d.split("; ").filter((x) => x && !x.startsWith("display:"));
+      const disp = d.includes("display: inline-block") ? `\n${list.map((x) => `:host .card ${x}`).join(", ")} { display: inline-block }` : "";
+      return d ? `${sel} { ${decl.join("; ")} }${disp}` : "";
     })
     .filter(Boolean)
     .join("\n");

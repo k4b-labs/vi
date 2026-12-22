@@ -10,6 +10,17 @@ The energy flow in the house: solar, inverter, grid, battery, the house and appl
 
 <p align="center"><img src="../snimky/navod-energy-en.png" width="640" alt="Energy card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-energy-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-5-en.jpg" height="300" alt="">
+</p>
+
+## Your own house as the diagram
+
+Draw the energy flow right on a photo of **your** house. In the editor choose *Diagram → Custom (image)*, upload the photo straight from your phone or computer (or keep the built-in one) and tap **✎ Edit schema**: tap where each line goes – from the panels on the roof to the inverter, the battery, the car, the heat pump and the pool – and place the values next to the devices. The lines then move in the direction the energy flows and only while it flows, coloured by source. Points snap to each other and can be nudged with the arrow keys.
+
 ## What it can do
 
 - **Two diagrams:** *Simplified* arranges and connects the tiles itself; *Custom* draws the flows on a photo of the house (one is built in, or use yours).
@@ -78,6 +89,17 @@ Without an energy entity the card computes it from the power history. Add the da
 Tok energie v domě: fotovoltaika, střídač, síť, baterie, dům a spotřebiče jako auto nebo tepelné čerpadlo. Čáry se hýbou směrem, kterým energie teče, a jen tam, kde nějaký výkon je.
 
 <p align="center"><img src="../snimky/navod-energy-cs.png" width="640" alt="Karta Energie"></p>
+
+<p align="center">
+  <img src="../snimky/navod-energy-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-energy-5-cs.jpg" height="300" alt="">
+</p>
+
+## Váš dům jako schéma
+
+Tok energie nakreslíte přímo na fotku **svého** domu. V editoru zvolte *Schéma → Vlastní (obrázek)*, nahrajte fotku rovnou z telefonu nebo počítače (nebo nechte vestavěnou) a klepněte na **✎ Upravit schéma**: klepáním vedete každou čáru – od panelů na střeše přes střídač a baterii k autu, tepelnému čerpadlu a bazénu – a hodnoty položíte k zařízením. Čáry se pak pohybují ve směru toku a jen když teče, v barvě zdroje. Body se k sobě přichytávají a šipkami je doladíte.
 
 ## Co umí
 

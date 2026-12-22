@@ -10,11 +10,17 @@ A grid of tiles that run scenes, scripts, buttons and automations; any other ent
 
 <p align="center"><img src="../snimky/navod-scenes-en.png" width="380" alt="Scenes and scripts card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-scenes-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-scenes-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-scenes-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Knows which scene is active:** until its lights change (default), the last one run from the card, or by an `input_select` helper the card switches itself.
 - **↶ Restore** returns the lights to what they were before the scene.
-- **Brightness of the active scene** on a slider, transition time, tap on the active scene turns its lights off.
+- **Brightness of the active scene** on a slider, transition time, tap on the active scene turns its lights off, runs it again or asks: restore the previous state, or turn the lights off (`active_tap: ask`).
 - **Scripts with fields:** a window asks for the values before running.
 - **Groups by area** or your own, and a rotating **carousel** of scenes.
 
@@ -32,7 +38,7 @@ The pencil on the card → the section → the field:
 - **Content:** Active scene in header, Tile names, State under the name.
 - **Behaviour:** Active scene, Tap on the active scene, ↶ Undo after activation, Tap on a running script, Scene transition (s).
 - **Scenes:** + Add scene or script.
-- **Layout:** Columns, Arrangement, Group, Brightness slider for the active scene.
+- **Layout:** Columns, Button width (chips), Arrangement, Group, Brightness slider for the active scene.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -92,11 +98,17 @@ Mřížka dlaždic, které spouští scény, skripty, tlačítka a automatizace;
 
 <p align="center"><img src="../snimky/navod-scenes-cs.png" width="380" alt="Karta Scény a skripty"></p>
 
+<p align="center">
+  <img src="../snimky/navod-scenes-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-scenes-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-scenes-4-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Pozná aktivní scénu:** dokud se nezmění její světla (výchozí), poslední spuštěnou z karty, nebo podle pomocníka `input_select`, který karta sama přepne.
 - **↶ Vrátit** vrátí světla do stavu před scénou.
-- **Jas aktivní scény** posuvníkem, délka přechodu, ťuknutí na aktivní scénu zhasne její světla.
+- **Jas aktivní scény** posuvníkem, délka přechodu, ťuknutí na aktivní scénu zhasne její světla, spustí ji znovu nebo se zeptá: vrátit předchozí stav, nebo světla vypnout (`active_tap: ask`).
 - **Skripty s poli:** před spuštěním se okno zeptá na hodnoty.
 - **Skupiny podle oblastí** nebo vlastní a otočný **kolotoč** scén.
 
@@ -114,7 +126,7 @@ Tužka na kartě → sekce → pole:
 - **Obsah:** Aktivní scéna v záhlaví, Názvy dlaždic, Stav pod názvem.
 - **Chování:** Aktivní scéna, Ťuknutí na aktivní scénu, ↶ Vrátit po spuštění, Ťuknutí na běžící skript, Přechod scén (s).
 - **Scény:** + Přidat scénu nebo skript.
-- **Rozložení:** Sloupce, Uspořádání, Seskupit, Posuvník jasu aktivní scény.
+- **Rozložení:** Sloupce, Šířka tlačítek (čipy), Uspořádání, Seskupit, Posuvník jasu aktivní scény.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

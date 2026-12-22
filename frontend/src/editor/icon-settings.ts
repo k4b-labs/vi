@@ -17,6 +17,8 @@ export interface IconSettingsOptions {
   setStyle: (style: Record<string, string>) => void;
   /** Část: „style“ = jen Styl ikon (hned pod přepínačem převzít výchozí), „rest“ = ostatní; bez volby vše. */
   only?: "style" | "rest" | "plain";
+  /** Bez velikostí dlaždice: editor karty má jedno pole pro svou podobu nad skupinou (koment O59). */
+  noSizes?: boolean;
 }
 
 const pxOf = (v: string) => parseFloat(v) || 0;
@@ -139,7 +141,7 @@ export function renderIconSettings(o: IconSettingsOptions): TemplateResult {
       ["paused", o.t("editor.icon_animation_off")],
     ])}
     ${shape === "rounded" ? field("radius-tile") : nothing}
-    ${field("size-tile")} ${field("size-tile-compact")} ${field("size-tile-minimal")} ${field("icon-scale")}
+    ${o.noSizes ? nothing : html`${field("size-tile")} ${field("size-tile-compact")} ${field("size-tile-minimal")}`} ${field("icon-scale")}
     ${shape === "none" ? nothing : html`${field("color-tile")} ${field("icon-tile-border")}`}
     ${field("glow-opacity")} ${field("icon-light-strength")}
   `;

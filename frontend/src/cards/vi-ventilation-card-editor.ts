@@ -115,7 +115,7 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width"]) this.set(k, undefined);
   }
 
   private fname(id: string): string {

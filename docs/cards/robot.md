@@ -10,6 +10,12 @@ A robot vacuum (`vacuum`) or lawn mower (`lawn_mower`). Clean / Pause / Dock, ro
 
 <p align="center"><img src="../snimky/navod-robot-en.png" width="380" alt="Robot card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-robot-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-robot-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-robot-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Rooms:** choose them and the button changes to “Clean (2)”. They are loaded from the robot; HA areas, segments and own services work.
@@ -97,6 +103,12 @@ Yes, that is the default (`consumables_show: low`).
 Robotický vysavač (`vacuum`) nebo sekačka (`lawn_mower`). Uklidit / Pauza / Domů, výběr místností, baterie, spotřební díly a mapa – většinu najde karta u zařízení robota sama.
 
 <p align="center"><img src="../snimky/navod-robot-cs.png" width="380" alt="Karta Robot"></p>
+
+<p align="center">
+  <img src="../snimky/navod-robot-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-robot-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-robot-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

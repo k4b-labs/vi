@@ -10,15 +10,20 @@ import { property, state } from "lit/decorators.js";
 import { localize } from "../core/localize";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles } from "./editor-styles";
+import { togStyles } from "./vi-action-list";
 import { controlSettingsStyles } from "./control-settings";
 import { clearButton, segmentedField } from "./fields";
 import { getSettings, mergeLayers } from "../core/settings-sync";
 import { css } from "lit";
+import { applyLayoutHidden, hiddenSections, layoutHidden } from "./layout-hidden";
 
 /** Skrytí polí podle úrovně (viz fieldFilter); :has je v Chromiu od 105. */
 const levelStyles = css`
   :host([lvl="essential"]) :is(#sec-content, #sec-layout) > :not(.lv-ess):not(:has(.lv-ess)),
-  :host([lvl="basic"]) #sec-layout > :not(.lv-ess):not(:has(.lv-ess)) {
+  :host([lvl="basic"]) #sec-layout > :not(.lv-ess, .lv-bas):not(:has(.lv-ess, .lv-bas)) {
+    display: none !important;
+  }
+  [data-lh] {
     display: none !important;
   }
 `;
@@ -37,6 +42,7 @@ export function defaultEditorLevel(): EditorLevel {
 /**
  * Úroveň po polích: v Nezbytné se v sekcích Obsah a Rozložení ukážou jen pole označená `ess`
  * (název, ikona, podoba, šířka), v Základní totéž v Rozložení (pořadí a prvky jsou Pokročilé).
+ * Pole `bas` (mřížka kamer, Výška minimalistické podoby) je v Rozložení už od Základní.
  * Když karta už má nastavené něco z toho, co by se skrylo, filtr se nepoužije (nic nezmizí).
  */
 const ADVANCED_KEYS = ["style", "css", "elements", "order", "anim_rules", "sizes", "fonts", "aura", "marks", "presets_layout", "buttons_show", "minimal", "vertical", "picture_size", "values_dividers"];
@@ -44,7 +50,9 @@ const BASIC_KEYS = ["texts", "subtitle", "state_text", "secondary", "title"];
 export function fieldFilter(level: EditorLevel, config: Record<string, unknown> | undefined): EditorLevel {
   if (level === "advanced" || !config) return "advanced";
   const has = (keys: string[]) => keys.some((k) => config[k] !== undefined);
-  if (has(ADVANCED_KEYS)) return "advanced";
+  // Šířka tlačítek (buttons.width) je v Rozložení; pole buttons jako seznam tlačítek sem nepatří.
+  const buttons = config.buttons as { width?: unknown } | undefined;
+  if (has(ADVANCED_KEYS) || (buttons && !Array.isArray(buttons) && buttons.width !== undefined)) return "advanced";
   if (level === "essential" && has(BASIC_KEYS)) return "basic";
   return level;
 }
@@ -96,6 +104,23 @@ export function renderSections(
 }
 
 /** Odstraní prázdné hodnoty (undefined, "", prázdné objekty) do hloubky. */
+/**
+ * Nová karta (koment O67): první konfigurace nemá nic navíc proti výchozí konfiguraci karty (getStubConfig).
+ * Karta, kterou už uživatel upravil, má klíče navíc. Bez výchozí konfigurace: jen typ, entita a název.
+ */
+export function isNewCard(config: Record<string, unknown> | undefined, hass?: HomeAssistant): boolean {
+  try {
+    if (!config) return true;
+    const tag = String(config.type ?? "").replace(/^custom:/, "");
+    const C = tag ? (customElements.get(tag) as unknown as { getStubConfig?: (h?: HomeAssistant) => unknown } | undefined) : undefined;
+    const stub = C?.getStubConfig?.(hass);
+    const allowed = new Set(["type", "entity", "name", "grid_options", "view_layout", "layout_options", ...(stub && typeof stub === "object" ? Object.keys(stub) : [])]);
+    return Object.keys(config).every((k) => allowed.has(k));
+  } catch {
+    return true;
+  }
+}
+
 export function pruneConfig<T>(value: T): T {
   if (Array.isArray(value)) return value.map(pruneConfig) as T;
   if (value && typeof value === "object") {
@@ -140,6 +165,8 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
   @state() protected open?: Partial<Record<SectionId, boolean>>;
 
   setConfig(config: C): void {
+    // Koment O67: první sekce rozbalená jen u nové karty; úprava vložené karty začne se vším sbaleným.
+    if (!this.config && this.open === undefined && !isNewCard(config as Record<string, unknown>, this.hass)) this.open = {};
     this.config = { ...config };
   }
 
@@ -213,7 +240,7 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
   protected sectionHasCustom(id: SectionId): boolean {
     const c = (this.config ?? {}) as Record<string, unknown>;
     if (id === "advanced") return !!c.css;
-    if (id === "behavior") return !!(c.actions || c.confirm);
+    if (id === "behavior") return !!(c.actions || c.confirm || c.allowed_users);
     if (id === "appearance") return !!(c.style && Object.keys(c.style as object).length);
     return false;
   }
@@ -232,12 +259,15 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
   protected updated(changed: Map<PropertyKey, unknown>): void {
     super.updated?.(changed);
     if (this.config) this.setAttribute("lvl", fieldFilter(this.editorLevel(), this.config as Record<string, unknown>));
+    // Editor podle podoby: pole, která se ve zvolené podobě karty neuplatní (layout-hidden-table.ts).
+    applyLayoutHidden(this.shadowRoot, layoutHidden(this.config as Record<string, unknown>), (k) => this.t(k));
   }
 
   render() {
     if (!this.config) return nothing;
     const lvl = this.editorLevel();
-    const all = this.sectionIds();
+    const dead = hiddenSections(layoutHidden(this.config as Record<string, unknown>));
+    const all = this.sectionIds().filter((id) => !dead.includes(id));
     const ids = lvl === "advanced" ? all : all.filter((id) => LEVEL_SECTIONS[lvl].includes(id) || this.sectionHasCustom(id));
     const hidden = all.filter((id) => !ids.includes(id));
     const levelBar = segmentedField<EditorLevel>({ label: this.t("editor.level"), value: lvl, options: (["essential", "basic", "advanced"] as const).map((v) => ({ value: v, label: this.t(`editor.level_${v}`) })), onChange: (v) => (this.level = v) });
@@ -256,5 +286,5 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
     )}${more}`;
   }
 
-  static styles = [editorStyles, controlSettingsStyles, levelStyles];
+  static styles = [editorStyles, togStyles, controlSettingsStyles, levelStyles];
 }

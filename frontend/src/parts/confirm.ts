@@ -73,9 +73,22 @@ export class ConfirmController implements ReactiveController {
     return !!this.resolve;
   }
 
+  /** Volby místo jednoho potvrzení (askChoice); vybraná volba po zavření. */
+  choices: string[] = [];
+  picked = -1;
+
+  /** Zeptá se a nabídne několik voleb (koment O70: vrátit / vypnout); vrátí pořadí volby, nebo undefined. */
+  async askChoice(text: string, choices: string[]): Promise<number | undefined> {
+    const p = this.ask(text);
+    this.choices = choices;
+    this.picked = -1;
+    return (await p) && this.picked >= 0 ? this.picked : undefined;
+  }
+
   /** Zeptá se; vrátí true po potvrzení. */
   ask(text: string): Promise<boolean> {
     this.close(false);
+    this.choices = [];
     this.text = text;
     this.returnFocus = (this.host.shadowRoot?.activeElement as HTMLElement | null) ?? null;
     this.anchor = this.findAnchor();
@@ -166,7 +179,14 @@ export function renderConfirm(
       <p id="confirm-text" part="confirm-text">${c.text}</p>
       <div class="cbtns">
         <button type="button" class="cancel" part="confirm-cancel" @click=${() => c.close(false)}>${labels.cancel}</button>
-        <button type="button" class="ok" part="confirm-ok" @click=${() => c.close(true)}>${labels.ok}</button>
+        ${c.choices.length
+          ? c.choices.map(
+              (label, i) => html`<button type="button" class="ok" part="confirm-ok" @click=${() => {
+                c.picked = i;
+                c.close(true);
+              }}>${label}</button>`,
+            )
+          : html`<button type="button" class="ok" part="confirm-ok" @click=${() => c.close(true)}>${labels.ok}</button>`}
       </div>
     </dialog>
   `;
@@ -180,6 +200,9 @@ export interface ConfirmHours {
 
 /** Potvrzení v čase od–do s textem upozornění a štítkem (návrh 36 Bazén, návrh 37 ostatní karty). */
 export type ConfirmHoursConfig = ConfirmHours & { text?: string; chip?: boolean };
+
+/** Rozsah hodin ve štítku se na řádku nerozdělí u pomlčky (spojka slov okolo ní). */
+export const keepRange = (s: string): string => s.replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2");
 
 /** Je teď v čase od–do? Prázdné nebo stejné meze = ne. */
 export function inHours(q: ConfirmHours | undefined, now = new Date()): boolean {

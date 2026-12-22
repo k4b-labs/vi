@@ -24,6 +24,10 @@ const cases: [string, Record<string, unknown>][] = [
   ["Svislý posuvník", { entity: "input_boolean.party_on", vertical: { slider: true } }],
   ["Klasický ovladač", { entity: "input_boolean.party_on", dial_type: "slider" }],
   ["Minimalistická", { entity: "input_boolean.party_on", layout: "minimal" }],
+  ["N48 · nízká", { entity: "input_boolean.party_on", layout: "minimal", minimal: { height: "low" } }],
+  ["N48 · nízká bez vypínače", { entity: "input_boolean.party_on", layout: "minimal", minimal: { height: "low" }, elements: { power_button: false } }],
+  ["N48 · bez oprávnění, skrytý stav", { entity: "input_boolean.party_on", layout: "compact", allowed_users: ["x"], texts: { state: false } }],
+  ["N48 · bez oprávnění, nízká bez hodnoty", { entity: "input_boolean.party_on", layout: "minimal", minimal: { height: "low", value: false }, allowed_users: ["x"] }],
 ];
 const grid = document.getElementById("grid")!;
 for (const [name, cfg] of cases) {

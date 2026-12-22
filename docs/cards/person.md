@@ -10,6 +10,12 @@ Where people are: photo, home, away or zone name, since when and the phone batte
 
 <p align="center"><img src="../snimky/navod-person-en.png" width="380" alt="Person"></p>
 
+<p align="center">
+  <img src="../snimky/navod-person-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-person-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-person-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Photo, place and since when;** a zone shows its name.
@@ -88,6 +94,12 @@ Pick the battery sensor of the phone in `battery_entity`.
 Kde jsou lidé: fotka, doma, pryč nebo zóna, od kdy a baterie telefonu. Jedna osoba i celá domácnost.
 
 <p align="center"><img src="../snimky/navod-person-cs.png" width="380" alt="Karta Osoba"></p>
+
+<p align="center">
+  <img src="../snimky/navod-person-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-person-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-person-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

@@ -10,6 +10,16 @@ Everything around the pool in one card: water temperature with the ideal zone, t
 
 <p align="center"><img src="../snimky/navod-pool-en.png" width="380" alt="Pool card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-pool-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-pool-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-pool-4-en.jpg" height="300" alt="">
+</p>
+
+## Your own pool photo
+
+Besides the plain card and the pipe diagram, the pool can be **your own photo** with the values on it. The water glows in the colour of the pool light when it is on, and pumps, heating and filtration show their state right where they are.
+
 ## What it can do
 
 - **Water measurements** (pH, ORP, chlorine, salt, TDS, filter pressure) on scales with the recommended range.
@@ -105,6 +115,16 @@ Set your own `ideal: [from, to]` for the sensor.
 Vše kolem bazénu v jedné kartě: teplota vody s ideálním pásmem, požadovaná teplota, chemie vody a filtrace, ohřev a světlo jako dlaždice.
 
 <p align="center"><img src="../snimky/navod-pool-cs.png" width="380" alt="Karta Bazén"></p>
+
+<p align="center">
+  <img src="../snimky/navod-pool-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-pool-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-pool-4-cs.jpg" height="300" alt="">
+</p>
+
+## Vlastní fotka bazénu
+
+Kromě obyčejné karty a schématu potrubí může být bazén **vaše vlastní fotka** s hodnotami. Voda svítí barvou bazénového světla, když je zapnuté, a čerpadla, ohřev a filtrace ukazují stav přímo tam, kde jsou.
 
 ## Co umí
 

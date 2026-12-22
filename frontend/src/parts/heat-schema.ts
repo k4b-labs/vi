@@ -584,13 +584,21 @@ export function freshRuns(P: [number, number][], drawn: Set<string>): string[] {
  * Tažená dlaždice zůstane a sousedé, kteří by překáželi, uhnou doprava (řetězově; Bazén, koment 483).
  * Vrátí ty, které uhnuly.
  */
+/** Odstup dvou dlaždic: popisek (bez potrubí) smí stát těsně u dlaždice, jen se nepřekryje (koment O90). */
+function gapOf(a: object, b: object): number {
+  return (a as { type?: string }).type === "label" || (b as { type?: string }).type === "label" ? 0 : GAP;
+}
+
 export function pushApart<T extends { x: number; y: number; w: number; h: number }>(boxes: T[], first: T): T[] {
   const fixed = [first];
-  const hit = (a: T, b: T) => a.x < b.x + b.w + GAP && a.x + a.w + GAP > b.x && a.y < b.y + b.h + GAP && a.y + a.h + GAP > b.y;
+  const hit = (a: T, b: T) => {
+    const g = gapOf(a, b);
+    return a.x < b.x + b.w + g && a.x + a.w + g > b.x && a.y < b.y + b.h + g && a.y + a.h + g > b.y;
+  };
   for (let n = 0; n < 60; n++) {
     const q = boxes.find((b) => !fixed.includes(b) && fixed.some((f) => hit(f, b)));
     if (!q) break;
-    q.x = Math.ceil(Math.max(...fixed.filter((f) => hit(f, q)).map((f) => f.x + f.w + GAP)) / GRID) * GRID;
+    q.x = Math.ceil(Math.max(...fixed.filter((f) => hit(f, q)).map((f) => f.x + f.w + gapOf(f, q))) / GRID) * GRID;
     fixed.push(q);
   }
   return fixed.slice(1);
@@ -598,7 +606,12 @@ export function pushApart<T extends { x: number; y: number; w: number; h: number
 
 /** Rozestoupí části, které se překrývají nebo stojí těsněji než GAP (mezi nimi zůstane volná řada pro potrubí). */
 export function separate(parts: PartGeometry[]): void {
-  const hits = (p: PartGeometry, x: number, y: number) => parts.some((q) => q !== p && x < q.x + q.w + GAP && x + p.w + GAP > q.x && y < q.y + q.h + GAP && y + p.h + GAP > q.y);
+  const hits = (p: PartGeometry, x: number, y: number) =>
+    parts.some((q) => {
+      if (q === p) return false;
+      const g = gapOf(p, q);
+      return x < q.x + q.w + g && x + p.w + g > q.x && y < q.y + q.h + g && y + p.h + g > q.y;
+    });
   for (const p of parts) {
     p.x = Math.max(GAP, p.x);
     p.y = Math.max(GAP, p.y);

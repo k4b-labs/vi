@@ -10,6 +10,12 @@ The weather compensation curve of a heat pump or boiler: how warm the water is a
 
 <p align="center"><img src="../snimky/navod-heating-curve-en.png" width="380" alt="Heating curve card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-heating-curve-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-curve-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-curve-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Three ways to define it:** two points and a correction, slope and shift, or a list of points.
@@ -75,6 +81,12 @@ The limits must be `number` or `input_number` entities, or give the arrows your 
 Ekvitermní křivka tepelného čerpadla nebo kotle: jak teplá je voda při jaké venkovní teplotě. Vidíš křivku, bod, kde je soustava právě teď, a šipkami ji měníš.
 
 <p align="center"><img src="../snimky/navod-heating-curve-cs.png" width="380" alt="Karta Ekvitermní křivka"></p>
+
+<p align="center">
+  <img src="../snimky/navod-heating-curve-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-curve-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-curve-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

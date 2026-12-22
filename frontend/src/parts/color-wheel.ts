@@ -87,9 +87,10 @@ export function renderColorWheel(o: ColorWheelOptions): TemplateResult {
       const el = e.currentTarget as HTMLElement;
       if (el.dataset.drag !== "1") return;
       delete el.dataset.drag;
-      drags.get(el)?.sent.stop();
       const [h, s] = at(el, e);
-      o.onPick(h, s);
+      const sent = drags.get(el)?.sent;
+      if (sent) sent.finish(() => o.onPick(h, s));
+      else o.onPick(h, s);
     }}
     @pointercancel=${(e: PointerEvent) => {
       const el = e.currentTarget as HTMLElement;

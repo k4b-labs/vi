@@ -10,6 +10,12 @@ Kitchen-style timer for a Home Assistant `timer` helper: a large countdown with 
 
 <p align="center"><img src="../snimky/navod-timer-en.png" width="380" alt="Timer"></p>
 
+<p align="center">
+  <img src="../snimky/navod-timer-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-timer-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-timer-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Large countdown** with a progress bar, readable from across the kitchen.
@@ -94,6 +100,12 @@ Yes, the timer runs in Home Assistant.
 Minutka pro pomocníka Home Assistantu `timer`: velký odpočet s proužkem průběhu, Spustit, Pozastavit, Zrušit, předvolby délek, tlačítko „přidat minutu“ a štítek Hotovo po doběhnutí.
 
 <p align="center"><img src="../snimky/navod-timer-cs.png" width="380" alt="Karta Časovač"></p>
+
+<p align="center">
+  <img src="../snimky/navod-timer-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-timer-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-timer-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

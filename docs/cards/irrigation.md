@@ -10,6 +10,12 @@ Irrigation zones: what is running and how much time is left, run duration, rain 
 
 <p align="center"><img src="../snimky/navod-irrigation-en.png" width="380" alt="Irrigation"></p>
 
+<p align="center">
+  <img src="../snimky/navod-irrigation-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-irrigation-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-irrigation-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **What is running and how long is left,** with Stop all at hand.
@@ -97,6 +103,12 @@ It only shows the rain. Skipping is done by your controller or an automation.
 Zóny zavlažování: co běží a kolik zbývá, délka zálivky, pauza kvůli dešti, štítek deště z předpovědi, vlhkost půdy, další zalévání a Zastavit vše.
 
 <p align="center"><img src="../snimky/navod-irrigation-cs.png" width="380" alt="Karta Zavlažování"></p>
+
+<p align="center">
+  <img src="../snimky/navod-irrigation-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-irrigation-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-irrigation-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

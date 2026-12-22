@@ -36,6 +36,23 @@
   <a href="docs/cards/graph.md"><img src="docs/snimky/navod-graph-en.png" width="23%" alt="Graph"></a>
 </p>
 
+## Your house, your diagram
+
+The highlight of Vi: **draw the energy flow, heating or pool right on a photo of your own house** – or put your own system together tile by tile. No image editor, no YAML, no card-mod: it all happens in the card editor, with your finger or the mouse.
+
+<p align="center"><a href="docs/cards/energy.md"><img src="docs/snimky/navod-energy-en.png" width="92%" alt="Energy flows drawn on a photo of a house"></a></p>
+
+<p align="center">
+  <a href="docs/cards/heating.md"><img src="docs/snimky/navod-heating-2-en.jpg" width="31%" alt="Heating diagram being edited"></a>
+  <a href="docs/cards/pool.md"><img src="docs/snimky/navod-pool-2-en.jpg" width="31%" alt="Pool on a photo"></a>
+  <a href="docs/cards/picture.md"><img src="docs/snimky/navod-picture-en.png" width="31%" alt="Room picture"></a>
+</p>
+
+- **Your photo, live values.** Upload a photo or a drawing of your house straight from your phone or computer and draw where the power flows: from the panels on the roof to the inverter, the battery, the car in the driveway, the heat pump and the pool. The lines move in the direction the energy flows and only while it flows, and every value sits right where its device is. → [Energy](docs/cards/energy.md)
+- **Your system, built from parts.** Heat pump, electric or gas boiler, hot water tank, buffer, circulation, the house… Add the parts you have and the pipes route and join by themselves. Drag tiles, nodes and pipes until it looks like your boiler room; each pipe lights up when its part is running. → [Heating](docs/cards/heating.md)
+- **Pool and ventilation too.** A pipe diagram, or your own pool photo where the water glows in the colour of the pool light; ventilation ducts to the rooms, also on a picture of your own house. → [Pool](docs/cards/pool.md) · [Ventilation](docs/cards/ventilation.md)
+- **Any room as a living picture.** Place lights, sensors and switches on a photo of your living room. Add a second photo with the lamp on and the room lights up as the light turns on; several floors with a switch. → [Picture](docs/cards/picture.md)
+
 ## What Vi is
 
 Vi replaces a collection of separate cards, themes and card-mod code with one thing that fits together:
@@ -46,6 +63,7 @@ Vi replaces a collection of separate cards, themes and card-mod code with one th
 
 ### What makes it different
 
+- **Your own diagram on your own photo.** Energy, heating, pool, ventilation and rooms drawn on a picture of your house or built from parts – see [Your house, your diagram](#your-house-your-diagram).
 - **One look everywhere.** Colours, radius, font, shadows and effects are design tokens (`--vi-*`) set once and used by every card. 92 ready palettes are included.
 - **Three levels of look.** An admin sets the *default look* for everyone, every user can adjust *my look* (it follows them to all their devices), and any card can have its own.
 - **It finds things by itself.** Pick a robot, a car, a wallbox or an area and the card finds the battery, sensors and buttons of the same device.
@@ -63,64 +81,187 @@ Click a name for the guide: what the card can do, its layouts, the editor, YAML 
 ### Lights and controls
 
 - **[Light](docs/cards/light.md)** – Brightness on a dial, white temperature or colour, presets; also two lights in one fixture.
+
+  <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-en.png" height="170" alt=""></a> <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-3-en.jpg" height="170" alt=""></a>
+
 - **[Mode](docs/cards/mode.md)** – Switch, dial, slider and presets (party mode, ventilation, pool).
+
+  <a href="docs/cards/mode.md"><img src="docs/snimky/navod-mode-en.png" height="170" alt=""></a> <a href="docs/cards/mode.md"><img src="docs/snimky/navod-mode-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/mode.md"><img src="docs/snimky/navod-mode-3-en.jpg" height="170" alt=""></a>
+
 - **[Switch](docs/cards/switch.md)** – Plug, switch, automation, fan: a big toggle, power and more values.
+
+  <a href="docs/cards/switch.md"><img src="docs/snimky/navod-switch-en.png" height="170" alt=""></a> <a href="docs/cards/switch.md"><img src="docs/snimky/navod-switch-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/switch.md"><img src="docs/snimky/navod-switch-3-en.jpg" height="170" alt=""></a>
+
 - **[Button](docs/cards/button.md)** – A small card with just an icon or a state; tap toggles.
+
+  <a href="docs/cards/button.md"><img src="docs/snimky/navod-button-en.png" height="170" alt=""></a> <a href="docs/cards/button.md"><img src="docs/snimky/navod-button-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/button.md"><img src="docs/snimky/navod-button-3-en.jpg" height="170" alt=""></a>
+
 - **[Scenes and scripts](docs/cards/scenes.md)** – Grid of tiles: scenes, scripts, buttons. Active scene highlighted, running script can be stopped.
+
+  <a href="docs/cards/scenes.md"><img src="docs/snimky/navod-scenes-en.png" height="170" alt=""></a> <a href="docs/cards/scenes.md"><img src="docs/snimky/navod-scenes-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/scenes.md"><img src="docs/snimky/navod-scenes-3-en.jpg" height="170" alt=""></a>
+
 - **[Covers and pergola](docs/cards/cover.md)** – Blinds, shutters, awnings, pergolas, gates: position, tilt, presets.
+
+  <a href="docs/cards/cover.md"><img src="docs/snimky/navod-cover-en.png" height="170" alt=""></a> <a href="docs/cards/cover.md"><img src="docs/snimky/navod-cover-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/cover.md"><img src="docs/snimky/navod-cover-3-en.jpg" height="170" alt=""></a>
+
 - **[Fan](docs/cards/fan.md)** – Fan, air purifier and humidifier: speed, presets, oscillation, target humidity, air quality, filter and water.
+
+  <a href="docs/cards/fan.md"><img src="docs/snimky/navod-fan-en.png" height="170" alt=""></a> <a href="docs/cards/fan.md"><img src="docs/snimky/navod-fan-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/fan.md"><img src="docs/snimky/navod-fan-3-en.jpg" height="170" alt=""></a>
+
 - **[Timer](docs/cards/timer.md)** – Timer: large countdown with a progress bar, start, pause, cancel, duration presets, add a minute and Done.
+
+  <a href="docs/cards/timer.md"><img src="docs/snimky/navod-timer-en.png" height="170" alt=""></a> <a href="docs/cards/timer.md"><img src="docs/snimky/navod-timer-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/timer.md"><img src="docs/snimky/navod-timer-3-en.jpg" height="170" alt=""></a>
+
 
 ### Climate and water
 
 - **[Thermostat](docs/cards/thermostat.md)** – Thermostat, air conditioner, TRV: target temperature on the dial, − / +, presets and modes.
-- **[Heating](docs/cards/heating.md)** – Heating system diagram: heat pump, boilers, hot water, buffer, house, circulation, pipes by flow.
+
+  <a href="docs/cards/thermostat.md"><img src="docs/snimky/navod-thermostat-en.png" height="170" alt=""></a> <a href="docs/cards/thermostat.md"><img src="docs/snimky/navod-thermostat-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/thermostat.md"><img src="docs/snimky/navod-thermostat-3-en.jpg" height="170" alt=""></a>
+
+- **[Heating](docs/cards/heating.md)** – **Build your own heating diagram** from parts: heat pump, boilers, hot water, buffer, house, circulation. Pipes route and join by themselves and light up by flow; drag everything where you want it.
+
+  <a href="docs/cards/heating.md"><img src="docs/snimky/navod-heating-en.png" height="170" alt=""></a> <a href="docs/cards/heating.md"><img src="docs/snimky/navod-heating-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/heating.md"><img src="docs/snimky/navod-heating-3-en.jpg" height="170" alt=""></a>
+
 - **[Heating curve](docs/cards/heating-curve.md)** – Weather compensation curve with two points, correction and arrows.
-- **[Ventilation](docs/cards/ventilation.md)** – Heat recovery ventilation unit: fan level, presets (Auto, Boost), four temperatures with efficiency, filter, bypass, CO₂ and humidity.
-- **[Pool](docs/cards/pool.md)** – Pool: water temperature with ideal zone, water measurements, devices with a second state entity.
+
+  <a href="docs/cards/heating-curve.md"><img src="docs/snimky/navod-heating-curve-en.png" height="170" alt=""></a> <a href="docs/cards/heating-curve.md"><img src="docs/snimky/navod-heating-curve-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/heating-curve.md"><img src="docs/snimky/navod-heating-curve-3-en.jpg" height="170" alt=""></a>
+
+- **[Ventilation](docs/cards/ventilation.md)** – Heat recovery ventilation unit: fan level, presets (Auto, Boost), four temperatures with efficiency, filter, bypass, CO₂ and humidity. **Diagram with ducts to the rooms, also on a picture of your own house.**
+
+  <a href="docs/cards/ventilation.md"><img src="docs/snimky/navod-ventilation-en.png" height="170" alt=""></a> <a href="docs/cards/ventilation.md"><img src="docs/snimky/navod-ventilation-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/ventilation.md"><img src="docs/snimky/navod-ventilation-3-en.jpg" height="170" alt=""></a>
+
+- **[Pool](docs/cards/pool.md)** – Pool: water temperature with ideal zone, water measurements, devices with a second state entity. **A pipe diagram or your own pool photo** where the water glows in the colour of the light.
+
+  <a href="docs/cards/pool.md"><img src="docs/snimky/navod-pool-en.png" height="170" alt=""></a> <a href="docs/cards/pool.md"><img src="docs/snimky/navod-pool-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/pool.md"><img src="docs/snimky/navod-pool-3-en.jpg" height="170" alt=""></a>
+
 - **[Irrigation](docs/cards/irrigation.md)** – Irrigation zones: what is running and how long is left, run duration, rain delay, rain chip from the forecast, soil moisture, next run and Stop all.
+
+  <a href="docs/cards/irrigation.md"><img src="docs/snimky/navod-irrigation-en.png" height="170" alt=""></a> <a href="docs/cards/irrigation.md"><img src="docs/snimky/navod-irrigation-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/irrigation.md"><img src="docs/snimky/navod-irrigation-3-en.jpg" height="170" alt=""></a>
+
 
 ### Energy and devices
 
-- **[Energy](docs/cards/energy.md)** – Solar, battery, grid and appliances: energy flow in a diagram or on a photo of your house.
+- **[Energy](docs/cards/energy.md)** – **Draw the energy flow on a photo of your own house:** solar, battery, grid, car, heat pump and pool with values right where they are. Or an automatic diagram, rows and a daily replay.
+
+  <a href="docs/cards/energy.md"><img src="docs/snimky/navod-energy-en.png" height="170" alt=""></a> <a href="docs/cards/energy.md"><img src="docs/snimky/navod-energy-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/energy.md"><img src="docs/snimky/navod-energy-3-en.jpg" height="170" alt=""></a>
+
 - **[Home battery](docs/cards/storage.md)** – Home storage and BMS: state of charge with target and reserve, charging / discharging, time estimate, statistics, graph, cells with balancing, inverter modes, grid charge, discharge and target SoC.
+
+  <a href="docs/cards/storage.md"><img src="docs/snimky/navod-storage-en.png" height="170" alt=""></a> <a href="docs/cards/storage.md"><img src="docs/snimky/navod-storage-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/storage.md"><img src="docs/snimky/navod-storage-3-en.jpg" height="170" alt=""></a>
+
 - **[EV charger](docs/cards/charger.md)** – EV charger (wallbox): state, power and session energy, start and stop, current, modes and the car battery with its limit.
+
+  <a href="docs/cards/charger.md"><img src="docs/snimky/navod-charger-en.png" height="170" alt=""></a> <a href="docs/cards/charger.md"><img src="docs/snimky/navod-charger-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/charger.md"><img src="docs/snimky/navod-charger-3-en.jpg" height="170" alt=""></a>
+
 - **[Car](docs/cards/car.md)** – Car: range, battery or fuel, charging, locking, climate, doors and windows, tyres.
+
+  <a href="docs/cards/car.md"><img src="docs/snimky/navod-car-en.png" height="170" alt=""></a> <a href="docs/cards/car.md"><img src="docs/snimky/navod-car-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/car.md"><img src="docs/snimky/navod-car-3-en.jpg" height="170" alt=""></a>
+
 - **[Batteries](docs/cards/battery.md)** – Device batteries at a glance: found automatically, low ones on top, colour by level, low only, exclusions. For a solar home battery use the Home battery card.
+
+  <a href="docs/cards/battery.md"><img src="docs/snimky/navod-battery-en.png" height="170" alt=""></a> <a href="docs/cards/battery.md"><img src="docs/snimky/navod-battery-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/battery.md"><img src="docs/snimky/navod-battery-3-en.jpg" height="170" alt=""></a>
+
 - **[Appliance](docs/cards/appliance.md)** – Washer, dryer, dishwasher: program state, program, time left and finish time, progress, door; a plugged-in appliance by power.
+
+  <a href="docs/cards/appliance.md"><img src="docs/snimky/navod-appliance-en.png" height="170" alt=""></a> <a href="docs/cards/appliance.md"><img src="docs/snimky/navod-appliance-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/appliance.md"><img src="docs/snimky/navod-appliance-3-en.jpg" height="170" alt=""></a>
+
 - **[Robot](docs/cards/robot.md)** – Vacuum and mower: clean, pause, dock, rooms, battery, consumables, map.
+
+  <a href="docs/cards/robot.md"><img src="docs/snimky/navod-robot-en.png" height="170" alt=""></a> <a href="docs/cards/robot.md"><img src="docs/snimky/navod-robot-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/robot.md"><img src="docs/snimky/navod-robot-3-en.jpg" height="170" alt=""></a>
+
 
 ### Security
 
 - **[Lock, gate and garage](docs/cards/lock.md)** – Door locks, garage doors and gates: lock, unlock, open, code, door sensor.
+
+  <a href="docs/cards/lock.md"><img src="docs/snimky/navod-lock-en.png" height="170" alt=""></a> <a href="docs/cards/lock.md"><img src="docs/snimky/navod-lock-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/lock.md"><img src="docs/snimky/navod-lock-3-en.jpg" height="170" alt=""></a>
+
 - **[Security](docs/cards/alarm.md)** – Alarm: arm home, away, night, disarm, big keypad, open windows.
-- **[Camera](docs/cards/camera.md)** – Camera image, live view window, switches below the image, PTZ, motion.
+
+  <a href="docs/cards/alarm.md"><img src="docs/snimky/navod-alarm-en.png" height="170" alt=""></a> <a href="docs/cards/alarm.md"><img src="docs/snimky/navod-alarm-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/alarm.md"><img src="docs/snimky/navod-alarm-3-en.jpg" height="170" alt=""></a>
+
+- **[Camera](docs/cards/camera.md)** – Camera image, live view window, switches below the image, PTZ, motion, recordings timeline with a filter by type and person (UniFi Protect, Frigate, Reolink, other cameras from their sensors).
+
+  <a href="docs/cards/camera.md"><img src="docs/snimky/navod-camera-en.png" height="170" alt=""></a> <a href="docs/cards/camera.md"><img src="docs/snimky/navod-camera-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/camera.md"><img src="docs/snimky/navod-camera-3-en.jpg" height="170" alt=""></a>
+
 
 ### Media and pictures
 
 - **[Media](docs/cards/media.md)** – Receiver, speaker, soundbar, TV: volume on the dial, mute, sources, sound modes, playback and zones.
+
+  <a href="docs/cards/media.md"><img src="docs/snimky/navod-media-en.png" height="170" alt=""></a> <a href="docs/cards/media.md"><img src="docs/snimky/navod-media-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/media.md"><img src="docs/snimky/navod-media-3-en.jpg" height="170" alt=""></a>
+
 - **[Photo frame](docs/cards/photo.md)** – Photos from media folders, transitions, clock, screensaver.
-- **[Picture](docs/cards/picture.md)** – Room picture with values, buttons and state layers.
+
+  <a href="docs/cards/photo.md"><img src="docs/snimky/navod-photo-en.png" height="170" alt=""></a> <a href="docs/cards/photo.md"><img src="docs/snimky/navod-photo-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/photo.md"><img src="docs/snimky/navod-photo-3-en.jpg" height="170" alt=""></a>
+
+- **[Picture](docs/cards/picture.md)** – **Your room photo comes alive:** values, buttons and lights placed on the picture, the room lights up with a second photo or a glow; several floors.
+
+  <a href="docs/cards/picture.md"><img src="docs/snimky/navod-picture-en.png" height="170" alt=""></a> <a href="docs/cards/picture.md"><img src="docs/snimky/navod-picture-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/picture.md"><img src="docs/snimky/navod-picture-3-en.jpg" height="170" alt=""></a>
+
 - **[Weather](docs/cards/weather.md)** – Now, hourly and daily forecast, rain and radar.
+
+  <a href="docs/cards/weather.md"><img src="docs/snimky/navod-weather-en.png" height="170" alt=""></a> <a href="docs/cards/weather.md"><img src="docs/snimky/navod-weather-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/weather.md"><img src="docs/snimky/navod-weather-3-en.jpg" height="170" alt=""></a>
+
 
 ### Information
 
 - **[Sensor](docs/cards/sensor.md)** – Temperature, humidity, power, doors: value, trend, graph and colours by value.
+
+  <a href="docs/cards/sensor.md"><img src="docs/snimky/navod-sensor-en.png" height="170" alt=""></a> <a href="docs/cards/sensor.md"><img src="docs/snimky/navod-sensor-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/sensor.md"><img src="docs/snimky/navod-sensor-3-en.jpg" height="170" alt=""></a>
+
 - **[Graph](docs/cards/graph.md)** – History, daily bars, progress bars and rings: several entities, cursor, periods, comparison.
+
+  <a href="docs/cards/graph.md"><img src="docs/snimky/navod-graph-en.png" height="170" alt=""></a> <a href="docs/cards/graph.md"><img src="docs/snimky/navod-graph-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/graph.md"><img src="docs/snimky/navod-graph-3-en.jpg" height="170" alt=""></a>
+
 - **[Entities](docs/cards/entities.md)** – A list of rows: switches, lights, sensors, covers, scenes. Headings, chips, switch-all.
+
+  <a href="docs/cards/entities.md"><img src="docs/snimky/navod-entities-en.png" height="170" alt=""></a> <a href="docs/cards/entities.md"><img src="docs/snimky/navod-entities-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/entities.md"><img src="docs/snimky/navod-entities-3-en.jpg" height="170" alt=""></a>
+
 - **[Calendar](docs/cards/calendar.md)** – Agenda from several calendars by day, week strip, add event and waste collection as tiles “tomorrow”, “in 5 days”.
+
+  <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-en.png" height="170" alt=""></a> <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-3-en.jpg" height="170" alt=""></a>
+
 - **[Notifications](docs/cards/notify.md)** – Home Assistant notifications with dismiss, repairs, available updates and own alerts from entities in one place.
+
+  <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-en.png" height="170" alt=""></a> <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-3-en.jpg" height="170" alt=""></a>
+
 - **[Person](docs/cards/person.md)** – Where people are: photo, home, away or zone, since when and phone battery. One person or the whole household.
+
+  <a href="docs/cards/person.md"><img src="docs/snimky/navod-person-en.png" height="170" alt=""></a> <a href="docs/cards/person.md"><img src="docs/snimky/navod-person-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/person.md"><img src="docs/snimky/navod-person-3-en.jpg" height="170" alt=""></a>
+
 - **[Room](docs/cards/room.md)** – An area as a tile: temperature and humidity, values, presence, open windows and doors, what is playing and quick light switches. Area entities are found automatically.
+
+  <a href="docs/cards/room.md"><img src="docs/snimky/navod-room-en.png" height="170" alt=""></a> <a href="docs/cards/room.md"><img src="docs/snimky/navod-room-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/room.md"><img src="docs/snimky/navod-room-3-en.jpg" height="170" alt=""></a>
+
 
 ### Building blocks
 
 - **[Settings window](docs/cards/settings.md)** – Settings rows: switches, values, selects, modes, schedules and a graph.
+
+  <a href="docs/cards/settings.md"><img src="docs/snimky/navod-settings-en.png" height="170" alt=""></a> <a href="docs/cards/settings.md"><img src="docs/snimky/navod-settings-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/settings.md"><img src="docs/snimky/navod-settings-3-en.jpg" height="170" alt=""></a>
+
 - **[Universal](docs/cards/template.md)** – Your own card from HA templates: primary and secondary text, icon, icon colour and highlight from a template, plus values, presets and a slider.
+
+  <a href="docs/cards/template.md"><img src="docs/snimky/navod-template-en.png" height="170" alt=""></a> <a href="docs/cards/template.md"><img src="docs/snimky/navod-template-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/template.md"><img src="docs/snimky/navod-template-3-en.jpg" height="170" alt=""></a>
+
 - **[Clock](docs/cards/clock.md)** – Wall-tablet header: big time, date, greeting with your name and the weather; second clock in another time zone.
+
+  <a href="docs/cards/clock.md"><img src="docs/snimky/navod-clock-en.png" height="170" alt=""></a> <a href="docs/cards/clock.md"><img src="docs/snimky/navod-clock-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/clock.md"><img src="docs/snimky/navod-clock-3-en.jpg" height="170" alt=""></a>
+
 - **[3D printer](docs/cards/printer.md)** – Bambu Lab, OctoPrint, Klipper and PrusaLink: time left, progress, temperatures, layers, model picture or camera, pause and stop.
+
+  <a href="docs/cards/printer.md"><img src="docs/snimky/navod-printer-en.png" height="170" alt=""></a> <a href="docs/cards/printer.md"><img src="docs/snimky/navod-printer-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/printer.md"><img src="docs/snimky/navod-printer-3-en.jpg" height="170" alt=""></a>
+
 - **[Vertical / Horizontal](docs/cards/stacks.md)** – One glass card with cards side by side (Vi or any).
+
+  <a href="docs/cards/stacks.md"><img src="docs/snimky/navod-stacks-en.png" height="170" alt=""></a> <a href="docs/cards/stacks.md"><img src="docs/snimky/navod-stacks-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/stacks.md"><img src="docs/snimky/navod-stacks-3-en.jpg" height="170" alt=""></a>
+
 - **[Popup](docs/cards/popup.md)** – A pop-up window with cards (Vi and others). Opens with a “Navigate” action to its address, e.g. #kitchen.
+
+  <a href="docs/cards/popup.md"><img src="docs/snimky/navod-popup-en.png" height="170" alt=""></a> <a href="docs/cards/popup.md"><img src="docs/snimky/navod-popup-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/popup.md"><img src="docs/snimky/navod-popup-3-en.jpg" height="170" alt=""></a>
+
 <!-- cards:end -->
 
 More YAML examples are in [docs/priklady](docs/priklady).
@@ -189,6 +330,7 @@ The pencil on a card opens the editor with a live preview. Every card has the sa
 - **Order** of rows, presets and parts changes by dragging the ⠿ handle.
 - **Tap and hold** can be set for each part of the card: details, navigation, a popup or any action.
 - **Status chips and animations by state** draw attention to a fault, an open window or a running pump.
+- **Only selected people** can control a card if you wish; others see it dimmed with a lock.
 
 Everything is described in [Common to all cards](docs/cards/common.md).
 
@@ -255,6 +397,23 @@ Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issu
   <a href="docs/cards/graph.md#cesky"><img src="docs/snimky/navod-graph-cs.png" width="23%" alt="Graf"></a>
 </p>
 
+## Váš dům, vaše schéma
+
+Hlavní lákadlo Vi: **tok energie, topení nebo bazén nakreslíte přímo na fotku svého domu** – nebo si vlastní soustavu poskládáte z dílů. Bez grafického programu, bez YAML a bez card-mod: vše se dělá v editoru karty, prstem nebo myší.
+
+<p align="center"><a href="docs/cards/energy.md#cesky"><img src="docs/snimky/navod-energy-cs.png" width="92%" alt="Toky energie nakreslené na fotce domu"></a></p>
+
+<p align="center">
+  <a href="docs/cards/heating.md#cesky"><img src="docs/snimky/navod-heating-2-cs.jpg" width="31%" alt="Úprava schématu topení"></a>
+  <a href="docs/cards/pool.md#cesky"><img src="docs/snimky/navod-pool-2-cs.jpg" width="31%" alt="Bazén na fotce"></a>
+  <a href="docs/cards/picture.md#cesky"><img src="docs/snimky/navod-picture-cs.png" width="31%" alt="Obrázek pokoje"></a>
+</p>
+
+- **Vaše fotka, živé hodnoty.** Nahrajte fotku nebo kresbu domu rovnou z telefonu či počítače a nakreslete, kudy teče energie: od panelů na střeše přes střídač a baterii až k autu na příjezdové cestě, tepelnému čerpadlu a bazénu. Čáry se pohybují ve směru toku a jen když teče, každá hodnota je přesně u svého zařízení. → [Energie](docs/cards/energy.md#cesky)
+- **Vaše soustava z dílů.** Tepelné čerpadlo, elektrokotel nebo plynový kotel, zásobník TUV, akumulace, cirkulace, dům… Přidejte díly, které máte, a potrubí se samo povede a spojí. Dlaždice, uzly i trubky posunete, až to vypadá jako vaše kotelna; každá trubka se rozsvítí, když její díl běží. → [Topení](docs/cards/heating.md#cesky)
+- **Bazén i rekuperace.** Schéma potrubí, nebo vlastní fotka bazénu, kde voda svítí barvou bazénového světla; vzduchotechnika do místností, i na obrázku vašeho domu. → [Bazén](docs/cards/pool.md#cesky) · [Rekuperace](docs/cards/ventilation.md#cesky)
+- **Každý pokoj jako živý obrázek.** Rozmístěte světla, čidla a vypínače na fotku obýváku. Přidejte druhou fotku s rozsvícenou lampou a pokoj se rozsvítí spolu se světlem; víc pater s přepínačem. → [Obrázek](docs/cards/picture.md#cesky)
+
 ## Co je Vi
 
 Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věcí, která k sobě patří:
@@ -265,6 +424,7 @@ Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věc�
 
 ### Čím se liší
 
+- **Vlastní schéma na vlastní fotce.** Energie, topení, bazén, rekuperace i pokoje nakreslené na obrázek vašeho domu nebo poskládané z dílů – viz [Váš dům, vaše schéma](#váš-dům-vaše-schéma).
 - **Jeden vzhled všude.** Barvy, zaoblení, písmo, stíny a efekty jsou tokeny (`--vi-*`), nastavené jednou a použité všemi kartami. Na výběr je 92 hotových palet.
 - **Tři úrovně vzhledu.** Správce nastaví *výchozí vzhled* pro všechny, každý uživatel si upraví *můj vzhled* (platí na všech jeho zařízeních) a každá karta může mít vlastní.
 - **Najde si věci sama.** Vyberete robota, auto, nabíječku nebo oblast a karta najde baterii, čidla a tlačítka stejného zařízení.
@@ -282,64 +442,187 @@ Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věc�
 ### Světla a ovládání
 
 - **[Světlo](docs/cards/light.md#cesky)** – Jas na kruhovém ovladači, teplota bílé nebo barva, předvolby; i dvě světla v jednom svítidle.
+
+  <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-cs.png" height="170" alt=""></a> <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-3-cs.jpg" height="170" alt=""></a>
+
 - **[Režim](docs/cards/mode.md#cesky)** – Vypínač, kruhový ovladač, posuvník a předvolby (párty mód, větrání, bazén).
+
+  <a href="docs/cards/mode.md#cesky"><img src="docs/snimky/navod-mode-cs.png" height="170" alt=""></a> <a href="docs/cards/mode.md#cesky"><img src="docs/snimky/navod-mode-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/mode.md#cesky"><img src="docs/snimky/navod-mode-3-cs.jpg" height="170" alt=""></a>
+
 - **[Přepínač](docs/cards/switch.md#cesky)** – Zásuvka, vypínač, automatizace, ventilátor: velký přepínač, příkon a další hodnoty.
+
+  <a href="docs/cards/switch.md#cesky"><img src="docs/snimky/navod-switch-cs.png" height="170" alt=""></a> <a href="docs/cards/switch.md#cesky"><img src="docs/snimky/navod-switch-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/switch.md#cesky"><img src="docs/snimky/navod-switch-3-cs.jpg" height="170" alt=""></a>
+
 - **[Tlačítko](docs/cards/button.md#cesky)** – Malá karta jen s ikonou nebo stavem; ťuknutí zapne / vypne.
+
+  <a href="docs/cards/button.md#cesky"><img src="docs/snimky/navod-button-cs.png" height="170" alt=""></a> <a href="docs/cards/button.md#cesky"><img src="docs/snimky/navod-button-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/button.md#cesky"><img src="docs/snimky/navod-button-3-cs.jpg" height="170" alt=""></a>
+
 - **[Scény a skripty](docs/cards/scenes.md#cesky)** – Mřížka dlaždic: scény, skripty, tlačítka. Aktivní scéna zvýrazněná, běžící skript jde zastavit.
+
+  <a href="docs/cards/scenes.md#cesky"><img src="docs/snimky/navod-scenes-cs.png" height="170" alt=""></a> <a href="docs/cards/scenes.md#cesky"><img src="docs/snimky/navod-scenes-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/scenes.md#cesky"><img src="docs/snimky/navod-scenes-3-cs.jpg" height="170" alt=""></a>
+
 - **[Rolety a pergola](docs/cards/cover.md#cesky)** – Rolety, žaluzie, markýzy, pergoly, vrata: poloha, lamely, předvolby.
+
+  <a href="docs/cards/cover.md#cesky"><img src="docs/snimky/navod-cover-cs.png" height="170" alt=""></a> <a href="docs/cards/cover.md#cesky"><img src="docs/snimky/navod-cover-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/cover.md#cesky"><img src="docs/snimky/navod-cover-3-cs.jpg" height="170" alt=""></a>
+
 - **[Ventilátor](docs/cards/fan.md#cesky)** – Ventilátor, čistička vzduchu a zvlhčovač: rychlost, předvolby, kmitání, cílová vlhkost, kvalita vzduchu, filtr a voda.
+
+  <a href="docs/cards/fan.md#cesky"><img src="docs/snimky/navod-fan-cs.png" height="170" alt=""></a> <a href="docs/cards/fan.md#cesky"><img src="docs/snimky/navod-fan-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/fan.md#cesky"><img src="docs/snimky/navod-fan-3-cs.jpg" height="170" alt=""></a>
+
 - **[Časovač](docs/cards/timer.md#cesky)** – Časovač (minutka): velký odpočet s proužkem, spustit, pozastavit, zrušit, předvolby délek, přidat minutu a Hotovo.
+
+  <a href="docs/cards/timer.md#cesky"><img src="docs/snimky/navod-timer-cs.png" height="170" alt=""></a> <a href="docs/cards/timer.md#cesky"><img src="docs/snimky/navod-timer-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/timer.md#cesky"><img src="docs/snimky/navod-timer-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Klima a voda
 
 - **[Termostat](docs/cards/thermostat.md#cesky)** – Termostat, klimatizace, termohlavice: cílová teplota na ovladači, − / +, předvolby a režimy.
-- **[Topení](docs/cards/heating.md#cesky)** – Schéma topné soustavy: čerpadlo, kotle, TUV, akumulace, dům, cirkulace, potrubí podle běhu.
+
+  <a href="docs/cards/thermostat.md#cesky"><img src="docs/snimky/navod-thermostat-cs.png" height="170" alt=""></a> <a href="docs/cards/thermostat.md#cesky"><img src="docs/snimky/navod-thermostat-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/thermostat.md#cesky"><img src="docs/snimky/navod-thermostat-3-cs.jpg" height="170" alt=""></a>
+
+- **[Topení](docs/cards/heating.md#cesky)** – **Vlastní schéma topení poskládané z dílů:** čerpadlo, kotle, TUV, akumulace, dům, cirkulace. Potrubí se samo povede a spojí, svítí podle běhu; vše posunete, kam chcete.
+
+  <a href="docs/cards/heating.md#cesky"><img src="docs/snimky/navod-heating-cs.png" height="170" alt=""></a> <a href="docs/cards/heating.md#cesky"><img src="docs/snimky/navod-heating-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/heating.md#cesky"><img src="docs/snimky/navod-heating-3-cs.jpg" height="170" alt=""></a>
+
 - **[Ekvitermní křivka](docs/cards/heating-curve.md#cesky)** – Ekvitermní křivka se dvěma body, korekcí a šipkami.
-- **[Rekuperace](docs/cards/ventilation.md#cesky)** – Větrací jednotka s rekuperací: stupeň větrání, předvolby (Auto, Boost), čtyři teploty s účinností, filtr, bypass, CO₂ a vlhkost.
-- **[Bazén](docs/cards/pool.md#cesky)** – Bazén: teplota vody s ideální zónou, měření vody, zařízení s druhou entitou stavu.
+
+  <a href="docs/cards/heating-curve.md#cesky"><img src="docs/snimky/navod-heating-curve-cs.png" height="170" alt=""></a> <a href="docs/cards/heating-curve.md#cesky"><img src="docs/snimky/navod-heating-curve-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/heating-curve.md#cesky"><img src="docs/snimky/navod-heating-curve-3-cs.jpg" height="170" alt=""></a>
+
+- **[Rekuperace](docs/cards/ventilation.md#cesky)** – Větrací jednotka s rekuperací: stupeň větrání, předvolby (Auto, Boost), čtyři teploty s účinností, filtr, bypass, CO₂ a vlhkost. **Schéma s rozvody do místností, i na obrázku vašeho domu.**
+
+  <a href="docs/cards/ventilation.md#cesky"><img src="docs/snimky/navod-ventilation-cs.png" height="170" alt=""></a> <a href="docs/cards/ventilation.md#cesky"><img src="docs/snimky/navod-ventilation-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/ventilation.md#cesky"><img src="docs/snimky/navod-ventilation-3-cs.jpg" height="170" alt=""></a>
+
+- **[Bazén](docs/cards/pool.md#cesky)** – Bazén: teplota vody s ideální zónou, měření vody, zařízení s druhou entitou stavu. **Schéma potrubí nebo vlastní fotka bazénu**, kde voda svítí barvou světla.
+
+  <a href="docs/cards/pool.md#cesky"><img src="docs/snimky/navod-pool-cs.png" height="170" alt=""></a> <a href="docs/cards/pool.md#cesky"><img src="docs/snimky/navod-pool-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/pool.md#cesky"><img src="docs/snimky/navod-pool-3-cs.jpg" height="170" alt=""></a>
+
 - **[Zavlažování](docs/cards/irrigation.md#cesky)** – Zóny zavlažování: co běží a kolik zbývá, délka zálivky, pauza kvůli dešti, štítek deště z předpovědi, vlhkost půdy, další zalévání a Zastavit vše.
+
+  <a href="docs/cards/irrigation.md#cesky"><img src="docs/snimky/navod-irrigation-cs.png" height="170" alt=""></a> <a href="docs/cards/irrigation.md#cesky"><img src="docs/snimky/navod-irrigation-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/irrigation.md#cesky"><img src="docs/snimky/navod-irrigation-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Energie a zařízení
 
-- **[Energie](docs/cards/energy.md#cesky)** – Fotovoltaika, baterie, síť a spotřebiče: tok energie ve schématu nebo na fotce domu.
+- **[Energie](docs/cards/energy.md#cesky)** – **Tok energie nakreslený na fotce vašeho domu:** fotovoltaika, baterie, síť, auto, tepelné čerpadlo a bazén s hodnotami přesně tam, kde jsou. Nebo automatické schéma, řádky a přehrání dne.
+
+  <a href="docs/cards/energy.md#cesky"><img src="docs/snimky/navod-energy-cs.png" height="170" alt=""></a> <a href="docs/cards/energy.md#cesky"><img src="docs/snimky/navod-energy-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/energy.md#cesky"><img src="docs/snimky/navod-energy-3-cs.jpg" height="170" alt=""></a>
+
 - **[Domácí baterie](docs/cards/storage.md#cesky)** – Domácí úložiště a BMS: stav nabití s cílem a rezervou, nabíjí / vybíjí, odhad času, statistiky, graf, články s vyvažováním, režimy střídače, nabít ze sítě, vybíjet a cílové SoC.
+
+  <a href="docs/cards/storage.md#cesky"><img src="docs/snimky/navod-storage-cs.png" height="170" alt=""></a> <a href="docs/cards/storage.md#cesky"><img src="docs/snimky/navod-storage-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/storage.md#cesky"><img src="docs/snimky/navod-storage-3-cs.jpg" height="170" alt=""></a>
+
 - **[Nabíječka](docs/cards/charger.md#cesky)** – Nabíječka auta (wallbox): stav, výkon a energie relace, start a stop, proud, režimy a baterie auta s limitem.
+
+  <a href="docs/cards/charger.md#cesky"><img src="docs/snimky/navod-charger-cs.png" height="170" alt=""></a> <a href="docs/cards/charger.md#cesky"><img src="docs/snimky/navod-charger-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/charger.md#cesky"><img src="docs/snimky/navod-charger-3-cs.jpg" height="170" alt=""></a>
+
 - **[Auto](docs/cards/car.md#cesky)** – Auto: dojezd, baterie nebo palivo, nabíjení, zamykání, klimatizace, dveře a okna, pneumatiky.
+
+  <a href="docs/cards/car.md#cesky"><img src="docs/snimky/navod-car-cs.png" height="170" alt=""></a> <a href="docs/cards/car.md#cesky"><img src="docs/snimky/navod-car-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/car.md#cesky"><img src="docs/snimky/navod-car-3-cs.jpg" height="170" alt=""></a>
+
 - **[Baterie](docs/cards/battery.md#cesky)** – Přehled baterií zařízení: najdou se samy, slabé nahoře, barva podle úrovně, jen slabé, výjimky. Domácí úložiště u fotovoltaiky má kartu Domácí baterie.
+
+  <a href="docs/cards/battery.md#cesky"><img src="docs/snimky/navod-battery-cs.png" height="170" alt=""></a> <a href="docs/cards/battery.md#cesky"><img src="docs/snimky/navod-battery-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/battery.md#cesky"><img src="docs/snimky/navod-battery-3-cs.jpg" height="170" alt=""></a>
+
 - **[Spotřebič](docs/cards/appliance.md#cesky)** – Pračka, sušička, myčka: stav programu, program, zbývá a hotovo v, průběh, dveře; spotřebič v zásuvce podle příkonu.
+
+  <a href="docs/cards/appliance.md#cesky"><img src="docs/snimky/navod-appliance-cs.png" height="170" alt=""></a> <a href="docs/cards/appliance.md#cesky"><img src="docs/snimky/navod-appliance-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/appliance.md#cesky"><img src="docs/snimky/navod-appliance-3-cs.jpg" height="170" alt=""></a>
+
 - **[Robot](docs/cards/robot.md#cesky)** – Vysavač a sekačka: uklidit, pauza, domů, místnosti, baterie, spotřební díly, mapa.
+
+  <a href="docs/cards/robot.md#cesky"><img src="docs/snimky/navod-robot-cs.png" height="170" alt=""></a> <a href="docs/cards/robot.md#cesky"><img src="docs/snimky/navod-robot-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/robot.md#cesky"><img src="docs/snimky/navod-robot-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Zabezpečení
 
 - **[Zámek, brána a garáž](docs/cards/lock.md#cesky)** – Zámky dveří, garážová vrata a brány: zamknout, odemknout, otevřít, kód, čidlo dveří.
+
+  <a href="docs/cards/lock.md#cesky"><img src="docs/snimky/navod-lock-cs.png" height="170" alt=""></a> <a href="docs/cards/lock.md#cesky"><img src="docs/snimky/navod-lock-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/lock.md#cesky"><img src="docs/snimky/navod-lock-3-cs.jpg" height="170" alt=""></a>
+
 - **[Zabezpečení](docs/cards/alarm.md#cesky)** – Alarm: zajistit doma, pryč, v noci, odjistit, velká klávesnice, otevřená okna.
-- **[Kamera](docs/cards/camera.md#cesky)** – Obraz kamery, okno s živým obrazem, přepínače pod obrazem, PTZ, pohyb.
+
+  <a href="docs/cards/alarm.md#cesky"><img src="docs/snimky/navod-alarm-cs.png" height="170" alt=""></a> <a href="docs/cards/alarm.md#cesky"><img src="docs/snimky/navod-alarm-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/alarm.md#cesky"><img src="docs/snimky/navod-alarm-3-cs.jpg" height="170" alt=""></a>
+
+- **[Kamera](docs/cards/camera.md#cesky)** – Obraz kamery, okno s živým obrazem, přepínače pod obrazem, PTZ, pohyb, časová osa záznamů s filtrem podle druhu a osoby (UniFi Protect, Frigate, Reolink, ostatní kamery z jejich čidel).
+
+  <a href="docs/cards/camera.md#cesky"><img src="docs/snimky/navod-camera-cs.png" height="170" alt=""></a> <a href="docs/cards/camera.md#cesky"><img src="docs/snimky/navod-camera-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/camera.md#cesky"><img src="docs/snimky/navod-camera-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Média a obrázky
 
 - **[Média](docs/cards/media.md#cesky)** – Receiver, reproduktor, soundbar, televize: hlasitost na ovladači, ztlumení, zdroje, zvukové režimy, přehrávání a zóny.
+
+  <a href="docs/cards/media.md#cesky"><img src="docs/snimky/navod-media-cs.png" height="170" alt=""></a> <a href="docs/cards/media.md#cesky"><img src="docs/snimky/navod-media-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/media.md#cesky"><img src="docs/snimky/navod-media-3-cs.jpg" height="170" alt=""></a>
+
 - **[Fotorámeček](docs/cards/photo.md#cesky)** – Fotky ze složek v Médiích, přechody, hodiny, spořič.
-- **[Obrázek](docs/cards/picture.md#cesky)** – Obrázek místnosti s hodnotami, tlačítky a vrstvami podle stavu.
+
+  <a href="docs/cards/photo.md#cesky"><img src="docs/snimky/navod-photo-cs.png" height="170" alt=""></a> <a href="docs/cards/photo.md#cesky"><img src="docs/snimky/navod-photo-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/photo.md#cesky"><img src="docs/snimky/navod-photo-3-cs.jpg" height="170" alt=""></a>
+
+- **[Obrázek](docs/cards/picture.md#cesky)** – **Fotka vašeho pokoje ožije:** hodnoty, tlačítka a světla rozmístěné na obrázku, pokoj se rozsvítí druhou fotkou nebo září; víc pater.
+
+  <a href="docs/cards/picture.md#cesky"><img src="docs/snimky/navod-picture-cs.png" height="170" alt=""></a> <a href="docs/cards/picture.md#cesky"><img src="docs/snimky/navod-picture-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/picture.md#cesky"><img src="docs/snimky/navod-picture-3-cs.jpg" height="170" alt=""></a>
+
 - **[Počasí](docs/cards/weather.md#cesky)** – Teď, po hodinách a po dnech, srážky a radar.
+
+  <a href="docs/cards/weather.md#cesky"><img src="docs/snimky/navod-weather-cs.png" height="170" alt=""></a> <a href="docs/cards/weather.md#cesky"><img src="docs/snimky/navod-weather-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/weather.md#cesky"><img src="docs/snimky/navod-weather-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Přehledy
 
 - **[Senzor](docs/cards/sensor.md#cesky)** – Teplota, vlhkost, příkon, dveře: hodnota, trend, graf a barvy podle hodnoty.
+
+  <a href="docs/cards/sensor.md#cesky"><img src="docs/snimky/navod-sensor-cs.png" height="170" alt=""></a> <a href="docs/cards/sensor.md#cesky"><img src="docs/snimky/navod-sensor-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/sensor.md#cesky"><img src="docs/snimky/navod-sensor-3-cs.jpg" height="170" alt=""></a>
+
 - **[Graf](docs/cards/graph.md#cesky)** – Historie, sloupce po dnech, pruhy a kruhy: více entit, kurzor, období, porovnání.
+
+  <a href="docs/cards/graph.md#cesky"><img src="docs/snimky/navod-graph-cs.png" height="170" alt=""></a> <a href="docs/cards/graph.md#cesky"><img src="docs/snimky/navod-graph-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/graph.md#cesky"><img src="docs/snimky/navod-graph-3-cs.jpg" height="170" alt=""></a>
+
 - **[Entity](docs/cards/entities.md#cesky)** – Seznam řádků: přepínače, světla, senzory, rolety, scény. Nadpisy, čipy, přepínač všeho.
+
+  <a href="docs/cards/entities.md#cesky"><img src="docs/snimky/navod-entities-cs.png" height="170" alt=""></a> <a href="docs/cards/entities.md#cesky"><img src="docs/snimky/navod-entities-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/entities.md#cesky"><img src="docs/snimky/navod-entities-3-cs.jpg" height="170" alt=""></a>
+
 - **[Kalendář](docs/cards/calendar.md#cesky)** – Agenda z více kalendářů po dnech, týdenní pás, přidání události a svoz odpadu jako dlaždice „zítra“, „za 5 dní“.
+
+  <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-cs.png" height="170" alt=""></a> <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-3-cs.jpg" height="170" alt=""></a>
+
 - **[Upozornění](docs/cards/notify.md#cesky)** – Oznámení Home Assistantu se zavřením, opravy, dostupné aktualizace a vlastní upozornění z entit na jednom místě.
+
+  <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-cs.png" height="170" alt=""></a> <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-3-cs.jpg" height="170" alt=""></a>
+
 - **[Osoba](docs/cards/person.md#cesky)** – Kde jsou lidé: fotka, doma, pryč nebo zóna, od kdy a baterie telefonu. Jedna osoba i celá domácnost.
+
+  <a href="docs/cards/person.md#cesky"><img src="docs/snimky/navod-person-cs.png" height="170" alt=""></a> <a href="docs/cards/person.md#cesky"><img src="docs/snimky/navod-person-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/person.md#cesky"><img src="docs/snimky/navod-person-3-cs.jpg" height="170" alt=""></a>
+
 - **[Místnost](docs/cards/room.md#cesky)** – Oblast jako dlaždice: teplota a vlhkost, hodnoty, přítomnost, otevřená okna a dveře, co hraje a rychlé přepínače světel. Entity oblasti se najdou samy.
+
+  <a href="docs/cards/room.md#cesky"><img src="docs/snimky/navod-room-cs.png" height="170" alt=""></a> <a href="docs/cards/room.md#cesky"><img src="docs/snimky/navod-room-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/room.md#cesky"><img src="docs/snimky/navod-room-3-cs.jpg" height="170" alt=""></a>
+
 
 ### Stavební díly
 
 - **[Okno nastavení](docs/cards/settings.md#cesky)** – Řádky nastavení: vypínače, hodnoty, výběry, režimy, rozvrhy a graf.
+
+  <a href="docs/cards/settings.md#cesky"><img src="docs/snimky/navod-settings-cs.png" height="170" alt=""></a> <a href="docs/cards/settings.md#cesky"><img src="docs/snimky/navod-settings-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/settings.md#cesky"><img src="docs/snimky/navod-settings-3-cs.jpg" height="170" alt=""></a>
+
 - **[Univerzální](docs/cards/template.md#cesky)** – Vlastní karta ze šablon HA: hlavní a vedlejší text, ikona, barva ikony a zvýraznění podle šablony, k tomu hodnoty, předvolby a posuvník.
+
+  <a href="docs/cards/template.md#cesky"><img src="docs/snimky/navod-template-cs.png" height="170" alt=""></a> <a href="docs/cards/template.md#cesky"><img src="docs/snimky/navod-template-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/template.md#cesky"><img src="docs/snimky/navod-template-3-cs.jpg" height="170" alt=""></a>
+
 - **[Hodiny](docs/cards/clock.md#cesky)** – Hlavička nástěnného tabletu: velký čas, datum, pozdrav se jménem a počasí; druhé hodiny v jiném pásmu.
+
+  <a href="docs/cards/clock.md#cesky"><img src="docs/snimky/navod-clock-cs.png" height="170" alt=""></a> <a href="docs/cards/clock.md#cesky"><img src="docs/snimky/navod-clock-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/clock.md#cesky"><img src="docs/snimky/navod-clock-3-cs.jpg" height="170" alt=""></a>
+
 - **[3D tiskárna](docs/cards/printer.md#cesky)** – Bambu Lab, OctoPrint, Klipper a PrusaLink: zbývající čas, průběh, teploty, vrstvy, obrázek modelu nebo kamera, pauza a stop.
+
+  <a href="docs/cards/printer.md#cesky"><img src="docs/snimky/navod-printer-cs.png" height="170" alt=""></a> <a href="docs/cards/printer.md#cesky"><img src="docs/snimky/navod-printer-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/printer.md#cesky"><img src="docs/snimky/navod-printer-3-cs.jpg" height="170" alt=""></a>
+
 - **[Vertical / Horizontal](docs/cards/stacks.md#cesky)** – Jedna skleněná karta, uvnitř karty vedle sebe (Vi i jiné).
+
+  <a href="docs/cards/stacks.md#cesky"><img src="docs/snimky/navod-stacks-cs.png" height="170" alt=""></a> <a href="docs/cards/stacks.md#cesky"><img src="docs/snimky/navod-stacks-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/stacks.md#cesky"><img src="docs/snimky/navod-stacks-3-cs.jpg" height="170" alt=""></a>
+
 - **[Popup](docs/cards/popup.md#cesky)** – Vyskakovací okno s kartami (Vi i jinými). Otevře se akcí „Přejít na“ s jeho adresou, např. #kuchyn.
+
+  <a href="docs/cards/popup.md#cesky"><img src="docs/snimky/navod-popup-cs.png" height="170" alt=""></a> <a href="docs/cards/popup.md#cesky"><img src="docs/snimky/navod-popup-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/popup.md#cesky"><img src="docs/snimky/navod-popup-3-cs.jpg" height="170" alt=""></a>
+
 <!-- cards:end -->
 
 Další příklady YAML jsou v [docs/priklady](docs/priklady).
@@ -408,6 +691,7 @@ Tužka na kartě otevře editor s živým náhledem. Každá karta má stejné s
 - **Pořadí** řádků, předvoleb a částí se mění tažením úchytu ⠿.
 - **Ťuknutí a podržení** jde nastavit u každé části karty: podrobnosti, přechod na stránku, popup nebo jakákoli akce.
 - **Stavové štítky a animace podle stavu** upozorní na poruchu, otevřené okno nebo běžící čerpadlo.
+- **Ovládat smí jen vybraní**, když to u karty nastavíš; ostatní ji uvidí ztlumenou se zámkem.
 
 Vše popisuje návod [Společné všem kartám](docs/cards/common.md#cesky).
 

@@ -10,6 +10,12 @@ Wallbox for an electric car: state (charging, waiting, error), power and energy 
 
 <p align="center"><img src="../snimky/navod-charger-en.png" width="380" alt="EV charger"></p>
 
+<p align="center">
+  <img src="../snimky/navod-charger-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-charger-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-charger-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Start / Stop** and the state: charging, waiting, error.
@@ -94,6 +100,12 @@ Pick the charging switch in `switch_entity`; the main entity is probably only a 
 Wallbox pro elektromobil: stav (nabíjí, čeká, chyba), výkon a energie relace, Start / Stop, proud nabíjení, režimy a volitelně baterie auta s limitem nabití.
 
 <p align="center"><img src="../snimky/navod-charger-cs.png" width="380" alt="Karta Nabíječka"></p>
+
+<p align="center">
+  <img src="../snimky/navod-charger-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-charger-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-charger-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

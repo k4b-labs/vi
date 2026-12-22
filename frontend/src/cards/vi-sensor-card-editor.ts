@@ -69,7 +69,7 @@ export class ViSensorCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width", "multi"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width", "multi"]) this.set(k, undefined);
   }
 
   private setExtras(list: SensorItem[]): void {

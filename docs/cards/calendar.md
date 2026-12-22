@@ -10,6 +10,12 @@ Agenda from several calendars grouped by day, a week strip, an Add event button 
 
 <p align="center"><img src="../snimky/navod-calendar-en.png" width="380" alt="Calendar"></p>
 
+<p align="center">
+  <img src="../snimky/navod-calendar-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-calendar-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-calendar-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Agenda** from several calendars by day, each in its own colour.
@@ -96,6 +102,12 @@ Set `color` and `icon` for the item by hand.
 Agenda z více kalendářů po dnech, týdenní pás, tlačítko Přidat událost a svoz odpadu jako dlaždice „zítra“, „za 5 dní“.
 
 <p align="center"><img src="../snimky/navod-calendar-cs.png" width="380" alt="Karta Kalendář"></p>
+
+<p align="center">
+  <img src="../snimky/navod-calendar-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-calendar-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-calendar-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

@@ -28,6 +28,11 @@ import type { StatusKind } from "../parts/status-chips";
 import { thresholdsField } from "../editor/thresholds-field";
 
 export class ViEntitiesCardEditor extends ViModeCardEditor {
+  /** Přepínač všeho na kartě (Baterie ho nemá: karta si ho vypne sama). */
+  protected hasSwitchAll(): boolean {
+    return true;
+  }
+
   @state() private openRow?: number;
   @state() private gesturePart: CardPart = "name";
 
@@ -346,7 +351,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
   private renderBehavior(): TemplateResult {
     const c = this.ec;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
-    const parts: CardPart[] = ["icon", "name", "power"];
+    const parts: CardPart[] = this.hasSwitchAll() ? ["icon", "name", "power"] : ["icon", "name"];
     const part = parts.includes(this.gesturePart) ? this.gesturePart : "name";
     const cfg = c.actions?.[part];
     return html`
@@ -354,7 +359,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
       ${this.rawRows().some((r) => (r.entity ?? "").startsWith("light."))
         ? numberField({ label: t("entities.transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), onChange: (v) => this.set("transition", v) })
         : nothing}
-      ${confirmField({
+      ${this.hasSwitchAll() ? confirmField({
         t,
         value: c.confirm,
         keys: ["turn_on", "turn_off"],
@@ -362,7 +367,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
         hint: t("editor.confirm_vars"),
         label: t("entities.confirm_all"),
         onChange: (v) => this.set("confirm", v),
-      })}
+      }) : nothing}
       ${confirmHoursField({ t, value: c.confirm_hours, onChange: (v) => this.set("confirm_hours", v) })}
       <div class="group-title">${t("editor.gestures")}</div>
       ${segmentedField<CardPart>({
@@ -461,7 +466,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
               })}
           <p class="group-title">${t("editor.elements")}</p>
           ${switchField({ label: t("entities.el_header"), checked: el("header") !== false, onChange: (v) => this.set("elements.header", v ? undefined : false) })}
-          ${switchField({ label: t("entities.switch_all"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${this.hasSwitchAll() ? switchField({ label: t("entities.switch_all"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) }) : nothing}
           ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;

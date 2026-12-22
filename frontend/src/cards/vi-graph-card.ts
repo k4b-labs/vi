@@ -137,6 +137,12 @@ export interface GraphBand {
   color?: string;
 }
 
+/** Velká hodnota nahoře: entita řady a barva („line“ = barva čáry, jinak vlastní; bez = barva textu). */
+export interface GraphValue {
+  entity: string;
+  color?: string;
+}
+
 export interface GraphCardConfig extends ModeCardConfig {
   chart?: GraphChart;
   entities?: (string | GraphItem)[];
@@ -185,6 +191,12 @@ export interface GraphCardConfig extends ModeCardConfig {
   legend_layout?: "inline" | "fill";
   /** Pořadí částí karty (#295): záhlaví, přepínač období, graf, legenda, souhrn, hodnoty. */
   parts_order?: GraphPart[];
+  /** Velké hodnoty nahoře (koment O102): které řady a v jakém pořadí; bez = jen první řada. */
+  head_values?: GraphValue[];
+  /** Víc hodnot: Auto = rozložené přes celou šířku, Za sebou = vedle sebe zleva. */
+  head_values_layout?: "auto" | "inline";
+  /** Jedna hodnota: vlevo, uprostřed, nebo vpravo (výchozí). */
+  head_values_align?: "left" | "center" | "right";
   thresholds?: Threshold[];
   threshold_targets?: { value?: boolean; icon?: boolean; graph?: boolean };
   gradient?: ValueGradient;
@@ -544,6 +556,20 @@ export class ViGraphCard extends ViModeCard {
       fit(":scope > .ylab:not(.r), :scope > .ytitle:not(.r)", "l");
       fit(":scope > .ylab.r, :scope > .ytitle.r", "r");
     }
+    // Koment O104: pruhy událostí pod grafem přesně pod plochou grafu (odhad odsazení se lišil o pár px).
+    const ev = root.querySelector<HTMLElement>(".gevents");
+    const charts = root.querySelectorAll<SVGElement>(".gwrap svg.chart");
+    const chart = charts[charts.length - 1];
+    if (ev && chart) {
+      const a = chart.getBoundingClientRect();
+      const b = ev.getBoundingClientRect();
+      if (a.width && b.width) {
+        const l = `${Math.max(0, Math.round(a.left - b.left))}px`;
+        const r = `${Math.max(0, Math.round(b.right - a.right))}px`;
+        if (ev.style.paddingLeft !== l) ev.style.paddingLeft = l;
+        if (ev.style.paddingRight !== r) ev.style.paddingRight = r;
+      }
+    }
   }
 
   protected updated(changed: PropertyValues): void {
@@ -658,12 +684,17 @@ export class ViGraphCard extends ViModeCard {
     return st ? entityStateText({ ...st, state: s }, this.hass) || s : s;
   }
 
-  /** Pruhy událostí pod grafem (bod 4), zarovnané s plochou grafu. */
-  private renderEvents(w: TimeWindow, now: number, pl: number, pr: number): TemplateResult | typeof nothing {
+  /**
+   * Pruhy událostí pod grafem (bod 4), zarovnané s plochou grafu. Čára kurzoru jde i přes ně a najetí myší
+   * na pruh ji posouvá stejně jako v grafu (koment O121).
+   */
+  private renderEvents(w: TimeWindow, now: number, pl: number, pr: number, cur?: { move: (e: PointerEvent) => void; leave: (e: PointerEvent) => void }): TemplateResult | typeof nothing {
     const list = graphEvents(this.gc);
     if (!list.length) return nothing;
     const pct = (t: number) => ((t - w.from) / Math.max(1, w.to - w.from)) * 100;
+    const line = this.cursorT;
     return html`<div class="gevents" part="events" style=${`padding-left: ${pl}px; padding-right: ${pr}px`}>
+      <div class="gevin ${cur ? "cur" : ""}" @pointermove=${cur ? cur.move : nothing} @pointerleave=${cur ? cur.leave : nothing}>
       ${list.map((e) => {
         const segs = this.eventSegments(e, w, now);
         const all = [...new Set(segs.map((q) => q.s))];
@@ -677,6 +708,8 @@ export class ViGraphCard extends ViModeCard {
           </div>
         </div>`;
       })}
+      ${cur && line !== undefined && line >= w.from && line <= w.to ? html`<i class="gevc" style=${`left: ${(chartX(line, w.from, w.to) / CHART_W) * 100}%`}></i>` : nothing}
+      </div>
     </div>`;
   }
 
@@ -941,6 +974,39 @@ export class ViGraphCard extends ViModeCard {
     return super.stateText(s);
   }
 
+  /** Velké hodnoty nahoře podle `values` (koment O102); bez nich a bez zarovnání nic (záhlaví jako dřív). */
+  private multiValues(): { x: GraphItem; i: number; v: GraphValue }[] | undefined {
+    const c = this.gc;
+    if (!Array.isArray(c.head_values) && !c.head_values_align) return undefined;
+    const items = graphItems(c);
+    const src: GraphValue[] = Array.isArray(c.head_values) ? c.head_values : items[0] ? [{ entity: items[0].entity }] : [];
+    const out = src.flatMap((v) => {
+      const i = items.findIndex((x) => x.entity === v?.entity);
+      return i < 0 ? [] : [{ x: items[i], i, v }];
+    });
+    return out.length ? out : undefined;
+  }
+
+  private renderValuesRow(mv: { x: GraphItem; i: number; v: GraphValue }[]): TemplateResult {
+    const c = this.gc;
+    const single = graphItems(c).length === 1;
+    const align = mv.length === 1 ? (c.head_values_align ?? "right") : "";
+    const layout = mv.length === 1 ? "one" : c.head_values_layout === "inline" ? "inline" : "auto";
+    return html`<div class="svals ${layout} ${align ? `al-${align}` : ""}" part="values-row">
+      ${mv.map(({ x, i, v }) => {
+        const t = this.valueText(x);
+        const col = v.color === "line" ? (this.colorOf(x, i, single) ?? CHART_COLORS[i % CHART_COLORS.length]) : v.color || "";
+        const name = this.itemName(x);
+        const pr = press(() => this.moreInfoOf(x.entity), () => this.moreInfoOf(x.entity));
+        return html`<div class="svi" role="button" tabindex="0" aria-label=${`${name}: ${t.text} ${t.unit}`}
+          @pointerdown=${pr.down} @pointermove=${pr.move} @pointerup=${pr.up} @pointercancel=${pr.up} @click=${pr.click} @contextmenu=${pr.contextmenu} @keydown=${pr.keydown}>
+          <span class="vline" style=${col ? `color: ${col}` : ""}><b class="sv" part="value">${t.text}</b>${t.unit ? html`<span class="su" part="unit">${t.unit}</span>` : nothing}</span>
+          <span class="svn">${name}</span>
+        </div>`;
+      })}
+    </div>`;
+  }
+
   private colorOf(x: GraphItem, i: number, single: boolean): string | undefined {
     if (x.color) return x.color;
     if (single) {
@@ -980,11 +1046,13 @@ export class ViGraphCard extends ViModeCard {
     for (const b of Array.isArray(list) ? list : []) {
       if (!b?.entity) continue;
       const want = b.state ?? "on";
+      // Koment O103: pásmo bez barvy převezme barvu stejné entity z pruhů událostí nebo řad.
+      const same = b.color ? undefined : [...graphEvents(this.gc), ...graphItems(this.gc)].find((x) => x.entity === b.entity && x.color)?.color;
       const pts = withCurrent(this.hist.get(`${b.entity}.`) ?? [], this.hass?.states?.[b.entity]?.state, Math.ceil((now - w.from) / H) + 1, now);
       pts.forEach((p, i) => {
         if (p.s !== want) return;
         const end = pts[i + 1]?.t ?? now;
-        if (end > w.from) out.push({ from: Math.max(w.from, p.t), to: Math.min(w.to, end), color: b.color });
+        if (end > w.from) out.push({ from: Math.max(w.from, p.t), to: Math.min(w.to, end), color: b.color || same });
       });
     }
     return out;
@@ -1379,7 +1447,7 @@ export class ViGraphCard extends ViModeCard {
           ${cursorOn && k === tipPanel && this.cursorT !== undefined ? this.renderTip(this.tipList(w, now), w) : nothing}
         </div>
       </div>
-      ${lastPanel && !compact ? this.renderEvents(w, now, pl, pr) : nothing}
+      ${lastPanel && !compact ? this.renderEvents(w, now, pl, pr, cursorOn ? { move: (e) => e.pointerType === "mouse" && show(pos(e)), leave: (e) => e.pointerType === "mouse" && hide(0) } : undefined) : nothing}
       ${xAxis === "time"
         ? html`<div class="xaxis ${xDates ? "dates" : ""}" aria-hidden="true">${ticks.map((t, i) => html`<span class="xlab ${i === 0 ? "first" : i === ticks.length - 1 ? "last" : ""}" style=${`left: ${(chartX(t, w.from, w.to) / CHART_W) * 100}%`}>${this.timeLabel(t, w)}${xDates && (i === 0 || dayOf(t) !== dayOf(ticks[i - 1])) ? html`<small>${dateText(t)}</small>` : nothing}</span>`)}</div>`
         : nothing}
@@ -1875,6 +1943,8 @@ export class ViGraphCard extends ViModeCard {
         </div>`
       : nothing;
     const plotOn = (c.elements as Record<string, boolean> | undefined)?.plot !== false;
+    // Koment O102: víc velkých hodnot (nebo jedna zarovnaná) v samostatném řádku přes celou šířku.
+    const mv = showValue && !compact && !minimal ? this.multiValues() : undefined;
     if (minimal) {
       // Dlaždice jako minimalistický Senzor: ikona, hodnota, název a pod nimi graf bez os a přepínače období.
       return html`<div class="card graph ${chart} min ${unavailable ? "unavailable" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
@@ -1909,13 +1979,15 @@ export class ViGraphCard extends ViModeCard {
               ${statusParts.length && !compact ? html`<div class="status" part="status"><span class="stg"><span class="dot" part="dot"></span><span class="state" part="state">${statusParts.join(" · ")}</span></span></div>` : nothing}
             </div>
           </div>
-          ${compact && !lists && !cats && plotOn ? html`${valueTpl}<div class="sparkw">${this.renderPlot(true)}</div>` : valueTpl}
+          ${compact && !lists && !cats && plotOn ? html`${valueTpl}<div class="sparkw">${this.renderPlot(true)}</div>` : mv ? nothing : valueTpl}
         </div>`;
+    const headEmpty = tile === nothing && !this.textShown("name") && !(statusParts.length && !compact);
+    const headAll = mv ? html`${headEmpty ? nothing : header}${this.renderValuesRow(mv)}` : header;
     return html`<div class="card graph ${chart} ${unavailable ? "unavailable" : ""} ${compact ? "compact" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
       ${this.statusAt("top")}
       ${graphPartOrder(c.parts_order).map((p) => {
         // Části karty v pořadí z editoru (Rozložení → Části karty); skrytá část = nothing.
-        if (p === "head") return header;
+        if (p === "head") return headAll;
         if (p === "values") return compact ? nothing : this.extraPart("values");
         if (lists) return p === "plot" && plotOn ? (chart === "progress" ? this.renderProgressRows(compact) : this.renderRings(compact)) : nothing;
         if (cats) {
@@ -1951,6 +2023,60 @@ export class ViGraphCard extends ViModeCard {
         cursor: pointer;
         border-radius: ${tv("radius-row")};
       }
+      /* Koment O102: víc velkých hodnot – Auto přes celou šířku (krajní u okrajů), Za sebou zleva. */
+      .svals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${tv("space-gap")};
+        justify-content: space-between;
+        margin-bottom: ${tv("space-gap-small")};
+      }
+      .svals.inline {
+        justify-content: flex-start;
+        column-gap: calc(${tv("space-gap")} * 2);
+      }
+      .svi {
+        display: grid;
+        gap: 2px;
+        justify-items: center;
+        text-align: center;
+        min-width: 0;
+        cursor: pointer;
+        border-radius: ${tv("radius-row")};
+      }
+      .svals.auto .svi:first-child,
+      .svals.inline .svi,
+      .svals.al-left .svi {
+        justify-items: start;
+        text-align: left;
+      }
+      .svals.auto .svi:last-child:not(:first-child),
+      .svals.al-right .svi {
+        justify-items: end;
+        text-align: right;
+      }
+      .svals.al-center .svi {
+        justify-items: center;
+        text-align: center;
+      }
+      .svals.al-left {
+        justify-content: flex-start;
+      }
+      .svals.al-center {
+        justify-content: center;
+      }
+      .svals.al-right {
+        justify-content: flex-end;
+      }
+      .svn {
+        font-size: ${tv("font-size-small")};
+        color: ${tv("color-text-muted")};
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      .svi:focus-visible,
       .sval:focus-visible,
       .titles:focus-visible {
         outline: ${tv("focus-width")} solid ${tv("color-light")};
@@ -2018,10 +2144,29 @@ export class ViGraphCard extends ViModeCard {
         outline-offset: ${tv("focus-offset")};
       }
       /* Pruhy událostí pod grafem (bod 4). */
+      /* Název patří ke svému pruhu (těsně nad ním), od ostatních pruhů ho dělí velká mezera (koment O106). */
       .gevents {
+        margin-top: ${tv("space-gap")};
+      }
+      .gevin {
+        position: relative;
         display: grid;
-        gap: calc(${tv("space-panel-gap")} / 2);
-        margin-top: calc(${tv("space-panel-gap")} / 2);
+        gap: ${tv("space-gap")};
+      }
+      .gevin.cur {
+        cursor: crosshair;
+      }
+      /* Čára kurzoru přes pruhy: navazuje na čáru v grafu (koment O121). */
+      .gevc {
+        position: absolute;
+        top: calc(-1 * ${tv("space-gap")});
+        bottom: 0;
+        border-left: 1px solid ${tv("color-text")};
+        pointer-events: none;
+      }
+      .gev {
+        display: grid;
+        gap: ${tv("space-panel-gap")};
       }
       .gevn {
         display: block;
@@ -2396,6 +2541,13 @@ export class ViGraphCard extends ViModeCard {
         flex: 1 1 0;
         justify-content: center;
         min-width: max-content;
+      }
+      /* Koment O101: odstup tečka–název jako dvě mezery, název–hodnota jako jedna. */
+      .legend .lg i {
+        margin-right: var(--vi-graph-legend-dot-gap, 0.4em);
+      }
+      .legend .lg b {
+        margin-left: var(--vi-graph-legend-value-gap, 0.1em);
       }
       .lgn {
         overflow: hidden;

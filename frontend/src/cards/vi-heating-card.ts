@@ -31,6 +31,8 @@ import { stepEntity } from "../parts/step-entity";
 import { renderStepper } from "../parts/stepper";
 import type { WindowConfig } from "./vi-settings-card";
 import { press } from "../parts/press";
+import { closeFloat, floatSupported, renderFloat, toggleFloat } from "../parts/floating";
+import { renderPresets } from "../parts/presets";
 import { switchClasses, switchFace, switchWide } from "../parts/switch";
 import { switchLook } from "../tokens/control-looks";
 import { cssVar, stateText, stateTextStr, TOKEN_DEFAULTS, tv } from "../tokens/tokens";
@@ -223,6 +225,8 @@ export interface HeatPartConfig {
   id: string;
   type: PartType;
   name?: string;
+  /** Velikost názvu dlaždice v px (koment O94); jinak podle Písma → Dlaždice. */
+  name_size?: number;
   /** Ikona Vi (vi:heat-pump…), jiná ikona, nebo obrázek (/local/…png). */
   icon?: string;
   x?: number;
@@ -890,6 +894,15 @@ export function imgFullscreen(on: boolean): void {
 /** Vybraná cesta a kreslení – sdílí náhled karty i editor (komentáře 196, 200). */
 export function imgEditState(): { sel?: string; draw: boolean; msel?: string; panel?: boolean; fs?: boolean } {
   return { sel: imgEdit.sel, draw: imgEdit.draw, msel: imgEdit.msel, panel: imgEdit.panel, fs: imgEdit.fs };
+}
+
+/** Přichytávání zapnuté (sdílené pro obrázek i klasické schéma; koment O77). */
+export function snapOn(): boolean {
+  return !imgEdit.nosnap;
+}
+
+export function toggleSnap(): void {
+  imgEdit.nosnap = !imgEdit.nosnap;
 }
 
 /** Otevře úpravy přes celou obrazovku bez výběru (komentář 256). */
@@ -3115,9 +3128,16 @@ export class ViHeatingCard extends ViModeCard {
     let out = raw;
     if (raw !== "" && Number.isFinite(n)) {
       const st = this.stateOf(f!.entity);
-      const unit = f!.unit ?? (f!.attribute ? "" : String(st?.attributes?.unit_of_measurement ?? ""));
-      const dec = f!.decimals ?? (unit === "%" || unit === "W" ? 0 : 1);
-      out = n.toLocaleString(this.uiLang(), { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (unit ? (unit === "°C" || unit === "°" ? "°" : ` ${unit}`) : "");
+      let unit = f!.unit ?? (f!.attribute ? "" : String(st?.attributes?.unit_of_measurement ?? ""));
+      let dec = f!.decimals ?? (unit === "%" || unit === "W" ? 0 : 1);
+      // Koment O99: watty jen do 1000, pak kilowatty (1 867 W → 1,9 kW); vlastní jednotka má přednost.
+      let v = n;
+      if (!f!.unit && (unit === "W" || unit === "Wh") && Math.abs(n) >= 1000) {
+        v = n / 1000;
+        unit = `k${unit}`;
+        dec = Math.max(1, f!.decimals ?? 1);
+      }
+      out = v.toLocaleString(this.uiLang(), { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (unit ? (unit === "°C" || unit === "°" ? "°" : ` ${unit}`) : "");
     } else {
       const st = this.stateOf(f!.entity);
       // Text stavu od HA (přeložený); když HA selže nebo ho nemá, zůstane syrový stav.
@@ -3266,7 +3286,12 @@ export class ViHeatingCard extends ViModeCard {
   /** `fit`: Energie – jen to, co je na dlaždici zapnuté (#289). Bez něj plná výška (rámeček pro polohu). */
   private partHeight(p: HeatPartConfig, fit = false): number {
     if (p.type === "label") return snapH(Math.max(44, this.labelSize(p) * 1.3 + (p.name ? 15 : 0) + 18));
-    if (p.type === "circulation" && this.circText(p)) return 110;
+    // Cirkulace s texty jen tak vysoká, jak potřebuje obsah (koment O78: bez ručního režimu zbylo prázdné místo).
+    if (p.type === "circulation" && this.circText(p)) {
+      const rows = (p.lines?.[0] ? 15 : 0) + (this.sinceText(p) || p.pump?.entity ? 15 : 0) + (p.manual?.entity ? 30 : 0);
+      // Koment O95: hlavička jen tak vysoká jako u ostatních dlaždic (bez přepínače 20 px, dřív pevně 30).
+      return snapH(16 + this.headH(p) + Math.max(56, rows) + 4);
+    }
     const show = (k: "icon" | "name" | "value" | "lines") => !fit || this.tileShows(p, k);
     let h = 8 + (show("name") || p.switch?.entity ? this.headH(p) : 2) + (show("icon") ? this.iconBox(p).vis + 4 : 0);
     if ((this.tileVal(p)?.entity || this.needsValue(p)) && show("value")) h += 24;
@@ -3411,15 +3436,27 @@ export class ViHeatingCard extends ViModeCard {
   }
 
   private headH(p: HeatPartConfig): number {
-    if (!p.switch?.entity) return 20;
+    const nh = this.nameSize(p) ? Math.max(20, Math.round(this.nameSize(p)! * 1.3 + 6)) : 20;
+    if (!p.switch?.entity) return nh;
     const sw = this.swSize();
-    return this.swBelow(p) ? 22 + sw.h + 4 : Math.max(20, sw.h + 2);
+    return this.swBelow(p) ? nh + 2 + sw.h + 4 : Math.max(nh, sw.h + 2);
+  }
+
+  /** Vlastní velikost názvu dlaždice (koment O94). */
+  private nameSize(p: HeatPartConfig): number | undefined {
+    const n = Number(p.name_size);
+    return Number.isFinite(n) && n > 0 ? Math.min(40, Math.max(6, n)) : undefined;
+  }
+
+  private nameStyle(p: HeatPartConfig): string {
+    const n = this.nameSize(p);
+    return n ? `font-size:${n}px` : "";
   }
 
   /** Přepínač pod názvem jen tehdy, když se vedle dlouhého názvu nevejde (připomínka 127). */
   private swBelow(p: HeatPartConfig): boolean {
     if (p.type === "circulation" && this.circText(p)) return false;
-    return 10 + this.partName(p).length * 7.4 + 10 > this.partWidth(p) - this.swSize().w - 12;
+    return 10 + this.partName(p).length * 7.4 * ((this.nameSize(p) ?? 9.5) / 9.5) + 10 > this.partWidth(p) - this.swSize().w - 12;
   }
 
   /** Rozměr přepínače na dlaždici podle velikosti a druhu z galerie (připomínky 125, 126). */
@@ -3442,7 +3479,9 @@ export class ViHeatingCard extends ViModeCard {
     // Cirkulace bez textů se staví jako ostatní dlaždice: název nahoře, ořezaná ikona (26. 11. 2026).
     // Cirkulace s texty jen tak široká, jak potřebuje obsah (připomínka 129).
     if (p.type === "circulation" && this.circText(p)) {
-      const texts = [p.lines?.[0] ? this.lineLen(p.lines[0]) : 0, p.pump?.entity ? this.pumpText(p).length : 0].map((n) => n * 5.2);
+      // Šířka podle textu, který se opravdu ukazuje (doba od změny má přednost před stavem čerpadla).
+      const second = this.sinceText(p) ? Math.max(12, this.sinceText(p).length) : p.pump?.entity ? this.pumpText(p).length : 0;
+      const texts = [p.lines?.[0] ? this.lineLen(p.lines[0]) : 0, second].map((n) => n * 5.2);
       const body = 56 + 8 + Math.max(...texts, p.manual?.entity ? 84 : 0);
       const head = this.partName(p).length * 7.4 + (p.switch?.entity ? this.swSize().w + 8 : 0);
       // Zaokrouhlí se dolů na mřížku (připomínka 167: vpravo nebylo víc místa než u ostatních dlaždic).
@@ -3768,6 +3807,8 @@ export class ViHeatingCard extends ViModeCard {
 
   /** Vzdálenost přichycení: 8 px obrazovky. */
   private snapTol(): number {
+    // Vypnuté Přichytávat: k ostatním dlaždicím a uzlům se nepřichytí, mřížka zůstane (koment O77).
+    if (imgEdit.nosnap) return -1;
     return Math.min(16, 8 / (this.stageScale || 1));
   }
 
@@ -5229,7 +5270,7 @@ export class ViHeatingCard extends ViModeCard {
     const val = main?.value?.entity ? this.fieldText(main.value) : "";
     const out = this.outdoorText();
     return html`<div class="hc-row" role="button" tabindex="0" @pointerdown=${g.down} @pointermove=${g.move} @pointerup=${g.up} @pointercancel=${g.up} @click=${g.click} @contextmenu=${g.ctx} @keydown=${g.key}>
-        <span class="htile big">${main ? this.renderIcon(main, run, 36) : nothing}</span>
+        ${this.tokenValue("icon-visible") === "off" ? nothing : html`<span class="htile big">${main ? this.renderIcon(main, run, 36) : nothing}</span>`}
         <span class="hrow-t"><b class="title" part="title">${c.name ?? this.defaultName()}</b><span class="pline ${run ? "live" : ""}">${c.subtitle ?? this.summaryPhrase()}${val ? ` · ${val}` : ""}${this.summaryCop()}</span></span>
         ${out ? html`<span class="hrow-v" title=${this.t("heat.outdoor")}>${out}</span>` : nothing}
       </div>
@@ -5413,7 +5454,7 @@ export class ViHeatingCard extends ViModeCard {
     const anim = this.hc.pipes?.animation ?? (this.energy() ? "arrows" : "dash");
     const arrows = anim === "arrows" || anim === "dash_arrows" || anim === "solid_arrows";
     const line = anim === "dash_arrows" ? "dash" : anim === "solid_arrows" ? "none" : anim;
-    const speed = Math.min(4, Math.max(0.25, Number(this.hc.pipes?.speed) || 1));
+    const speed = Math.min(4, Math.max(0.25, Number(this.hc.pipes?.speed) || 1)) * this.flowSpeedK();
     const sw = Math.max(2, Number(this.hc.pipes?.width) || 6);
     const col = this.pipeColor("s");
     const L = Math.max(8, len);
@@ -5698,7 +5739,7 @@ export class ViHeatingCard extends ViModeCard {
     const line2 = m ? this.miniText(m) : [val, out ? `${this.t("heat.outdoor")} ${out}` : ""].filter(Boolean).join(" · ");
     return html`<div class="mpill ${run ? "run" : ""} ${rule.cls}" style=${rule.style} role="button" tabindex="0" aria-label=${line1}
       @pointerdown=${g.down} @pointermove=${g.move} @pointerup=${g.up} @pointercancel=${g.up} @click=${g.click} @contextmenu=${g.ctx} @keydown=${g.key}>
-      <span class="htile">${m ? this.miniIcon(m, run, 28) : main ? this.renderIcon(main, run, 28) : nothing}</span>
+      ${this.tokenValue("icon-visible") === "off" ? nothing : html`<span class="htile">${m ? this.miniIcon(m, run, 28) : main ? this.renderIcon(main, run, 28) : nothing}</span>`}
       <span class="hrow-t"><b class="title" part="title">${line1}</b>${line2 ? html`<span class="pline">${run ? html`<span class="ldot"></span>` : nothing}${line2}</span>` : nothing}</span>
     </div>`;
   }
@@ -5964,7 +6005,7 @@ export class ViHeatingCard extends ViModeCard {
     const stepColor = komf === undefined ? (p.type === "dhw" ? V("color-cool", "#35c6ff") : V("color-accent-3", "#ffb43a")) : komf ? V("color-heat", "#ffa726") : V("status-ok", "#3fcf7a");
     return html`
       ${this.tileShows(p, "name") || p.switch?.entity ? html`<div class="phead" style="height:${this.headH(p)}px">
-        ${this.tileShows(p, "name") ? html`<span class="pname">${name}</span>` : nothing}
+        ${this.tileShows(p, "name") ? html`<span class="pname" style=${this.nameStyle(p)}>${name}</span>` : nothing}
         ${this.partBadges(p)}
         ${p.switch?.entity ? this.renderSwitch(p.switch.entity, name, confirmOf(p.switch), this.swBelow(p) ? "below" : "") : nothing}
       </div>` : nothing}
@@ -6201,7 +6242,7 @@ export class ViHeatingCard extends ViModeCard {
   private circBody(p: HeatPartConfig, run: boolean, name: string): TemplateResult {
     const status = p.lines?.[0];
     return html`
-      <div class="phead" style="height:30px"><span class="pname">${name}</span>${p.switch?.entity ? this.renderSwitch(p.switch.entity, name, confirmOf(p.switch)) : nothing}</div>
+      <div class="phead" style="height:${this.headH(p)}px"><span class="pname" style=${this.nameStyle(p)}>${name}</span>${p.switch?.entity ? this.renderSwitch(p.switch.entity, name, confirmOf(p.switch)) : nothing}</div>
       <div class="pcirc">
         <div class="pico">${this.renderIcon(p, run, 56)}</div>
         <div class="ptexts">
@@ -6411,7 +6452,7 @@ export class ViHeatingCard extends ViModeCard {
     // Šipky samotné, přes čárky nebo přes plnou čáru (připomínka 93).
     const arrows = anim === "arrows" || anim === "dash_arrows" || anim === "solid_arrows";
     const line = anim === "dash_arrows" ? "dash" : anim === "solid_arrows" ? "none" : anim;
-    const speed = Math.min(4, Math.max(0.25, Number(this.hc.pipes?.speed) || 1));
+    const speed = Math.min(4, Math.max(0.25, Number(this.hc.pipes?.speed) || 1)) * this.flowSpeedK();
     const still = reducedMotion();
     const drawnBase: Record<string, Set<string>> = {};
     const drawnFlow: Record<string, Set<string>> = {};
@@ -6574,7 +6615,8 @@ export class ViHeatingCard extends ViModeCard {
     let armed = mouse;
     let moved = false;
     let last = { x: 0, y: 0 };
-    const snap = (v: number) => Math.round(v / GRID) * GRID;
+    // Vypnuté Přichytávat: tlačítko a pilulka jdou položit přesně, bez mřížky (komenty O76, O77).
+    const snap = (v: number) => (imgEdit.nosnap ? Math.round(v) : Math.round(v / GRID) * GRID);
     const sm = el.dataset.smi
       ? this.schemaMarks().find((x) => x.id === el.dataset.smi)
       : undefined;
@@ -6621,6 +6663,11 @@ export class ViHeatingCard extends ViModeCard {
         el.style.setProperty("--_dx", `${last.x}px`);
         el.style.setProperty("--_dy", `${last.y}px`);
       } else el.style.transform = `translate(${last.x}px, ${last.y}px)`;
+      // Koment O91: tlačítko se při zapnutém Přichytávat srovná s dlaždicemi a ostatními tlačítky (vodicí čára).
+      if (!sm) {
+        const at = alignAt();
+        this.guide = at && (at.h !== undefined || at.v !== undefined) ? { h: at.h, v: at.v } : undefined;
+      }
       if (Number.isFinite(bx) && Number.isFinite(by)) {
         this.liveBox = {
           x0: bx + last.x - ox,
@@ -6631,10 +6678,18 @@ export class ViHeatingCard extends ViModeCard {
         this.redraw();
       }
     };
+    const alignAt = () => {
+      if (imgEdit.nosnap || !Number.isFinite(bx) || !Number.isFinite(by)) return undefined;
+      const L = this.lastLayout;
+      const k = Number(el.dataset.btn);
+      const others = [...(L?.geo ?? []), ...(L?.btns ?? []).filter((q) => q.k !== k)].map((q) => ({ x: q.x, y: q.y, w: q.w, h: q.h }));
+      return alignBox({ x: bx + last.x, y: by + last.y, w: bw, h: bh }, others, this.snapTol());
+    };
     const up = (ev: PointerEvent) => {
       this.edgeStop();
       window.clearTimeout(timer);
       this.touchLock = false;
+      if (this.guide) this.guide = undefined;
       stage.removeEventListener("pointermove", move);
       stage.removeEventListener("pointerup", up);
       stage.removeEventListener("pointercancel", up);
@@ -6660,6 +6715,7 @@ export class ViHeatingCard extends ViModeCard {
         return;
       }
       if (!armed) return;
+      // Vypnuté Přichytávat: tlačítko a pilulka jdou položit přesně, bez mřížky (komenty O76, O77).
       if (smi) {
         const m = this.schemaMarks().find((x) => x.id === smi);
         this.emitEdit({
@@ -6670,7 +6726,8 @@ export class ViHeatingCard extends ViModeCard {
         });
         return;
       }
-      this.emitEdit({ kind: "button", index: Number(el.dataset.btn), x: snap(Number(el.dataset.x) + last.x), y: snap(Number(el.dataset.y) + last.y) });
+      const at = alignAt();
+      this.emitEdit({ kind: "button", index: Number(el.dataset.btn), x: at ? at.x : snap(Number(el.dataset.x) + last.x), y: at ? at.y : snap(Number(el.dataset.y) + last.y) });
     };
     stage.addEventListener("pointermove", move);
     stage.addEventListener("pointerup", up);
@@ -7117,13 +7174,15 @@ export class ViHeatingCard extends ViModeCard {
   private replayTimer?: number;
   /** Rychlost přehrávání (koment O53): 1× = den za 48 s. */
   private replaySpeed = 1;
+  /** Tlačítko rychlosti je právě držené (nabídka se otevře až po puštění). */
+  private rpHeld = false;
   /** Lišta otevřená i živě (podoba „collapse“ po ťuknutí na Historie dne). */
   private replayOpen = false;
   private liveHass?: HomeAssistant;
   private replayHass?: HomeAssistant;
   private replayHistory = new HistoryLoader(() => this.requestUpdate());
   private static readonly REPLAY_H = 24;
-  private static readonly REPLAY_SPEEDS = [1, 2, 3, 5];
+  private static readonly REPLAY_SPEEDS = [1, 2, 3, 5, 10];
 
   private replayOn(): boolean {
     return this.hc.replay?.show === true && this.hc.view !== "compact" && this.hc.view !== "minimal" && this.hc.view !== "list";
@@ -7198,6 +7257,64 @@ export class ViHeatingCard extends ViModeCard {
     this.requestUpdate();
   }
 
+  /** Rychlost: ťuknutí další rychlost, podržení nabídka rychlostí (koment O80). */
+  private renderReplaySpeed(): TemplateResult {
+    const all = ViHeatingCard.REPLAY_SPEEDS;
+    const set = (v: number): void => {
+      this.replaySpeed = v;
+      this.requestUpdate();
+    };
+    const pr = press(
+      () => set(all[(all.indexOf(this.replaySpeed) + 1) % all.length]),
+      () => {
+        const b = this.shadowRoot?.querySelector<HTMLElement>(".rpspeed");
+        if (!b || !floatSupported) return;
+        // Koment O96: nabídku otevřít až po puštění – puštění mimo nabídku ji jinak hned zavřelo („klepnutí mimo“).
+        const open = () => window.setTimeout(() => toggleFloat(b, "rp-speed"), 0);
+        if (!this.rpHeld) return open();
+        const up = () => {
+          window.removeEventListener("pointerup", up, true);
+          window.removeEventListener("pointercancel", up, true);
+          this.rpHeld = false;
+          open();
+        };
+        window.addEventListener("pointerup", up, true);
+        window.addEventListener("pointercancel", up, true);
+      },
+    );
+    const down = (e: PointerEvent) => {
+      this.rpHeld = true;
+      pr.down(e);
+    };
+    const release = (e: PointerEvent) => {
+      // Zachytávání na window (výše) si puštění převezme samo; tady jen konec běžného ťuknutí.
+      window.setTimeout(() => (this.rpHeld = false), 0);
+      pr.up(e);
+    };
+    return html`<button type="button" class="rpbtn rpspeed" aria-label=${`${this.t("heat.replay_speed")}: ${this.replaySpeed}×`}
+        @pointerdown=${down} @pointermove=${pr.move} @pointerup=${release} @pointercancel=${release} @click=${pr.click} @contextmenu=${pr.contextmenu} @keydown=${pr.keydown}>${this.replaySpeed}×</button>
+      ${floatSupported
+        ? renderFloat({
+            id: "rp-speed",
+            label: this.t("heat.replay_speed"),
+            content: renderPresets({
+              items: all.map((v) => ({ name: `${v}×`, value: v, valueText: "" })),
+              activeIndex: all.indexOf(this.replaySpeed),
+              label: this.t("heat.replay_speed"),
+              onSelect: (_it, i) => {
+                closeFloat(this, "rp-speed");
+                set(all[i]);
+              },
+            }),
+          })
+        : nothing}`;
+  }
+
+  /** Násobek rychlosti animace toků: při přehrávání podle rychlosti, 1× = jako živě (koment O80). */
+  protected flowSpeedK(): number {
+    return this.replayPlaying ? this.replaySpeed : 1;
+  }
+
   /** Lišta: ▶ / ❚❚, posuvník času, čas, Teď; štítek Historie / Živě. Na celé obrazovce stejná lišta pod schématem. */
   private renderReplay(): TemplateResult | typeof nothing {
     if (!this.replayOn()) return nothing;
@@ -7242,11 +7359,7 @@ export class ViHeatingCard extends ViModeCard {
         <button type="button" class="rpbtn" aria-label=${this.t(this.replayPlaying ? "heat.replay_pause" : "heat.replay_play")} @click=${() => this.replayToggle()}>
           <vi-icon .icon=${this.replayPlaying ? "mdi:pause" : "mdi:play"} still></vi-icon>
         </button>
-        <button type="button" class="rpbtn rpspeed" aria-label=${`${this.t("heat.replay_speed")}: ${this.replaySpeed}×`} @click=${() => {
-          const all = ViHeatingCard.REPLAY_SPEEDS;
-          this.replaySpeed = all[(all.indexOf(this.replaySpeed) + 1) % all.length];
-          this.requestUpdate();
-        }}>${this.replaySpeed}×</button>
+        ${this.renderReplaySpeed()}
         <div class="rprng">${renderSlider({
           min: 0,
           max: 1000,
@@ -7603,17 +7716,7 @@ export class ViHeatingCard extends ViModeCard {
       .hhead .hper + .tdtog {
         margin-left: ${tv("space-gap-small")};
       }
-      .tdtog .lt-seg {
-        margin-top: 0;
-      }
-      /* Menší než Bílá / Barva u Světla (je jen v záhlaví); plocha nepřesahuje tlačítko (návrh 20). */
-      .tdtog .lt-seg button {
-        position: relative;
-        min-height: calc(${tv("size-touch")} * 0.75);
-        padding: 0 calc(${tv("space-preset-x")} * 0.7);
-        min-width: ${tv("size-touch")};
-        font-size: ${tv("font-size-small")};
-      }
+      /* Malý přepínač v záhlaví: .tdtog .lt-seg v segmentStyles (parts/parts-styles.ts). */
       /* Návrh 19.3: baterie s pěti dílky podle nabití. */
       .pbat {
         display: inline-grid;
@@ -7714,10 +7817,12 @@ export class ViHeatingCard extends ViModeCard {
       .hwx .hlabel {
         display: inline;
       }
+      /* Období ve dvou řádcích: nahoře popisek, pod ním Letní / Zimní (koment O75). */
       .hper > div {
         display: flex;
-        align-items: baseline;
-        gap: ${tv("space-gap-small")};
+        flex-direction: column;
+        align-items: flex-end;
+        line-height: 1.15;
       }
       /* Ikony záhlaví bez barev (připomínky 37, 38). */
       .hhead.plain vi-icon {
@@ -7745,7 +7850,7 @@ export class ViHeatingCard extends ViModeCard {
       }
       /* Barva jen ikony zapnutého tlačítka (připomínka 113). */
       .mode vi-icon {
-        color: var(--_ic, inherit);
+        color: color-mix(in srgb, var(--_ic, currentColor) 70%, currentColor);
       }
       .hmodes .mode.b-stack {
         flex-direction: column;
@@ -9311,6 +9416,12 @@ export class ViHeatingCard extends ViModeCard {
         align-items: center;
         padding: 4px 6px;
         text-align: center;
+      }
+      /* Skrytá ikona nebo řádky: název a přepínač zůstanou nahoře jako u ostatních dlaždic (koment O79). */
+      .part.thide:has(> .phead) {
+        justify-content: flex-start;
+        /* Koment O92/O93: název a přepínač stejně daleko od okraje jako u ostatních dlaždic. */
+        padding: 8px 10px 0;
       }
       .part.thide .pval {
         margin: 0;

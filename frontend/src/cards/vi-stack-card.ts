@@ -15,6 +15,9 @@ import { CARD_WIDTHS, widthsFrom, type CardWidth } from "../core/card-base";
 import { SECTION_ICONS, renderSections } from "../editor/editor-base";
 import { segmentedField, switchField } from "../editor/fields";
 import { editorStyles } from "../editor/editor-styles";
+import { textStylesCss, type TextStyle } from "../core/text-styles";
+import { renderTextStyle } from "../editor/font-settings";
+import { iconField } from "../editor/fields";
 
 export const VSTACK_CARD_TYPE = "vi-vertical-stack-card";
 export const HSTACK_CARD_TYPE = "vi-horizontal-stack-card";
@@ -23,6 +26,10 @@ interface StackConfig {
   type: string;
   cards?: Record<string, unknown>[];
   title?: string;
+  /** Ikona před názvem skupiny (koment O69). */
+  icon?: string;
+  /** Písmo názvu (Vzhled → Písmo → Název), jako u ostatních karet. */
+  fonts?: { name?: TextStyle };
   /** Ohraničit vnořené karty (vlastní pozadí a rámeček), jinak jedna společná karta. */
   borders?: boolean;
   /** Rámeček a sklo samotné skupiny (výchozí zapnuto); false = jen neviditelný obal. */
@@ -178,7 +185,10 @@ export class ViStackCard extends LitElement {
 
   render(): TemplateResult {
     return html`<div class="card ${this.horizontal ? "h" : "v"}" part="card">
-      ${this.config?.title ? html`<div class="title">${this.config.title}</div>` : nothing}
+      ${this.config?.fonts?.name ? html`<style>${textStylesCss([{ selector: ".title .tt", style: this.config.fonts.name }])}</style>` : nothing}
+      ${this.config?.title || this.config?.icon
+        ? html`<div class="title">${this.config.icon ? html`<vi-icon class="ti" .icon=${this.config.icon}></vi-icon>` : nothing}<span class="tt">${this.config.title ?? ""}</span></div>`
+        : nothing}
       <div class="stack">
         ${this.cards.map((el) => {
           // Šířka karty: ve Vertical podíl šířky (úzké karty se řadí vedle sebe), v Horizontal poměr šířek.
@@ -215,9 +225,17 @@ export class ViStackCard extends LitElement {
       backdrop-filter: var(--vi-glass-backdrop, blur(${tv("glass-blur")}) saturate(${tv("glass-saturate")}));
     }
     .title {
+      display: flex;
+      align-items: center;
+      gap: ${tv("space-row")};
       padding: ${tv("space-panel")} ${tv("space-card")} 0;
       font-size: ${tv("font-size-title")};
       font-weight: ${tv("font-weight-title")};
+    }
+    .title .ti {
+      flex: none;
+      --vi-icon-size: 1.1em;
+      color: ${tv("color-text-muted")};
     }
     /* Bez rámečku skupiny (frame: false) je skupina jen neviditelný obal. Vnořená skupina ve skupině
        nemá vlastní sklo. Rámeček skupiny a ohraničení vnořených karet jsou dvě nezávislé volby. */
@@ -295,7 +313,9 @@ export class ViStackCardEditor extends LitElement {
 
   /** Konfigurace pro editor HA (bez voleb Vi). */
   private haPart(): Record<string, unknown> {
-    const { borders: _b, scale: _s, card_width: _w, width: _wd, frame: _f, ...rest } = this.config ?? ({} as StackConfig);
+    const { borders: _b, scale: _s, card_width: _w, width: _wd, frame: _f, icon: _i, fonts: _fo, ...rest } = this.config ?? ({} as StackConfig);
+    void _i;
+    void _fo;
     void _f;
     void _b;
     void _s;
@@ -309,7 +329,7 @@ export class ViStackCardEditor extends LitElement {
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
   }
 
-  private set(key: "borders" | "scale" | "frame" | "width", value: boolean | string | undefined): void {
+  private set(key: "borders" | "scale" | "frame" | "width" | "icon" | "fonts", value: boolean | string | object | undefined): void {
     const next = { ...(this.config ?? ({ type: "" } as StackConfig)) } as Record<string, unknown>;
     if (value === undefined) delete next[key];
     else next[key] = value;
@@ -325,7 +345,7 @@ export class ViStackCardEditor extends LitElement {
     ed.addEventListener("config-changed", (e) => {
       e.stopPropagation();
       const c = (e as CustomEvent<{ config: Record<string, unknown> }>).detail.config;
-      const own = { borders: this.config?.borders, frame: this.config?.frame, scale: this.config?.scale, card_width: this.config?.card_width, width: this.config?.width };
+      const own = { borders: this.config?.borders, frame: this.config?.frame, scale: this.config?.scale, card_width: this.config?.card_width, width: this.config?.width, icon: this.config?.icon, fonts: this.config?.fonts };
       const merged = { ...c, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) } as unknown as StackConfig;
       this.emit(merged);
     });
@@ -360,13 +380,17 @@ export class ViStackCardEditor extends LitElement {
           id: "cards",
           title: t("stack.ed_cards"),
           icon: "mdi:card-multiple-outline",
-          body: html`<div class="ha">${(window as unknown as { loadCardHelpers?: unknown }).loadCardHelpers ? nothing : html`<p>${t("stack.yaml")}</p>`}</div>`,
+          // Koment O68: pole názvu v editoru HA nemá popisek – vlastní popisek nad ním (je v editoru HA první).
+          body: html`${(window as unknown as { loadCardHelpers?: unknown }).loadCardHelpers ? html`<span class="label ha-title">${t("stack.title_label")}</span>` : nothing}<div class="ha">${(window as unknown as { loadCardHelpers?: unknown }).loadCardHelpers ? nothing : html`<p>${t("stack.yaml")}</p>`}</div>`,
         },
         {
           id: "appearance",
           title: t("editor.section_appearance"),
           icon: SECTION_ICONS.appearance,
-          body: html`${switchField({ label: t("stack.frame"), checked: c?.frame !== false, onChange: (v) => this.set("frame", v ? undefined : false) })}
+          // Koment O69: ikona a písmo názvu jako u ostatních karet (název sám je v editoru HA nahoře).
+          body: html`${iconField({ hass: this.hass, label: t("editor.icon"), value: c?.icon, onChange: (v) => this.set("icon", v || undefined) })}
+            ${renderTextStyle({ t, label: t("editor.text_name"), value: c?.fonts?.name, sizeToken: "font-size-title", weightToken: "font-weight-title", onChange: (v) => this.set("fonts", v ? { ...(c?.fonts ?? {}), name: v } : undefined) })}
+            ${switchField({ label: t("stack.frame"), checked: c?.frame !== false, onChange: (v) => this.set("frame", v ? undefined : false) })}
             ${switchField({ label: t("stack.borders"), checked: c?.borders === true, onChange: (v) => this.set("borders", v || undefined) })}`,
         },
         {

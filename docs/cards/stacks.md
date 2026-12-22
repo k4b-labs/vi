@@ -10,6 +10,11 @@ One glass card with several cards inside: **Vertical** puts them under each othe
 
 <p align="center"><img src="../snimky/navod-stacks-en.png" width="400" alt="Card stacks"></p>
 
+<p align="center">
+  <img src="../snimky/navod-stacks-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-stacks-3-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **One common glass** instead of several small ones, or each card with its own border (`borders: true`).
@@ -64,6 +69,11 @@ Lower `card_width`, or turn off `scale`.
 Jedna skleněná karta s několika kartami uvnitř: **Vertical** je dá pod sebe, **Horizontal** vedle sebe. Vejdou se jakékoli karty, Vi i jiné.
 
 <p align="center"><img src="../snimky/navod-stacks-cs.png" width="400" alt="Skupiny karet"></p>
+
+<p align="center">
+  <img src="../snimky/navod-stacks-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-stacks-3-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

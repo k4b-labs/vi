@@ -27,7 +27,8 @@ const SHOTS = [
   ["ventilation", "rekuperace", 0, 380],
   ["pool", "bazen", 7, 380],
   ["irrigation", "zavlazovani", 0, 380],
-  ["energy", "energie", 7, 640],
+  // Energie: fotka domu s nakreslenými toky z panelu ZK → FVE obr v testovacím HA (21. 12. 2026).
+  ["energy", "energie", 11, 720],
   ["storage", "domaci-baterie", 0, 380],
   ["charger", "nabijecka", 0, 380],
   ["car", "auto", 0, 380],
@@ -56,6 +57,52 @@ const SHOTS = [
   ["popup", "popup", 1, 380],
   ["button", "tlacitko", 0, 380],
 ];
+
+// Galerie v návodu (21. 12. 2026: 3–5 fotek u každé karty): další záběry za hlavním snímkem,
+// soubory navod-<karta>-<n>-<jazyk>.jpg (n od 2). [stránka ukázky, pořadí karty, šířka (výchozí 380)].
+const GALLERY = {
+  light: [["svetlo", 6], ["svetlo", 12], ["svetlo", 8], ["svetlo", 19]],
+  mode: [["snimky", 4], ["snimky", 5], ["snimky", 7]],
+  switch: [["prepinac", 0], ["prepinac", 3], ["prepinac", 6]],
+  scenes: [["sceny", 7], ["sceny", 6], ["sceny", 3]],
+  cover: [["rolety", 12], ["rolety", 14], ["rolety", 7]],
+  fan: [["ventilator", 0], ["ventilator", 2], ["ventilator", 7]],
+  timer: [["casovac", 3], ["casovac", 5], ["casovac", 6]],
+  thermostat: [["termostat", 7], ["termostat", 4], ["termostat", 5]],
+  heating: [["topeni", 24], ["topeni", 6], ["topeni", 20], ["topeni", 21]],
+  "heating-curve": [["topeni", 11], ["topeni", 25], ["topeni", 12]],
+  ventilation: [["rekuperace", 9], ["rekuperace", 1], ["rekuperace", 10]],
+  pool: [["bazen", 8], ["bazen", 5], ["bazen", 0]],
+  irrigation: [["zavlazovani", 1], ["zavlazovani", 3], ["zavlazovani", 4]],
+  energy: [["energie", 0, 720], ["energie", 9, 720], ["energie", 3], ["energie", 5]],
+  storage: [["domaci-baterie", 1], ["domaci-baterie", 3], ["domaci-baterie", 4]],
+  charger: [["nabijecka", 1], ["nabijecka", 4], ["nabijecka", 5]],
+  car: [["auto", 2], ["auto", 18], ["auto", 17], ["auto", 22]],
+  battery: [["baterie", 0], ["baterie", 4], ["baterie", 5]],
+  appliance: [["spotrebic", 1], ["spotrebic", 2], ["spotrebic", 5]],
+  robot: [["robot", 3], ["robot", 8], ["robot", 18]],
+  printer: [["tiskarna", 0], ["tiskarna", 7], ["tiskarna", 8]],
+  lock: [["zamek", 6], ["zamek", 9], ["zamek", 14]],
+  alarm: [["zabezpeceni", 3], ["zabezpeceni", 6], ["zabezpeceni", 4]],
+  camera: [["kamera", 1], ["kamera", 10], ["kamera", 14]],
+  media: [["audio", 16], ["audio", 13], ["audio", 17], ["audio", 0]],
+  photo: [["foto", 7], ["foto", 3], ["foto", 1]],
+  picture: [["obrazek", 0], ["obrazek", 2], ["obrazek", 3]],
+  weather: [["pocasi", 1], ["pocasi", 10], ["pocasi", 9]],
+  sensor: [["senzor", 2], ["senzor", 4], ["senzor", 12]],
+  graph: [["graf", 15], ["graf", 22], ["graf", 16], ["graf", 26]],
+  entities: [["entity", 1], ["entity", 3], ["entity", 5]],
+  calendar: [["kalendar", 1], ["kalendar", 2], ["kalendar", 3]],
+  notify: [["upozorneni", 0], ["upozorneni", 3], ["upozorneni", 4]],
+  person: [["osoba", 1], ["osoba", 2], ["osoba", 3]],
+  room: [["mistnost", 1], ["mistnost", 2], ["mistnost", 3]],
+  settings: [["topeni", 17], ["topeni", 18], ["topeni", 19]],
+  template: [["univerzalni", 1], ["univerzalni", 2], ["univerzalni", 4]],
+  clock: [["hodiny", 1], ["hodiny", 2], ["hodiny", 5]],
+  stacks: [["skupiny", 4], ["skupiny", 8]],
+  popup: [["popup", 2], ["popup", 0]],
+  button: [["tlacitko", 4], ["popup", 0]],
+};
 
 // Ukázky mají české názvy zařízení; na anglickém snímku se přeloží.
 const EN = {
@@ -176,6 +223,126 @@ const EN = {
   "Jana Nová": "Jana Nova",
   "Petr Nový": "Petr Novy",
   "Zvonek u dveří": "Doorbell",
+  // Galerie návodů (21. 12. 2026)
+  "Vchod": "Entrance",
+  "Chodba": "Hallway",
+  "Dnes": "Today",
+  "Napětí": "Voltage",
+  "Zapnuto": "On",
+  "Úklid": "Cleaning",
+  "Dobrou noc": "Good night",
+  "Roleta obývák": "Living room blind",
+  "Roleta kuchyně": "Kitchen blind",
+  "Roleta ložnice": "Bedroom blind",
+  "Stropní ventilátor": "Ceiling fan",
+  "Zvlhčovač ložnice": "Bedroom humidifier",
+  "Trouba": "Oven",
+  "Klimatizace": "Air conditioner",
+  "Koupelna": "Bathroom",
+  "Čerpadlo": "Pump",
+  "Topení": "Heating",
+  "Elektrokotel": "Electric boiler",
+  "TUV": "Hot water",
+  "ohřívá": "heating",
+  "Akumulace": "Buffer tank",
+  "ekviterma": "curve",
+  "Dům": "House",
+  "úspora": "eco",
+  "Cirkulace": "Circulation",
+  "Provozní čas": "Running time",
+  "Noční režim": "Night mode",
+  "Nouzový provoz": "Emergency mode",
+  "Chlazení": "Cooling",
+  "Vypnuto": "Off",
+  "Komfort": "Comfort",
+  "Úspora": "Eco",
+  "Rekuperace": "Ventilation",
+  "Filtrace": "Filtration",
+  "Vzduch": "Air",
+  "Přítok": "Inflow",
+  "2. vyhřívání": "2nd heater",
+  "Pouze filtrace": "Filtration only",
+  "Ohřev": "Heating",
+  "přetok": "export",
+  "nabíjí": "charging",
+  "Telefon": "Phone",
+  "Hlavice obývák": "Living room TRV",
+  "Ovladač světel": "Light remote",
+  "Dveře garáž": "Garage door",
+  "Hlásič kouře v podkrovní pracovně nad garáží": "Smoke detector in the attic office above the garage",
+  "Chata čidlo": "Cabin sensor",
+  "Sušička": "Dryer",
+  "Myčka": "Dishwasher",
+  "Kuchyň": "Kitchen",
+  "Vysavač": "Vacuum",
+  "Váza spirála": "Spiral vase",
+  "drzak senzoru pod stul": "sensor holder under desk",
+  "Voron 2.4 v dílně u zadního okna": "Voron 2.4 in the workshop by the back window",
+  "Zadní dveře": "Back door",
+  "Sklep": "Cellar",
+  "Branka": "Gate",
+  "Brána": "Gate",
+  "Okno kuchyň": "Kitchen window",
+  "Dveře na terasu": "Terrace door",
+  "Světlo": "Light",
+  "Kamera u zadní branky do zahrady za garáží": "Camera at the back garden gate behind the garage",
+  "Zahrada": "Garden",
+  "Filmy": "Movies",
+  "Sonos Obývák": "Sonos Living room",
+  "Receiver Obývák": "Living room receiver",
+  "Rádio": "Radio",
+  "Hudba": "Music",
+  "Dovolená u moře": "Holiday by the sea",
+  "Tlak": "Pressure",
+  "Uvnitř a venku": "Inside and outside",
+  "Průměr": "Average",
+  "Tepelné čerpadlo": "Heat pump",
+  "Výkon": "Power",
+  "Teploty": "Temperatures",
+  "Výkon TČ": "Heat pump power",
+  "TUV teplota": "Hot water temperature",
+  "AN teplota": "Tank temperature",
+  "Zdroje za 7 dní": "Sources over 7 days",
+  "Z panelů": "From panels",
+  "Z baterie": "From battery",
+  "Ze sítě": "From grid",
+  "Do sítě": "To grid",
+  "Denní spotřeba": "Daily consumption",
+  "Venku a FVE": "Outside and solar",
+  "Výroba FVE": "Solar production",
+  "Zahrada a bazén": "Garden and pool",
+  "Zavlažování": "Irrigation",
+  "Požadovaná teplota": "Target temperature",
+  "Okno kuchyně": "Kitchen window",
+  "Markýza": "Awning",
+  "Plast": "Plastic",
+  "Bioodpad": "Bio waste",
+  "Sklo": "Glass",
+  "Aktualizuj Home Assistant kvůli bezpečnosti": "Update Home Assistant for security",
+  "Okno ložnice": "Bedroom window",
+  "Cirkulace TUV": "Hot water circulation",
+  "Hlavní vypínač": "Main switch",
+  "Aktivní režim": "Active mode",
+  "Manuální režim": "Manual mode",
+  "Režim topení / chlazení": "Heating / cooling mode",
+  "Vrata otevřená": "Gate open",
+  "Otevřeno 12 minut": "Open for 12 minutes",
+  "Hotovo za 42 min": "Done in 42 min",
+  "Pračka zbývá": "Washer left",
+  "Zabezpečení": "Security",
+  "Ráno": "Morning",
+  "Odchod": "Leaving",
+  "Noc": "Night",
+  "Stůl": "Table",
+  "Jídelní stůl": "Dining table",
+  "Kuchyň (skupina)": "Kitchen (group)",
+  "Síť": "Grid",
+  "Střídač": "Inverter",
+  "Baterie": "Battery",
+  "Bazén": "Pool",
+  "TČ": "Heat pump",
+  "Auto z přebytků": "Car from surplus",
+  "Nabíjet ze sítě": "Charge from grid",
 };
 
 const meta = await (await fetch(`${ha}/static/mdi/iconMetadata.json`)).json();
@@ -191,8 +358,15 @@ const only = process.env.ONLY?.split(",");
 const langs = (process.env.VI_LANG ?? "en,cs").split(",");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
+  // GALLERY=only: jen galerie; HERO=only: jen hlavní snímky; výchozí obojí. Topení: hlavní snímek je z karty uživatele (NO_HERO).
+  const mode = process.env.GALLERY === "only" ? "gallery" : process.env.HERO === "only" ? "hero" : "both";
+  const jobs = [];
+  for (const [name, demo, index, w] of SHOTS.filter((s) => !only || only.includes(s[0]))) {
+    if (mode !== "gallery" && name !== "heating") jobs.push([name, demo, index, w, `navod-${name}`, "png", name === "button"]);
+    if (mode !== "hero") (GALLERY[name] ?? []).forEach(([d, i, gw], k) => jobs.push([name, d, i, gw ?? 380, `navod-${name}-${k + 2}`, "jpeg", false]));
+  }
   for (const lang of langs)
-    for (const [name, demo, index, w] of SHOTS.filter((s) => !only || only.includes(s[0]))) {
+    for (const [name, demo, index, w, file, type, rowMode] of jobs) {
       const page = await browser.newPage({ viewport: { width: Math.max(900, w * 2 + 64), height: 1200 }, deviceScaleFactor: 2 });
       await page.addInitScript({ content: haIcon });
       page.on("console", (m) => m.text().startsWith("chybí ikona") && console.log(name, m.text()));
@@ -212,7 +386,7 @@ try {
         }
         cards[i]?.setAttribute("data-shot", "");
         return cards[i]?.localName;
-      }, [index, name === "button"]);
+      }, [index, rowMode]);
       if (!mark) {
         console.log(`${name}: karta ${index} na stránce ${demo} není`);
         await page.close();
@@ -220,12 +394,17 @@ try {
       }
       const left = await page.evaluate(([EN, lang]) => {
         const rest = [];
+        // Název uvnitř delšího textu („Uklízí · Kuchyň · 12 m²“): jen celá slova z EN, delší dřív.
+        const esc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const keys = Object.keys(EN).filter((k) => k.length >= 4 && k !== "Auto").sort((a, b) => b.length - a.length);
+        const PART = new RegExp(`(?<!\\p{L})(${keys.map(esc).join("|")})(?!\\p{L})`, "gu");
         const card = document.querySelector("[data-shot]");
         const walk = (r) => {
           const it = document.createTreeWalker(r, NodeFilter.SHOW_TEXT, (n) => (n.parentElement?.closest("style,script") ? 2 : 1));
           for (let n = it.nextNode(); n; n = it.nextNode()) {
             const t = n.data.trim();
-            if (lang === "en" && EN[t] && card.localName !== "vi-heating-card" && !(t === "Auto" && card.localName !== "vi-energy-card")) n.data = n.data.replace(t, EN[t]);
+            if (lang === "en" && EN[t] && !(t === "Auto" && card.localName !== "vi-energy-card")) n.data = n.data.replace(t, EN[t]);
+            else if (lang === "en" && PART.test(t)) n.data = n.data.replace(PART, (w) => EN[w]);
             else if (/\p{L}{3}/u.test(t)) rest.push(t);
           }
           for (const e of r.querySelectorAll("*")) if (e.shadowRoot) walk(e.shadowRoot);
@@ -240,8 +419,9 @@ try {
       const box = await page.evaluate(() => { const r = document.querySelector("[data-shot]").getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height }; });
       const pad = 16;
       const x = Math.max(0, box.x - pad), y = Math.max(0, box.y - pad);
-      await page.screenshot({ path: join(out, `navod-${name}-${lang}.png`), fullPage: true, clip: { x, y, width: box.width + box.x - x + pad, height: box.height + box.y - y + pad } });
-      console.log("Uloženo:", name, lang, `${Math.round(box.width)} × ${Math.round(box.height)}`);
+      const ext = type === "png" ? "png" : "jpg";
+      await page.screenshot({ path: join(out, `${file}-${lang}.${ext}`), type, ...(type === "jpeg" ? { quality: 86 } : {}), fullPage: true, clip: { x, y, width: box.width + box.x - x + pad, height: box.height + box.y - y + pad } });
+      console.log("Uloženo:", `${file}-${lang}.${ext}`, `${Math.round(box.width)} × ${Math.round(box.height)}`);
       await page.close();
     }
 } finally {

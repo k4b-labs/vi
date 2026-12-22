@@ -10,11 +10,19 @@ Six kinds of graphs with a visual editor: history, bars by period, comparison, s
 
 <p align="center"><img src="../snimky/navod-graph-en.png" width="380" alt="Graph card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-graph-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-5-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Up to eight entities,** two Y axes, several graphs stacked with a common cursor.
 - **Drag a finger** to read the values, tap the legend to hide an entity.
 - **Period switch** up to a year, shifting into the past, zoom and **comparison with the previous period.**
+- **Several big values** at the top: pick which entities, their order, colour and placement (Content → Value).
 - **Bars** of consumption by hour, day, week or month, stacked or as a share.
 - **Forecast** of weather and solar as dashed lines, background bands and event strips.
 - Fast even on a weak tablet: long periods use the long-term statistics of HA.
@@ -114,11 +122,19 @@ Give one of them the right axis (`axis: right`), or put it into its own panel (`
 
 <p align="center"><img src="../snimky/navod-graph-cs.png" width="380" alt="Karta Graf"></p>
 
+<p align="center">
+  <img src="../snimky/navod-graph-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-graph-5-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Až osm entit,** dvě osy Y, víc grafů pod sebou se společným kurzorem.
 - **Tažením prstu** čteš hodnoty, ťuknutím na legendu entitu skryješ.
 - **Přepínač období** až do roku, posun do minulosti, zvětšení a **porovnání s předchozím obdobím.**
+- **Víc velkých hodnot** nahoře: které entity, pořadí, barva a rozložení (Obsah → Hodnota).
 - **Sloupce** spotřeby po hodinách, dnech, týdnech nebo měsících, skládané nebo jako podíl.
 - **Předpověď** počasí a fotovoltaiky čárkovaně, pásy na pozadí a proužky událostí.
 - Rychlý i na slabém tabletu: dlouhá období berou dlouhodobou statistiku HA.

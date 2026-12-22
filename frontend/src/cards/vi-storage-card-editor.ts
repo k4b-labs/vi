@@ -67,7 +67,7 @@ export class ViStorageCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width", "mini_graph", "graph_source"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width", "mini_graph", "graph_source"]) this.set(k, undefined);
   }
 
   private sensor(label: string, key: string, found: string | undefined, domains: string[]): TemplateResult {

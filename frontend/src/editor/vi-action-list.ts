@@ -11,6 +11,8 @@ import { property, state } from "lit/decorators.js";
 import { tv } from "../tokens/tokens";
 
 export interface ActionListItem {
+  /** Jen přesun, bez úpravy a odebrání (jinak podle seznamu). */
+  fixed?: boolean;
   name: string;
   /** Ikona (mdi:…, vi:…) nebo text (hodnota, stav). */
   icon?: string;
@@ -20,6 +22,40 @@ export interface ActionListItem {
   /** Se seznamem `toggles`: zobrazené (true) / skryté (false). */
   on?: boolean;
 }
+
+/** Přepínač ve vlastním rámečku vpravo od řádku (tady a v `switchBlock`, koment O133). */
+export const togStyles = css`
+  .tog {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 ${tv("space-panel")};
+  }
+  .tog .knob {
+    width: 100%;
+    height: 60%;
+    border-radius: ${tv("radius-slider")};
+    background: var(--_line);
+    position: relative;
+    transition: background ${tv("motion-fast")} ${tv("motion-ease")};
+  }
+  .tog .knob::after {
+    content: "";
+    position: absolute;
+    top: 15%;
+    left: 8%;
+    width: 40%;
+    height: 70%;
+    border-radius: 50%;
+    background: ${tv("color-text")};
+    transition: left ${tv("motion-fast")} ${tv("motion-ease")};
+  }
+  .tog.on .knob {
+    background: var(--_accent);
+  }
+  .tog.on .knob::after {
+    left: 52%;
+  }
+`;
 
 export class ViActionList extends LitElement {
   @property({ attribute: false }) items: ActionListItem[] = [];
@@ -111,6 +147,8 @@ export class ViActionList extends LitElement {
   }
 
   render() {
+    // Pevný seznam smí mít jednotlivé položky k úpravě (popisky v pořadí částí karty).
+    const fx = (it: ActionListItem) => it.fixed ?? this.fixed;
     return html`<div class="list ${this.settle ? "settle" : ""}" role="list">
       ${this.items.map(
         (it, i) => html`<div class="item ${i === this.open && !this.folded ? "is-open" : ""}" role="listitem"><div class="row ${this.drag?.index === i ? "dragging" : ""} ${this.toggles && !it.on ? "hidden" : ""}" style=${this.shift(i)}>
@@ -126,10 +164,10 @@ export class ViActionList extends LitElement {
           >
             ⠿
           </button>
-          <button type="button" class="open" aria-expanded=${this.fixed ? nothing : i === this.open ? "true" : "false"} aria-label="${this.labels.open}: ${it.name}" @click=${() => this.emit("item-open", { index: i })}>
+          <button type="button" class="open" aria-expanded=${fx(it) ? nothing : i === this.open ? "true" : "false"} aria-label="${this.labels.open}: ${it.name}" @click=${() => this.emit("item-open", { index: i })}>
             <span class="badge">${it.icon ? html`<vi-icon .icon=${it.icon} still></vi-icon>` : it.text ?? ""}</span>
             <span class="txt"><span class="name">${it.name}</span>${it.sub ? html`<span class="sub">${it.sub}</span>` : nothing}</span>
-            ${this.fixed ? nothing : html`<span class="chev" aria-hidden="true">›</span>`}
+            ${fx(it) ? nothing : html`<span class="chev" aria-hidden="true">›</span>`}
           </button>
           ${this.toggles
             ? html`<button
@@ -142,7 +180,7 @@ export class ViActionList extends LitElement {
               >
                 <span class="knob"></span>
               </button>`
-            : this.fixed
+            : fx(it)
             ? nothing
             : html`<button type="button" class="remove" aria-label="${this.labels.remove}: ${it.name}" @click=${() => this.emit("item-remove", { index: i })}>×</button>`}
         </div>${i === this.open && !this.folded ? html`<div class="obody"><slot name="open"></slot></div>` : nothing}</div>`,
@@ -150,7 +188,7 @@ export class ViActionList extends LitElement {
     </div>`;
   }
 
-  static styles = css`
+  static styles = [css`
     :host {
       display: block;
       min-width: 0;
@@ -268,36 +306,6 @@ export class ViActionList extends LitElement {
     .row.hidden .open {
       opacity: 0.5;
     }
-    .tog {
-      display: inline-flex;
-      align-items: center;
-      padding: 0 ${tv("space-panel")};
-    }
-    .tog .knob {
-      width: 100%;
-      height: 60%;
-      border-radius: ${tv("radius-slider")};
-      background: var(--_line);
-      position: relative;
-      transition: background ${tv("motion-fast")} ${tv("motion-ease")};
-    }
-    .tog .knob::after {
-      content: "";
-      position: absolute;
-      top: 15%;
-      left: 8%;
-      width: 40%;
-      height: 70%;
-      border-radius: 50%;
-      background: ${tv("color-text")};
-      transition: left ${tv("motion-fast")} ${tv("motion-ease")};
-    }
-    .tog.on .knob {
-      background: var(--_accent);
-    }
-    .tog.on .knob::after {
-      left: 52%;
-    }
     .chev {
       opacity: 0.6;
       font-size: 1.3em;
@@ -313,5 +321,5 @@ export class ViActionList extends LitElement {
         transition: none;
       }
     }
-  `;
+  `, togStyles];
 }

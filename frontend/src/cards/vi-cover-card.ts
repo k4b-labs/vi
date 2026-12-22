@@ -24,6 +24,7 @@ import { coverIcon } from "../core/cover-icon";
 export { coverIcon };
 import { autoColumns, textPx, withWidth, type EntityStatus } from "../core/card-base";
 import type { ActionItem } from "../core/entity-actions";
+import type { TextSpec, TextStyle } from "../core/text-styles";
 import { renderModes } from "../parts/modes";
 import { renderTile } from "../parts/header";
 import { press } from "../parts/press";
@@ -79,6 +80,11 @@ export interface CoverCardConfig extends ModeCardConfig {
   window_entities?: string[] | string;
   /** Souhrn v záhlaví se seznamem rolet „2 z 5 otevřeno“ (návrh 35, bod 3; výchozí ano). */
   members_summary?: boolean;
+  /**
+   * Doby a úhel polohy podle času, jak je uživatel naposled zadal v této kartě. Platí ty v integraci Vi; zápis
+   * sem jen dá HA vědět o změně, jinak by v okně karty nešlo Uložit (koment O148).
+   */
+  timed?: { open_s: number; close_s: number; tilt_deg?: number };
 }
 
 export interface CoverLock {
@@ -101,7 +107,26 @@ export interface CoverMember {
   name?: string;
   /** Vlastní ovládání této rolety (jinak podle Rozložení → Seznam rolet). */
   control?: CoverMemberControl;
+  /** Písmo názvu a stavu této rolety (koment O145). */
+  fonts?: { name?: TextStyle; value?: TextStyle };
 }
+
+/** Texty jen pro Rolety (Zámek, Robot a další karty z Rolet je nemají): písmo seznamu rolet (O144). */
+export function coverTextSpecs(c: CoverCardConfig, members: boolean): TextSpec[] {
+  if (c.layout === "compact" || c.layout === "minimal") return [];
+  return [
+    ...(members
+      ? ([
+          { id: "member_name", label: "cover.font_member_name", selector: ".cv-mtitle", sizeToken: "font-size-body", weightToken: "font-weight-label" },
+          { id: "member_state", label: "cover.font_member_state", selector: ".cv-mstate", sizeToken: "font-size-small", weightToken: "font-weight-label" },
+        ] as TextSpec[])
+      : []),
+  ];
+}
+
+/** Je to karta s roletou (cover), nebo jen se seznamem rolet? */
+export const isCoverConfig = (c: Pick<CoverCardConfig, "entity" | "covers">): boolean =>
+  c.entity ? COVER_DOMAINS.includes(c.entity.split(".")[0]) : Array.isArray(c.covers);
 
 /**
  * Rolety seznamu: členové skupiny (hlavní entita je skupina), kteří nejsou v covers, a za nimi covers v jejich
@@ -377,6 +402,10 @@ export class ViCoverCard extends ViModeCard {
     return { blind: c.blind_fill === "slats" ? "slats" : "solid", down: c.invert === true, hideValueName: true };
   }
 
+  protected minimalPower(): boolean {
+    return false;
+  }
+
   protected minimalOffText(): string {
     const p = this.posOf(this.cc.entity);
     return typeof p === "number" ? `${this.cc.invert ? 100 - p : p} %` : this.stateText(this.mainStatus());
@@ -509,7 +538,10 @@ export class ViCoverCard extends ViModeCard {
     const members = this.membersShown() && this.cc.members_summary !== false ? this.members() : [];
     const openN = members.filter((m) => ["open", "opening"].includes(String(this.stateOf(m.entity)?.state))).length;
     const auto = this.cc.automation && this.cc.elements?.automation !== false && this.stateOf(this.cc.automation)?.state === "on" ? this.t("cover.auto_on") : "";
-    const text = [members.length ? this.t("cover.members_open", { open: String(openN), all: String(members.length) }) : word, !members.length && showPos ? `${pos} %` : "", auto]
+    // Poloha podle času (koment O86): u lamel i úhel natočení.
+    const deg = st?.attributes?.tilt_degrees;
+    const degText = !members.length && typeof deg === "number" && raw !== "closed" ? `${Math.round(deg)}°` : "";
+    const text = [members.length ? this.t("cover.members_open", { open: String(openN), all: String(members.length) }) : word, !members.length && showPos ? `${pos} %` : "", degText, auto]
       .filter(Boolean)
       .join(" · ");
     const own = this.cc.state_text;
@@ -726,7 +758,7 @@ export class ViCoverCard extends ViModeCard {
         ><span class="cv-mtitle">${name}</span>${stateShown ? html`<span class="cv-mstate">${[word, posText].filter(Boolean).join(" · ")}</span>` : nothing}</span
       >`;
       if (ctl === "vertical" && !off) {
-        const item = html`<div class="cv-col ${raw === "closed" ? "" : "on"}" role="listitem">
+        const item = html`<div class="cv-col ${raw === "closed" ? "" : "on"}" role="listitem" data-m=${m.entity}>
           <div class="cv-vpair">${this.memberSlider(m, name, "pos", true)}${tilt ? this.memberSlider(m, name, "tilt", true) : nothing}</div>
           ${nameEl("cv-mname cv-cname", false)}
         </div>`;
@@ -750,7 +782,7 @@ export class ViCoverCard extends ViModeCard {
         .map((k) => ({ id: k, label: `${this.t(`cover.${k}`)} – ${name}`, icon: this.cmdIcon(k), show: "icon" as const, cls: k !== "stop" && this.locked(k) ? "locked" : "" }));
       const arrows = ctl === "arrows" || ctl === "both" || off;
       const slider = (ctl === "slider" || ctl === "both") && !off;
-      const row = html`<div class="cv-member ${raw === "closed" || off ? "" : "on"}" role="listitem">
+      const row = html`<div class="cv-member ${raw === "closed" || off ? "" : "on"}" role="listitem" data-m=${m.entity}>
         <div class="cv-mrow">
           ${nameEl("cv-mname")}
           ${arrows
@@ -813,6 +845,22 @@ export class ViCoverCard extends ViModeCard {
     if (p === "covers") return this.renderMembers();
     if (p === "auto") return this.renderAutomation();
     return super.extraPart(p);
+  }
+
+  protected textSpecs(): TextSpec[] {
+    const c = this.cc;
+    return isCoverConfig(c) ? [...super.textSpecs(), ...coverTextSpecs(c, this.membersShown())] : super.textSpecs();
+  }
+
+  /** Písmo karty a navíc názvů a stavů jednotlivých rolet seznamu. */
+  protected textEntries() {
+    const out = super.textEntries();
+    for (const m of coverMembers(undefined, this.cc)) {
+      if (!m.fonts || !/^[\w.]+$/.test(m.entity)) continue;
+      out.push({ selector: `[data-m="${m.entity}"] .cv-mtitle`, style: m.fonts.name, svg: false });
+      out.push({ selector: `[data-m="${m.entity}"] .cv-mstate`, style: m.fonts.value, svg: false });
+    }
+    return out;
   }
 
   /** Bez hlavní entity: název karty, výchozí „Rolety“. */

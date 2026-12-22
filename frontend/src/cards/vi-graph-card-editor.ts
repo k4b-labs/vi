@@ -7,7 +7,7 @@ import type { StatusKind } from "../parts/status-chips";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import { GRAPH_CHARTS, GRAPH_DOMAINS, GRAPH_TEXT_SPECS, MAX_SERIES, graphItems, graphPartOrder, type GraphPanel, type GraphPart, type GraphBand, type GraphCardConfig, type GraphChart, type GraphEvent, type GraphItem } from "./vi-graph-card";
+import { GRAPH_CHARTS, GRAPH_DOMAINS, GRAPH_TEXT_SPECS, MAX_SERIES, graphItems, graphPartOrder, type GraphPanel, type GraphPart, type GraphBand, type GraphCardConfig, type GraphChart, type GraphEvent, type GraphItem, type GraphValue } from "./vi-graph-card";
 import type { CardPart } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
@@ -43,6 +43,14 @@ export class ViGraphCardEditor extends ViModeCardEditor {
       .panel-body {
         display: grid;
         gap: ${tv("space-gap-small")};
+      }
+      /* Hodnoty v záhlaví: řádky hodnot a pod nimi Rozložení/Zarovnání s odstupem (koment O105). */
+      .vals {
+        display: grid;
+        gap: ${tv("space-gap-small")};
+      }
+      .vals > .field {
+        margin-top: ${tv("space-label")};
       }
       .panel-body > .group-title {
         margin-top: ${tv("space-gap-small")};
@@ -96,7 +104,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "parts_order", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "parts_order", "elements", "width"]) this.set(k, undefined);
   }
 
   /** Graf nemá vybrané tlačítko: volba „Pozadí vybrané položky“ by nic nedělala (#292). */
@@ -307,7 +315,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
               save(list.filter((_, j) => j !== i));
             }}>×</button></summary>
           <div class="part-body">
-            ${entityField({ hass: this.hass, label: t("graph.ed_event_entity"), value: e.entity, onChange: (v) => put({ entity: v, states: undefined }) })}
+            ${entityField({ hass: this.hass, label: t("graph.ed_event_entity"), value: e.entity, onChange: (v) => put({ entity: v, states: undefined, ...(e.color ? {} : { color: this.sameEntityColor(v) }) }) })}
             ${textField({ label: t("editor.item_name"), value: e.name, placeholder: entityName(st, e.entity), onChange: (v) => put({ name: v || undefined }) })}
             ${switchField({ label: t("graph.ed_event_label"), checked: e.label !== false, onChange: (v) => put({ label: v ? undefined : false }) })}
             ${segmentedField<string>({
@@ -573,20 +581,10 @@ export class ViGraphCardEditor extends ViModeCardEditor {
       ${switchField({ label, checked: on(k), hint, onChange: (v) => this.set(`texts.${k}`, v ? undefined : false) })}
       ${on(k) && field ? field : nothing}
     </div>`;
-    const style = (c.style ?? {}) as Record<string, string>;
     return html`
-      ${switchField({
-        label: t("editor.text_icon"),
-        checked: style["icon-visible"] !== "off",
-        onChange: (v) => {
-          const next = { ...style };
-          if (v) delete next["icon-visible"];
-          else next["icon-visible"] = "off";
-          this.set("style", Object.keys(next).length ? next : undefined);
-        },
-      })}
+      ${this.mainIconField(t("editor.text_icon"), true)}
       ${toggle("name", t("editor.text_name"), textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: entityName(st, main?.entity ?? ""), onChange: (v) => this.set("name", v) }))}
-      ${noPlot ? nothing : toggle("value", t("sensor.text_value"), undefined, t("graph.ed_value_hint"))}
+      ${noPlot ? nothing : toggle("value", t("sensor.text_value"), this.valuesFields(), t("graph.ed_value_hint"))}
       ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: lists ? entityArea(this.hass, main?.entity ?? "") : t("graph.ed_subtitle_ph"), onChange: (v) => this.set("subtitle", v) }))}
       ${noPlot ? nothing : toggle("stats", t("graph.ed_stats"), undefined, t("graph.ed_stats_hint"))}
       ${this.chart() === "history" && on("value") ? this.trendFields() : nothing}
@@ -679,6 +677,92 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   }
 
   /** Pásma na pozadí (karta nebo jeden graf nad sebou). */
+  /**
+   * Koment O102: velké hodnoty nahoře – zaškrtnuté řady (pořadí úchytem ⠿), barva u každé (výchozí,
+   * podle čáry, vlastní), rozložení víc hodnot (Auto přes šířku / Za sebou) a zarovnání jedné hodnoty.
+   */
+  private valuesFields(): TemplateResult | undefined {
+    const c = this.gc;
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const items = graphItems(c).filter((x, i, all) => x?.entity && all.findIndex((y) => y.entity === x.entity) === i);
+    if (!items.length) return undefined;
+    const cur: GraphValue[] = Array.isArray(c.head_values) ? c.head_values.filter((v) => items.some((x) => x.entity === v?.entity)) : [{ entity: items[0].entity }];
+    const save = (list: GraphValue[]) => this.set("head_values", list);
+    const put = (entity: string, patch: Partial<GraphValue>) => save(cur.map((v) => (v.entity === entity ? { ...v, ...patch } : v)));
+    const rest = items.filter((x) => !cur.some((v) => v.entity === x.entity)).map((x) => ({ entity: x.entity }) as GraphValue);
+    const nameOf = (e: string) => {
+      const x = items.find((y) => y.entity === e);
+      return x?.name || entityName(this.hass?.states?.[e], e);
+    };
+    const lineColor = (e: string) => {
+      const i = graphItems(c).findIndex((x) => x.entity === e);
+      return graphItems(c)[i]?.color || CHART_COLORS[Math.max(0, i) % CHART_COLORS.length];
+    };
+    const row = (v: GraphValue, on: boolean, k: number) => {
+      const mode = v.color === "line" ? "line" : v.color ? "custom" : "";
+      return html`<div class="drow gi">
+        <details class="part-item">
+          <summary>${on ? dragHandle(t("editor.item_move"), k, cur.length, (a, b) => save(moveItem(cur, a, b))) : nothing}<span class="sbtn"><span class="nm">${nameOf(v.entity)}</span><small>${on ? `${k + 1}` : t("graph.ed_value_off")}</small></span></summary>
+          <div class="part-body">
+            ${switchField({ label: t("graph.ed_value_show"), checked: on, onChange: (x) => save(x ? [...cur, { entity: v.entity }] : cur.filter((q) => q.entity !== v.entity)) })}
+            ${on
+              ? segmentedField<"" | "line" | "custom">({
+                  label: t("graph.ed_value_color"),
+                  value: mode,
+                  options: [
+                    { value: "", label: t("graph.ed_value_color_default") },
+                    { value: "line", label: t("graph.ed_value_color_line") },
+                    { value: "custom", label: t("graph.ed_value_color_custom") },
+                  ],
+                  onChange: (m) => put(v.entity, { color: m === "line" ? "line" : m === "custom" ? (mode === "custom" ? v.color : lineColor(v.entity)) : undefined }),
+                })
+              : nothing}
+            ${on && mode === "custom" ? tokenField({ name: "color-text", label: t("sensor.th_color"), value: v.color, inherited: "", color: true, t, onChange: (x) => put(v.entity, { color: x || undefined }) }) : nothing}
+          </div>
+        </details>
+      </div>`;
+    };
+    return html`<div class="vals">
+      ${cur.map((v, k) => row(v, true, k))}
+      ${rest.map((v) => row(v, false, -1))}
+      ${cur.length > 1
+        ? html`${segmentedField<"auto" | "inline">({
+            label: t("graph.ed_values_layout"),
+            value: c.head_values_layout === "inline" ? "inline" : "auto",
+            options: [
+              { value: "auto", label: t("graph.values_auto") },
+              { value: "inline", label: t("graph.values_inline") },
+            ],
+            onChange: (x) => this.set("head_values_layout", x === "inline" ? "inline" : undefined),
+          })}<span class="hint">${t("graph.ed_values_layout_hint")}</span>`
+        : cur.length === 1
+          ? segmentedField<"left" | "center" | "right">({
+              label: t("graph.ed_values_align"),
+              value: c.head_values_align ?? "right",
+              options: [
+                { value: "left", label: t("graph.values_left") },
+                { value: "center", label: t("graph.values_center") },
+                { value: "right", label: t("graph.values_right") },
+              ],
+              onChange: (x) => this.set("head_values_align", x === "right" && !Array.isArray(c.head_values) ? undefined : x),
+            })
+          : nothing}
+    </div>`;
+  }
+
+  /** Koment O103: entita, která už v grafu barvu má (řada, pruh události, pásmo), dostane stejnou. */
+  private sameEntityColor(entity: string): string | undefined {
+    if (!entity) return undefined;
+    const c = this.gc;
+    const all: { entity?: string; color?: string }[] = [
+      ...graphItems(c),
+      ...(Array.isArray(c.events) ? c.events : []),
+      ...(Array.isArray(c.bands) ? c.bands : []),
+      ...(Array.isArray(c.panels) ? c.panels.flatMap((p) => (Array.isArray(p?.bands) ? p.bands : [])) : []),
+    ];
+    return all.find((x) => x?.entity === entity && x.color)?.color || undefined;
+  }
+
   private bandsEditor(list: GraphBand[], save: (list: GraphBand[]) => void): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const put = (i: number, patch: Partial<GraphBand>) => save(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -693,7 +777,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                 <b>${t("graph.ed_band")} ${i + 1}</b>
                 <button type="button" class="rule-btn" aria-label=${t("graph.ed_band_remove")} @click=${() => save(list.filter((_, j) => j !== i))}>×</button>
               </div>
-              ${entityField({ hass: this.hass, label: t("sensor.ed_entity_short"), value: b2.entity, domains: ["binary_sensor", "input_boolean", "switch", "sensor", "input_select", "select", "sun", "schedule"], onChange: (v) => put(i, { entity: v }) })}
+              ${entityField({ hass: this.hass, label: t("sensor.ed_entity_short"), value: b2.entity, domains: ["binary_sensor", "input_boolean", "switch", "sensor", "input_select", "select", "sun", "schedule"], onChange: (v) => put(i, { entity: v, ...(b2.color ? {} : { color: this.sameEntityColor(v) }) }) })}
               ${textField({ label: t("graph.ed_band_state"), value: b2.state, placeholder: "on", onChange: (v) => put(i, { state: v || undefined }) })}
               ${tokenField({ name: "color-accent-3", label: t("sensor.th_color"), value: b2.color, inherited: "", color: true, t, onChange: (v) => put(i, { color: v || undefined }) })}
             </div>`,

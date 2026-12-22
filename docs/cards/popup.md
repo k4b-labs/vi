@@ -10,6 +10,11 @@ A pop-up window with cards inside (Vi cards and others). On the dashboard the ca
 
 <p align="center"><img src="../snimky/navod-popup-en.png" width="380" alt="Popup"></p>
 
+<p align="center">
+  <img src="../snimky/navod-popup-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-popup-3-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Opens from any card** with the action *Navigate* to `#address` or *Open popup*.
@@ -99,6 +104,11 @@ That is right; it shows only while editing the dashboard.
 Vyskakovací okno s kartami (Vi i jinými). Na nástěnce je karta sama skrytá; okno se otevře akcí „Přejít na“ (nebo „Otevřít popup“) s jeho adresou, např. `#kuchyn`, z jakékoli karty, i z jiné stránky nástěnky. V editoru a v režimu úprav nástěnky je vidět celý náhled s tlačítkem Otevřít.
 
 <p align="center"><img src="../snimky/navod-popup-cs.png" width="380" alt="Karta Popup"></p>
+
+<p align="center">
+  <img src="../snimky/navod-popup-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-popup-3-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

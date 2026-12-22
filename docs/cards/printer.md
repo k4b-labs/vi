@@ -10,6 +10,12 @@ One card for Bambu Lab, OctoPrint, Moonraker / Klipper and PrusaLink printers: p
 
 <p align="center"><img src="../snimky/navod-printer-en.png" width="380" alt="3D printer"></p>
 
+<p align="center">
+  <img src="../snimky/navod-printer-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-printer-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-printer-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Time left, finish time and progress,** layers and the name of the print.
@@ -86,6 +92,12 @@ On purpose: it is too easy to press by accident. You can add it yourself as a pr
 Jedna karta pro tiskárny Bambu Lab, OctoPrint, Moonraker / Klipper a PrusaLink: vyberte čidlo stavu tisku a zbytek zařízení si karta najde sama. Ukazuje zbývající čas a kdy bude hotovo, průběh, teploty trysky, podložky a komory (při nahřívání i cíl), vrstvy, název výtisku, obrázek modelu nebo snímek z kamery a tlačítka Pauza, Pokračovat a Stop.
 
 <p align="center"><img src="../snimky/navod-printer-cs.png" width="380" alt="3D tiskárna"></p>
+
+<p align="center">
+  <img src="../snimky/navod-printer-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-printer-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-printer-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

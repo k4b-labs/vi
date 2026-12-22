@@ -44,6 +44,7 @@ const cases: [string, Record<string, unknown>][] = [
   ["Min. 86 px", { entity: "lock.vchod", layout: "minimal", _w: 86 }],
   ["Min. 86 px – garáž", { entity: "cover.garaz", layout: "minimal", _w: 86 }],
   ["Min. 86 px – vrata jedou", { entity: "cover.vrata2", layout: "minimal", _w: 86 }],
+  ["N48 · brána nízká s posuvníkem", { entity: "cover.brana", layout: "minimal", minimal: { control: "slider", height: "low" } }],
   ["Nedostupná", { entity: "lock.pryc" }],
   ["Dlouhý název", { entity: "lock.dlouhy" }],
 ];

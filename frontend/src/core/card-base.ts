@@ -6,9 +6,10 @@
 // - překreslí se jen při změně entit, které karta sleduje
 // - volání služeb bezpečně, s vrácením držené hodnoty při chybě
 // - přizpůsobení z YAML: style: (tokeny jen této karty) a css: (vlastní CSS)
+import { markExplicitIcons } from "./explicit-icons";
 import { guardScrollers } from "../parts/hscroll";
 import { LIGHT_FADE_S, liveSend } from "../parts/live";
-import { LitElement, html, type PropertyValues, type TemplateResult } from "lit";
+import { LitElement, html, type PropertyDeclaration, type PropertyValues, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import { localize } from "./localize";
 import { applyCardTokens, applyCustomCss, cardTokens, sanitizeCss } from "./card-custom";
@@ -94,6 +95,9 @@ export function entityStatus(hass: HomeAssistant | undefined, entityId: string |
   return OFF_STATES.has(s.state) ? "off" : "on";
 }
 
+/** Události, které karta bez oprávnění (allowed_users) zadrží. */
+const DENIED_EVENTS = ["pointerdown", "pointerup", "click", "dblclick", "contextmenu", "keydown", "keyup"];
+
 interface Held {
   value: unknown;
   until: number;
@@ -136,6 +140,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
       const error = config && typeof config === "object" ? this.validateConfig(config) : "card.error_config";
       this.configError = error;
       this.config = { ...config };
+      markExplicitIcons(this, config);
     } catch (err) {
       this.configError = "card.error_config";
       console.error("Vi:", err);
@@ -185,6 +190,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     data: Record<string, unknown>,
     heldKeys: string[] = [],
   ): Promise<boolean> {
+    if (this.controlDenied()) return false;
     try {
       if (!this.hass?.callService) throw new Error("callService not available");
       this.serviceError = "";
@@ -216,12 +222,38 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     return [...this.watchedEntities(), this.auraConfig()?.entity, ...(Array.isArray(rules) ? rules.map((r) => r?.entity) : [])];
   }
 
+  /** Kartu smí ovládat jen vybraní uživatelé (allowed_users, koment O141); omezuje kartu, ne entitu v HA. */
+  protected controlDenied(): boolean {
+    const list = (this.config as { allowed_users?: unknown } | undefined)?.allowed_users;
+    return Array.isArray(list) && list.length > 0 && !list.includes(this.hass?.user?.id);
+  }
+
+  /** Bez oprávnění se ťuknutí, podržení ani klávesa k prvkům karty nedostanou; ťuknutí řekne proč. */
+  private readonly onDenied = (e: Event): void => {
+    if (!this.controlDenied()) return;
+    if (e instanceof KeyboardEvent && !["Enter", " "].includes(e.key) && !e.key.startsWith("Arrow")) return;
+    e.stopImmediatePropagation();
+    if (e.type !== "pointerdown") e.preventDefault();
+    if (e.type === "click") this.dispatchEvent(new CustomEvent("hass-notification", { detail: { message: this.t("card.denied") }, bubbles: true, composed: true }));
+  };
+
   private lastLang?: string;
+
+  /** Karta si sama řekla o překreslení (requestUpdate() beze jména: otevřené okno, časovač, chyba služby). */
+  protected repaintAsked = false;
+
+  requestUpdate(name?: PropertyKey, oldValue?: unknown, options?: PropertyDeclaration): void {
+    if (name === undefined) this.repaintAsked = true;
+    super.requestUpdate(name, oldValue, options);
+  }
 
   protected shouldUpdate(changed: PropertyValues): boolean {
     // Karty v otevřených popupech dostanou nový hass i od ostatních karet Vi.
     if (changed.has("hass")) shareHass(this.hass);
-    if (!changed.has("hass") || changed.size > 1 || !this.lastStates.size) return true;
+    // Žádost beze jména není v changed vidět; nový hass ve stejném okamžiku ji nesmí spolknout.
+    const asked = this.repaintAsked;
+    this.repaintAsked = false;
+    if (asked || !changed.has("hass") || changed.size > 1 || !this.lastStates.size) return true;
     // Jen hass: překreslit, když se změnila některá sledovaná entita nebo jazyk uživatele.
     const lang = this.hass?.locale?.language ?? this.hass?.language;
     if (lang !== this.lastLang) return true;
@@ -240,6 +272,11 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
       const fix = Object.keys(own).some((k) => /^(color-|status-|glass-)/.test(k)) ? readableTokens({ ...getTokens(), ...own }, currentBackground()) : {};
       this.customProps = applyCardTokens(this, { ...own, ...fix }, this.customProps);
     }
+    const denied = this.controlDenied();
+    this.toggleAttribute("data-denied", denied);
+    // Text místo stavu kreslí styl (card-styles.ts), ať platí ve všech podobách a kartách stejně.
+    if (denied) this.style.setProperty("--_denied", JSON.stringify(this.t("card.denied")));
+    else this.style.removeProperty("--_denied");
     // Povrch karty: plný (výchozí) nebo sklo (Nastavení Vi → Povrch, nebo style: glass-mode).
     this.toggleAttribute("data-glass", this.tokenValue("glass-mode") === "glass");
   }
@@ -268,6 +305,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     // překreslení (i při najetí myší na odkaz) a karta problikává (22. 11. 2026).
     this.toggleAttribute("data-in-editor", inEditorPreview(this));
     window.addEventListener(TOKENS_EVENT, this.onTokens);
+    for (const k of DENIED_EVENTS) this.addEventListener(k, this.onDenied, true);
   }
 
   // ---------- záře kolem karty (DESIGN.md, Nastavení Vi bod 14) ----------
@@ -376,6 +414,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
   disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener(TOKENS_EVENT, this.onTokens);
+    for (const k of DENIED_EVENTS) this.removeEventListener(k, this.onDenied, true);
     window.clearTimeout(this.holdTimer);
   }
 }

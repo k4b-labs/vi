@@ -35,6 +35,7 @@ Some cards have a section of their own, such as Diagram, Graph or Rooms.
 - **Editor level** at the top – Essential, Basic, Advanced – decides how many options you see. Looking for something from a guide? Switch to Advanced.
 - **The ⠿ handle** on the left changes the order of items by dragging.
 - **The cross** in a field returns the default value.
+- **Main icon** of the card can be turned off in Content → Main icon, in every layout.
 
 ## Tap and hold
 
@@ -58,9 +59,25 @@ confirm_hours: { from: "22:00", to: "07:00", text: "Quiet hours ({from}-{to})." 
 
 Your own text of the question is in Behaviour; `{name}` inserts the name of the card. **Vi Settings → Behaviour** can require a confirmation for all sensitive actions (unlocking, gates, garages).
 
+## Who can control the card
+
+Behaviour → *Only selected people can control it* and tick the Home Assistant users (YAML `allowed_users:` with user ids). Others see a dimmed card with a lock and “No permission” instead of the state (on cards without a state as the last line; on narrow minimal cards only the lock); tap, hold and sliders do nothing, and an alarm window opened by the card cannot be used to disarm either. Available for Light, Switch, Button, Scenes, Mode, Thermostat, Heating, Pool, Ventilation, Fan, Covers, Lock, Alarm, Media, Robot, Charger and Irrigation. It limits the card, not the entity itself in Home Assistant.
+
+## Own labels between parts
+
+Layout → *Order of card parts* → *Add label*: text, font, size and colour; drag it with ⠿ where you need it. The other parts stay where they were. Available for every card with *Order of card parts*. In YAML:
+
+```yaml
+captions:
+  - { id: "1", text: Quick choice }
+order: [dial, label:1]
+```
+
 ## Look
 
 A card takes its look from **Vi Settings**. Appearance → **Use default look** is on; turn it off to change just this card, as a whole or only a group (colours, card shape, font, effects). Turning it on again removes the card's own look.
+
+**Density** (Vi Settings): Compact, Normal or Airy sets the padding and gaps of all cards; the *Fine-tune density* slider below goes a little further both ways.
 
 In YAML, `style` sets design tokens without the `--vi-` prefix:
 
@@ -197,6 +214,7 @@ Některé karty mají i vlastní sekci, třeba Schéma, Graf nebo Místnosti.
 - **Úroveň editoru** nahoře – Nezbytné, Základní, Pokročilé – určuje, kolik voleb vidíš. Hledáš něco z návodu? Přepni na Pokročilé.
 - **Úchyt ⠿** vlevo mění pořadí položek tažením.
 - **Křížek** v poli vrátí výchozí hodnotu.
+- **Hlavní ikonu** karty vypneš v Obsah → Hlavní ikona, v každé podobě.
 
 ## Ťuknutí a podržení
 
@@ -220,9 +238,25 @@ confirm_hours: { from: "22:00", to: "07:00", text: "Noční klid ({from}-{to})."
 
 Vlastní text dotazu je v sekci Chování; `{name}` vloží název karty. **Nastavení Vi → Chování** může vyžadovat potvrzení u všech citlivých akcí (odemknutí, brána, garáž).
 
+## Kdo smí kartu ovládat
+
+Chování → *Ovládat smí jen vybraní* a zaškrtni uživatele HA (v YAML `allowed_users:` s id uživatelů). Ostatní uvidí ztlumenou kartu se zámkem a „Nemáte oprávnění“ místo stavu (u karty bez stavu na posledním řádku, u úzké minimalistické jen zámek); ťuknutí, podržení ani posuvník nic neudělá a odjistit nejde ani v okně, které karta otevře při poplachu. Volbu mají Světlo, Přepínač, Tlačítko, Scény, Režim, Termostat, Topení, Bazén, Rekuperace, Ventilátor, Rolety, Zámek, Zabezpečení, Média, Robot, Nabíječka a Zavlažování. Omezuje to kartu, ne samotnou entitu v HA.
+
+## Vlastní popisky mezi částmi
+
+Rozložení → *Pořadí částí* → *Přidat popisek*: text, písmo, velikost a barva; úchytem ⠿ ho přetáhneš, kam potřebuješ. Ostatní části zůstanou, kde byly. Volbu má každá karta s *Pořadím částí*. V YAML:
+
+```yaml
+captions:
+  - { id: "1", text: Rychlá volba }
+order: [dial, label:1]
+```
+
 ## Vzhled
 
 Karta bere vzhled z **Nastavení Vi**. Vzhled → **Převzít výchozí vzhled** je zapnuté; vypni ho a změníš jen tuto kartu, celou nebo jen skupinu (barvy, tvar karty, písmo, efekty). Zapnutím se vlastní vzhled karty zase smaže.
+
+**Hustota** (Nastavení Vi): Kompaktní, Normální nebo Prostorná určí odsazení a mezery všech karet; posuvník *Doladit hustotu* pod ní jde ještě o kousek dál na obě strany.
 
 V YAML nastavuje `style` tokeny bez předpony `--vi-`:
 

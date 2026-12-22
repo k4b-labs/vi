@@ -10,6 +10,13 @@ An electric car, a hybrid or a combustion car. Pick one entity of the car, ideal
 
 <p align="center"><img src="../snimky/navod-car-en.png" width="380" alt="Car card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-car-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-5-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Picture of the car** that changes by state: a cable while charging, a top-down view with the open doors.
@@ -83,6 +90,13 @@ They need sensors with long-term statistics in Home Assistant and some time to c
 Elektromobil, hybrid nebo auto se spalovacím motorem. Vyber jednu entitu auta, nejlépe zámek nebo polohu, a karta zbytek najde u stejného zařízení.
 
 <p align="center"><img src="../snimky/navod-car-cs.png" width="380" alt="Karta Auto"></p>
+
+<p align="center">
+  <img src="../snimky/navod-car-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-car-5-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

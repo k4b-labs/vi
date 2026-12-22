@@ -10,6 +10,16 @@ A picture of a room, house or garden with values, buttons and labels placed righ
 
 <p align="center"><img src="../snimky/navod-picture-en.png" width="380" alt="Picture card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-picture-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-picture-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-picture-4-en.jpg" height="300" alt="">
+</p>
+
+## Your room comes alive
+
+Take a photo of your living room, upload it straight from the phone (*⬆ Upload a picture from this device*) and place lights, sensors, switches and values on it. Add a second photo taken with the lamp on and the room **lights up together with the light**, as strongly as its brightness – or just use a glow in the colour of the light. Several floors or rooms with a switch, clickable areas, elements visible only in a given state.
+
 ## What it can do
 
 - **Values, buttons, labels and Vi icons,** also as an icon only or visible only in a given state.
@@ -80,6 +90,16 @@ Add a layer of type *Light glow*, or take a second photo with the lamp on and ad
 Obrázek místnosti, domu nebo zahrady s hodnotami, tlačítky a popisky přímo na něm. V editoru je rozmístíš tažením; rozsvícená lampa nebo den a noc můžou obrázek měnit.
 
 <p align="center"><img src="../snimky/navod-picture-cs.png" width="380" alt="Obrázková karta"></p>
+
+<p align="center">
+  <img src="../snimky/navod-picture-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-picture-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-picture-4-cs.jpg" height="300" alt="">
+</p>
+
+## Váš pokoj ožije
+
+Vyfoťte obývák, nahrajte fotku rovnou z telefonu (*⬆ Nahrát obrázek z počítače nebo telefonu*) a rozmístěte na ni světla, čidla, vypínače a hodnoty. Přidejte druhou fotku s rozsvícenou lampou a pokoj se **rozsvítí spolu se světlem**, tak silně, jak svítí – nebo stačí záře v barvě světla. Víc pater nebo pokojů s přepínačem, klikací oblasti, prvky viditelné jen v určitém stavu.
 
 ## Co umí
 

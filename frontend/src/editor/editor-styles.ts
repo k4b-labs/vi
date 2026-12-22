@@ -328,7 +328,8 @@ export const editorStyles = css`
     background: color-mix(in srgb, var(--vi-color-danger, #ff5d5d) 85%, transparent);
     color: ${tv("color-on-light")};
   }
-  .sfs-bar > .gear.on {
+  .sfs-bar > .gear.on,
+  .sfs-bar > button.on {
     background: var(--_accent);
     color: ${tv("color-on-light")};
   }
@@ -719,6 +720,20 @@ export const editorStyles = css`
   }
   .drow.gi > details.part-item > summary > :is(.drag-handle, .icon-btn) {
     flex: none;
+  }
+  /* Blok 2 s přepínačem (switchBlock, koment O133): přepínač ve vlastním rámečku jako u vi-action-list. */
+  .drow.gi.swb > details > summary > .tog {
+    flex: none;
+    box-sizing: border-box;
+    width: ${tv("size-touch")};
+    height: ${tv("size-touch")};
+    border: ${tv("border-width")} solid var(--_line);
+    border-radius: ${tv("radius-row")};
+    background: var(--_field);
+    cursor: pointer;
+  }
+  .drow.gi.swb.off > details > summary > .sbtn::after {
+    visibility: hidden;
   }
   /* Rozbalený řádek (koment 321): rámeček s pruhem vlevo obepíná řádek i obsah; sbalený rámeček nemá. */
   .drow.gi > details.part-item[open],

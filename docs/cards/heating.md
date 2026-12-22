@@ -10,6 +10,17 @@ A live diagram of your heating system built from any parts: heat pump, boilers, 
 
 <p align="center"><img src="../snimky/navod-heating-en.png" width="640" alt="Heating card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-heating-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-5-en.jpg" height="300" alt="">
+</p>
+
+## Your own system, built from parts
+
+Put together exactly the system you have: heat pump, electric or gas boiler, hot water tank, buffer, circulation, the house and more. Add the parts and the pipes **route and join by themselves**; shared sections are drawn once. In the editor preview hold a tile, a node or a pipe for a moment and drag it until the diagram looks like your boiler room. Each pipe lights up and flows when the part it serves is running, and a tile can show your own image instead of the Vi icon.
+
 ## What it can do
 
 - **Parts are tiles** with a Vi icon or your own image, a large value, up to two lines, a switch and − / +.
@@ -30,7 +41,7 @@ A live diagram of your heating system built from any parts: heat pump, boilers, 
 
 The pencil on the card → the section → the field:
 
-- **Diagram:** ✎ Edit schema, ↺ Straighten pipes, 🔓 Layout unlocked, Show graph, + Add node.
+- **Diagram:** ✎ Edit schema, ↺ Straighten pipes, 🔓 Layout unlocked, Show graph, + Add node. In the full-screen editor, **Snap** aligns tiles and buttons with each other; turn it off to place them freely.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -86,6 +97,17 @@ Set `mobile: scroll` or `mobile: landscape`, or use the list layout there.
 
 <p align="center"><img src="../snimky/navod-heating-cs.png" width="640" alt="Karta Topení"></p>
 
+<p align="center">
+  <img src="../snimky/navod-heating-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-heating-5-cs.jpg" height="300" alt="">
+</p>
+
+## Vaše soustava z dílů
+
+Poskládejte přesně tu soustavu, kterou máte: tepelné čerpadlo, elektrokotel nebo plynový kotel, zásobník TUV, akumulaci, cirkulaci, dům a další. Přidejte díly a potrubí se **samo povede a spojí**; společné úseky jsou nakreslené jednou. V náhledu editoru chvíli podržte dlaždici, uzel nebo trubku a posuňte ji, až schéma vypadá jako vaše kotelna. Každá trubka se rozsvítí a teče, když běží díl, kterému slouží, a dlaždice může místo ikony Vi ukázat váš vlastní obrázek.
+
 ## Co umí
 
 - **Části jsou dlaždice** s ikonou Vi nebo vlastním obrázkem, velkou hodnotou, až dvěma řádky, vypínačem a − / +.
@@ -106,7 +128,7 @@ Set `mobile: scroll` or `mobile: landscape`, or use the list layout there.
 
 Tužka na kartě → sekce → pole:
 
-- **Schéma:** ✎ Upravit schéma, ↺ Srovnat potrubí, 🔓 Rozložení odemčené, Zobrazit graf, + Přidat uzel.
+- **Schéma:** ✎ Upravit schéma, ↺ Srovnat potrubí, 🔓 Rozložení odemčené, Zobrazit graf, + Přidat uzel. V úpravě přes celou obrazovku zarovnává **Přichytávat** dlaždice a tlačítka k sobě; vypni ho a umístíš je volně.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

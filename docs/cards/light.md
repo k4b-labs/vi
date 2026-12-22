@@ -10,11 +10,18 @@ A card for a light, a light group or a fixture with two light sources. Brightnes
 
 <p align="center"><img src="../snimky/navod-light-en.png" width="380" alt="Light card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-light-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-4-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-5-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Glows in the real colour.** The arc, the status dot and the glow of the card follow the colour of the light.
 - **Presets set several things at once:** brightness, white temperature, colour and effect (type `light`), or just brightness (type `dial`).
-- **Two lights in one fixture** (`entity_2`): Upper / Lower / Both.
+- **Fixtures with several parts** (`parts`): a slider for each light, with its own name and, if you like, its own icon. With two lights also Upper / Lower / Both.
 - **Groups:** a list of the individual lights, each with its own control, and more lights can be added.
 - **Colour** as a slider or a colour wheel (on the card, below it or in a window).
 - Smooth transition, minimum brightness, effect picker, hiding the controls of a light that is off, and ↶ Undo.
@@ -29,7 +36,7 @@ A card for a light, a light group or a fixture with two light sources. Brightnes
 
 The pencil on the card → the section → the field:
 
-- **Entities:** Light or light group, Fixture has two parts (upper and lower light), Add more lights to the list.
+- **Entities:** Light or light group, Fixture has several parts (+ Add light, names, Icon for each light), Add more lights to the list.
 - **Behaviour:** Transition (s), Minimum brightness (%), Hide controls when the light is off, ↶ Undo previous setting.
 - **Presets and values:** Show presets, + Add preset, Button width.
 - **Dial:** − / + buttons below the dial, Slider, Wheel in a window, Wheel on the card, Wheel below.
@@ -63,7 +70,19 @@ elements:
   members: true          # individual lights of the group
 ```
 
-More options: `entity_2` and `entity_names` (the second light of a fixture, e.g. Hue Ensis; Hue Appear and the small Resonate are a single light) and everything from the [Mode card](mode.md) (`layout`, `vertical`, `dial_type`, `order`, `style`, `slider_tokens`, `actions`, `confirm`, `aura`, `switch_rules`, animation rules for presets).
+A fixture made of several lights:
+
+```yaml
+type: custom:vi-light-card
+entity: light.worktop
+parts:                   # any number; the first one is the main light of the card
+  - { entity: light.worktop, name: Worktop }
+  - { entity: light.plinth, name: Plinth }
+  - { entity: light.cabinets, name: Cabinets }
+part_icons: true         # an icon in front of each slider
+```
+
+More options: `entity_2` and `entity_names` (the older way to write two parts, e.g. Hue Ensis; Hue Appear and the small Resonate are a single light) and everything from the [Mode card](mode.md) (`layout`, `vertical`, `dial_type`, `order`, `style`, `slider_tokens`, `actions`, `confirm`, `aura`, `switch_rules`, animation rules for presets).
 
 `layout: minimal` (size `minimal_size: s | m | l`) is one low row: icon, name, value, brightness slider and an on/off button (`elements: { power_button: false }` hides it). Tapping the card opens a window with all controls (change it with `actions.card`). With `entity_2` there is one slider per part and the icon shows each part in its own colour and brightness.
 
@@ -97,11 +116,18 @@ Karta pro světlo, skupinu světel nebo svítidlo se dvěma zdroji světla. Jas 
 
 <p align="center"><img src="../snimky/navod-light-cs.png" width="380" alt="Karta Světlo"></p>
 
+<p align="center">
+  <img src="../snimky/navod-light-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-4-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-light-5-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Svítí skutečnou barvou.** Oblouk, tečka stavu i záře karty mají barvu světla.
 - **Předvolba nastaví víc věcí najednou:** jas, teplotu bílé, barvu a efekt (typ `light`), nebo jen jas (typ `dial`).
-- **Dvě světla v jednom svítidle** (`entity_2`): Horní / Dolní / Obě.
+- **Svítidla s více částmi** (`parts`): posuvník pro každé světlo, s vlastním názvem a na přání i vlastní ikonou. U dvou světel i Horní / Dolní / Obě.
 - **Skupiny:** seznam jednotlivých světel, každé se svým ovládáním, a jde přidat další světla.
 - **Barva** posuvníkem nebo barevným kolem (na kartě, pod ní nebo v okně).
 - Plynulý přechod, nejmenší jas, výběr efektu, skrytí ovládání u zhasnutého světla a ↶ Vrátit.
@@ -116,7 +142,7 @@ Karta pro světlo, skupinu světel nebo svítidlo se dvěma zdroji světla. Jas 
 
 Tužka na kartě → sekce → pole:
 
-- **Entity:** Světlo nebo skupina světel, Svítidlo má dvě části (horní a dolní světlo), Přidat další světla do seznamu.
+- **Entity:** Světlo nebo skupina světel, Svítidlo má víc částí (+ Přidat světlo, názvy, Ikona ke každému světlu), Přidat další světla do seznamu.
 - **Chování:** Přechod (s), Nejnižší jas (%), Skrýt ovládání, když je světlo vypnuté, ↶ Vrátit předchozí nastavení.
 - **Předvolby a hodnoty:** Zobrazit předvolby, + Přidat předvolbu, Šířka tlačítek.
 - **Ovladač:** Tlačítka − / + pod ovladačem, Posuvník, Kolo v okně, Kolo na kartě, Kolo pod kartou.
@@ -148,6 +174,18 @@ elements:
   recommendation: true   # čip „Doporučeno teď“ podle denní doby (jen YAML)
   effects: true          # výběr efektu (když ho světlo má)
   members: true          # jednotlivá světla skupiny
+```
+
+Svítidlo složené z více světel:
+
+```yaml
+type: custom:vi-light-card
+entity: light.linka
+parts:                   # libovolný počet; první je hlavní světlo karty
+  - { entity: light.linka, name: Linka }
+  - { entity: light.sokl, name: Sokl }
+  - { entity: light.skrinky, name: Skříňky }
+part_icons: true         # ikona před každým posuvníkem
 ```
 
 Další volby: `entity_2` a `entity_names` (druhé světlo svítidla, např. Hue Ensis; Hue Appear a malé Resonate jsou jedno světlo) a vše z karty [Režim](mode.md#cesky) (`layout`, `vertical`, `dial_type`, `order`, `style`, `slider_tokens`, `actions`, `confirm`, `aura`, `switch_rules`, pravidla animace u předvoleb).

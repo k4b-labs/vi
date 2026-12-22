@@ -119,7 +119,7 @@ describe("pojistka: uložené YAML karty Režim", () => {
     );
     const r = el.shadowRoot!;
     const css = r.querySelector("style")!.textContent!;
-    expect(css).toContain(":host .card .title, :host .card .mname { font-size: 30px; color: #ff0000; display: inline-block; transform: translate(4px, 0px) }");
+    expect(css).toContain(":host .card:is(.card, #vi-text) .title, :host .card:is(.card, #vi-text) .mname { font-size: 30px; color: #ff0000; transform: translate(4px, 0px) }\n:host .card .title, :host .card .mname { display: inline-block }");
     expect(css).toContain("font-weight: 800; font-family: Georgia");
     expect(css).toContain('.preset[data-i="0"] .pn { font-size: 18px }');
     expect(css).not.toContain("1;}x");

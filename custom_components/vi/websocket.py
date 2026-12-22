@@ -17,6 +17,7 @@
 - vi/navrhy/set          uloží stav jednoho návrhu a vrátí, co je na disku (navrhy.py)
 - vi/www/list            obrázky ve složce config/www pro výběr v editoru (jen správce, www.py)
 - vi/media/mkdir         nová složka v Médiích, např. pro fotky rámečku (jen správce, media.py)
+- vi/protect/day         události kamery UniFi Protect za den pro časovou osu (protect.py)
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from . import boost as vi_boost
 from . import tvguard as vi_tvguard
 from . import log as vi_log
 from . import media as vi_media
+from . import protect as vi_protect
 from . import www as vi_www
 from .const import DOMAIN
 
@@ -72,6 +74,7 @@ def async_register(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, ws_navrhy_set)
     websocket_api.async_register_command(hass, ws_www_list)
     websocket_api.async_register_command(hass, ws_media_mkdir)
+    websocket_api.async_register_command(hass, ws_protect_day)
     websocket_api.async_register_command(hass, ws_log_get)
     websocket_api.async_register_command(hass, ws_log_set)
     websocket_api.async_register_command(hass, ws_boost_get)
@@ -426,3 +429,31 @@ async def ws_boost_stop(hass: HomeAssistant, connection: websocket_api.ActiveCon
         return
     await timers.async_stop(msg["entity"], msg["restore"], context=connection.context(msg))
     connection.send_result(msg["id"], {"timers": _timers(timers, connection), "now": time.time()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/protect/day",
+        vol.Required("entity"): vol.Match(r"^camera\.[a-z0-9_]+$"),
+        vol.Required("nvr"): str,
+        vol.Required("camera"): str,
+        vol.Required("start"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Required("end"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    }
+)
+@websocket_api.async_response
+async def ws_protect_day(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if not _may(connection, msg["entity"], POLICY_READ):
+        _denied(connection, msg["id"])
+        return
+    # Správce smí vše; ostatním musí patřit právo k entitě právě této kamery.
+    may_read = None if connection.user.is_admin else lambda entity: _may(connection, entity, POLICY_READ)
+    try:
+        day = await vi_protect.camera_day(hass, msg["nvr"], msg["camera"], msg["start"], msg["end"], may_read)
+    except Exception as err:  # noqa: BLE001 – konzole neodpověděla; karta použije Média HA
+        connection.send_error(msg["id"], "protect_failed", str(err) or type(err).__name__)
+        return
+    if day is None:
+        connection.send_error(msg["id"], "not_found", "UniFi Protect camera not found")
+        return
+    connection.send_result(msg["id"], day)

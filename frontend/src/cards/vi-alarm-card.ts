@@ -443,6 +443,8 @@ export class ViAlarmCard extends ViCoverCard {
           keypad: "card",
           sensors,
           warn_open: false,
+          // Kdo nesmí ovládat kartu, neodjistí poplach ani v okně (okno zavřít může).
+          ...(c.allowed_users ? { allowed_users: c.allowed_users } : {}),
           ...(c.alarm_rules?.disarm ? { alarm_rules: { disarm: c.alarm_rules.disarm } } : {}),
         },
         ...shown.map((x) => ({ ...alarmCameraCard(x.entity), texts: { name: true, subtitle: false } })),

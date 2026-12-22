@@ -10,6 +10,12 @@ The most general card: a power switch, a round dial, presets and a slider in one
 
 <p align="center"><img src="../snimky/navod-mode-en.png" width="380" alt="Mode card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-mode-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-mode-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-mode-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **The dial and the slider work with** `input_number`, `number`, a light (brightness, white temperature, colour), a fan, a cover, a thermostat, a humidifier and a media player.
@@ -22,7 +28,7 @@ The most general card: a power switch, a round dial, presets and a slider in one
 
 - **Normal** – everything above, the default.
 - **Compact** (`layout: compact`) – sliders instead of the dial, no presets.
-- **Minimal** (`layout: minimal`) – a low row with the icon, value and one slider.
+- **Minimal** (`layout: minimal`) – a low row with the icon, value and one slider. With *Height → Low* (`minimal: { height: low }`) the name, value and power switch (can be hidden) share one line and the slider sits below next to a smaller icon.
 
 ## In the editor
 
@@ -59,6 +65,7 @@ More examples (a light with brightness and color temperature, the simple layout 
 | `dial_name`, `dial_min_label`, `dial_max_label`, `slider_name` | Labels for the dial and the slider. |
 | `presets` | `false` = no presets, or a list: `type` (`slider`, `dial`, `entity`, `state`), `name`, `value`, `entity`, `action`, `icon`, `confirm`, `tap_action`, `hold_action`, `animation_rules`. |
 | `layout` | `normal` or `compact` (the simple layout: sliders, no presets). |
+| `minimal.height` | `low` = lower minimal layout: name and value in one line, slider below next to a smaller icon. |
 | `dial_type` | `round` (round dial) or `slider` (a classic slider instead of the dial). |
 | `vertical` | Vertical sliders: `slider`, `dial_slider` (`true` / `false`). |
 | `order` | Order of the parts below the header: `dial`, `presets`, `slider`. |
@@ -112,6 +119,12 @@ Nejobecnější karta: vypínač, kruhový ovladač, předvolby a posuvník v je
 
 <p align="center"><img src="../snimky/navod-mode-cs.png" width="380" alt="Karta Režim"></p>
 
+<p align="center">
+  <img src="../snimky/navod-mode-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-mode-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-mode-4-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Ovladač i posuvník umí** `input_number`, `number`, světlo (jas, teplota bílé, barva), ventilátor, roletu, termostat, zvlhčovač a přehrávač.
@@ -124,7 +137,7 @@ Nejobecnější karta: vypínač, kruhový ovladač, předvolby a posuvník v je
 
 - **Normální** – vše uvedené výše, výchozí.
 - **Zjednodušená** (`layout: compact`) – posuvníky místo kruhového ovladače, bez předvoleb.
-- **Minimalistická** (`layout: minimal`) – nízký řádek s ikonou, hodnotou a jedním posuvníkem.
+- **Minimalistická** (`layout: minimal`) – nízký řádek s ikonou, hodnotou a jedním posuvníkem. S volbou *Výška → Nízká* (`minimal: { height: low }`) je název, hodnota a vypínač (jde skrýt) v jednom řádku a pod ním posuvník vedle menší ikony.
 
 ## V editoru
 
@@ -161,6 +174,7 @@ Další příklady (světlo s jasem a teplotou barvy, jednoduchá podoba se svis
 | `dial_name`, `dial_min_label`, `dial_max_label`, `slider_name` | Popisky ovladače a posuvníku. |
 | `presets` | `false` = bez předvoleb, nebo seznam: `type` (`slider`, `dial`, `entity`, `state`), `name`, `value`, `entity`, `action`, `icon`, `confirm`, `tap_action`, `hold_action`, `animation_rules`. |
 | `layout` | `normal` nebo `compact` (jednoduchá podoba: posuvníky, bez předvoleb). |
+| `minimal.height` | `low` = nižší minimalistická podoba: název a hodnota v jednom řádku, pod nimi posuvník vedle menší ikony. |
 | `dial_type` | `round` (kruhový) nebo `slider` (klasický posuvník místo ovladače). |
 | `vertical` | Svislé posuvníky: `slider`, `dial_slider` (`true` / `false`). |
 | `order` | Pořadí částí pod záhlavím: `dial`, `presets`, `slider`. |

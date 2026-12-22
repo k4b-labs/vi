@@ -16,6 +16,10 @@ export class ViBatteryCardEditor extends ViEntitiesCardEditor {
   }
 
   /** Řádky karta skládá sama: sekce Řádky odpadá. */
+  protected hasSwitchAll(): boolean {
+    return false;
+  }
+
   protected sectionIds(): SectionId[] {
     return super.sectionIds().filter((s) => s !== "rows");
   }

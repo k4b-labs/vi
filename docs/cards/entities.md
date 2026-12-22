@@ -10,6 +10,12 @@ A list of entities in one card. Every row gets a control by its type: a switch, 
 
 <p align="center"><img src="../snimky/navod-entities-en.png" width="380" alt="Entities card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-entities-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-entities-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-entities-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Headings and dividers** keep longer lists tidy.
@@ -77,6 +83,12 @@ Yes, `control: slider`. A blind has `cover_control: slider` or `arrows`.
 Seznam entit v jedné kartě. Každý řádek dostane ovládání podle druhu: přepínač, posuvník, hodnotu, šipky rolety nebo Spustit.
 
 <p align="center"><img src="../snimky/navod-entities-cs.png" width="380" alt="Karta Entity"></p>
+
+<p align="center">
+  <img src="../snimky/navod-entities-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-entities-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-entities-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

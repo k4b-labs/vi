@@ -1,4 +1,5 @@
 // Editor karty Režim: sedm sekcí sdíleného editoru (editor/editor-base.ts).
+import { layoutHidden } from "../editor/layout-hidden";
 import { graphHoursField } from "../editor/graph-fields";
 import type { ControlSettingsOptions } from "../editor/control-settings";
 import { html, nothing, type TemplateResult } from "lit";
@@ -9,7 +10,7 @@ import { GROUPS, inheritedValue, renderAppearance, renderAura, groupHasCustom } 
 import { renderAnimRules } from "../editor/anim-rules-editor";
 import type { AnimRule } from "../core/anim-rules";
 import { CARD_WIDTHS, widthsFrom, type AuraConfig, type CardWidth } from "../core/card-base";
-import { colorField, entityField, iconField, numberField, segmentedField, selectField, switchField, textField } from "../editor/fields";
+import { colorField, entityField, iconField, numberField, segmentedField, selectField, switchField, textField, tokenField } from "../editor/fields";
 import { renderIconSettings } from "../editor/icon-settings";
 import { confirmText } from "../parts/confirm";
 import { confirmField, confirmHoursField } from "../editor/confirm-field";
@@ -19,7 +20,7 @@ import type { HaActionType } from "../core/actions";
 import { statusEditor } from "../editor/status-editor";
 import { faultRule, moveFaultRule, type StatusKind } from "../parts/status-chips";
 import { TOKEN_DEFAULTS, type TokenGroup, type TokenName } from "../tokens/tokens";
-import { defaultOrder, minCardWidth, modeTextSpecs, partOrder, presetList, readNum, type CardPart, type CardSection, type ModeCardConfig, type ModeGroup, type ModeGroupItem } from "./vi-mode-card";
+import { defaultOrder, minCardWidth, modeTextSpecs, partOrder, cardLabels, labelPart, type CardLabel, presetList, readNum, type CardPart, type CardSection, type ModeCardConfig, type ModeGroup, type ModeGroupItem } from "./vi-mode-card";
 import { resolveItem, stateText, type ActionItem } from "../core/entity-actions";
 import { itemKind, presetHasText, renderActionItemEditor } from "../editor/action-item-editor";
 import { renderTextStyle } from "../editor/font-settings";
@@ -27,6 +28,8 @@ import { hasTextStyles, type TextSpec, type TextStyle } from "../core/text-style
 import type { ActionListItem } from "../editor/vi-action-list";
 import { valueOf, type ValueItem } from "../core/value-items";
 import { renderValueItemEditor } from "../editor/value-item-editor";
+import type { HomeAssistant } from "../core/types";
+import { allowedUsersField, loadUsers, type HaUser } from "../editor/users-field";
 
 const SWITCH_DOMAINS = ["input_boolean", "switch", "light", "fan", "automation", "script"];
 
@@ -36,7 +39,27 @@ const NO_DOT_CARDS = ["vi-button-card", "vi-heating-card", "vi-heating-curve-car
 const MINIMAL_DOT_CARDS = ["vi-cover-card", "vi-lock-card", "vi-alarm-card", "vi-robot-card", "vi-car-card"];
 
 /** Karty, jejichž minimalistická podoba je sdílený řádek a editor se jí přizpůsobí. */
+// Hlavní ikona (přepínač v Obsahu): karty a podoby bez ní; Tlačítko a Graf mají vlastní přepínač.
+const NO_MAIN_ICON_CARDS = ["vi-button-card", "vi-graph-card", "vi-heating-curve-card", "vi-settings-card", "vi-pool-schema", "vi-vent-schema"];
+const SMALL_ICON_CARDS = ["vi-heating-card", "vi-energy-card", "vi-picture-card"];
+const NO_ICON_LAYOUTS: Record<string, string[]> = {
+  "vi-scenes-card": ["compact", "minimal"],
+  "vi-sensor-card": ["graph"],
+  "vi-robot-card": ["picture"],
+  "vi-media-card": ["eq", "browse", "player"],
+};
 const MINIMAL_ROW_CARDS = ["vi-mode-card", "vi-light-card"];
+
+/** Karty, jejichž minimalistická podoba kreslí části (pořadí a popisky v ní platí). */
+const MINIMAL_PARTS_CARDS = ["vi-switch-card", "vi-ventilation-card"];
+
+/** Karty s volbou „Ovládat smí jen vybraní“ (Tlačítko: koment O141, ostatní: návrh 48). */
+export const ALLOWED_CARDS = [
+  "vi-button-card",
+  ...["vi-lock-card", "vi-alarm-card", "vi-cover-card"],
+  ...["vi-light-card", "vi-switch-card", "vi-scenes-card", "vi-thermostat-card", "vi-fan-card", "vi-mode-card", "vi-media-card"],
+  ...["vi-heating-card", "vi-pool-card", "vi-ventilation-card", "vi-robot-card", "vi-charger-card", "vi-irrigation-card"],
+];
 
 export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   /** Konfigurace, jak ji editor zobrazuje (karta Světlo ji doplní o ovladač a posuvník svého světla). */
@@ -71,9 +94,34 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     return this.cfg.layout === "minimal" && MINIMAL_ROW_CARDS.includes(String(this.cfg.type ?? "").replace("custom:", ""));
   }
 
-  /** Minimalistická podoba ukazuje přepínač zapnutí (Světlo). */
+  /** Karta nabízí výšku minimalistické podoby Běžná / Nízká (návrh 48): Režim, Ventilátor, Rolety a vrata s posuvníkem. */
+  protected hasMinimalHeight(): boolean {
+    return this.cfg.type === "custom:vi-mode-card";
+  }
+
+  /** Minimalistická podoba je nízká (Světlo vždy). */
+  protected minimalLow(): boolean {
+    return this.hasMinimalHeight() && this.cfg.minimal?.height === "low";
+  }
+
+  /** Minimalistická podoba ukazuje přepínač zapnutí (jen nízká). */
   protected minimalSwitch(): boolean {
-    return false;
+    return this.minimalLow() && this.cfg.elements?.power_button !== false;
+  }
+
+  /** Výška minimalistické podoby. */
+  protected minimalHeightField(): TemplateResult | typeof nothing {
+    if (!this.hasMinimalHeight()) return nothing;
+    return segmentedField<"normal" | "low">({
+      bas: true,
+      label: this.t("minimal.height"),
+      value: this.cfg.minimal?.height === "low" ? "low" : "normal",
+      options: [
+        { value: "normal", label: this.t("minimal.height_normal") },
+        { value: "low", label: this.t("minimal.height_low") },
+      ],
+      onChange: (v) => this.set("minimal.height", v === "low" ? v : undefined),
+    });
   }
 
   /** Předvolby posuvníku jsou v minimalistické podobě značky na dráze (u ovladače ne). */
@@ -94,8 +142,25 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     return [
       { id: "icon", def: this.t("tap.toggle") },
       ...(c.minimal?.value !== false ? [{ id: "value" as CardPart, def: c.entity ? this.t("tap.more-info") : this.t("tap.none") }] : []),
+      ...(this.minimalSwitch() ? [{ id: "power" as CardPart, def: this.t("tap.toggle") }] : []),
       { id: "card", def: this.t("tap.none") },
     ];
+  }
+
+  /** Uživatelé HA pro „Ovládat smí jen vybraní“; null = nepodařilo se načíst. */
+  private allowedUsers?: HaUser[] | null;
+
+  /** Chování → Ovládat smí jen vybraní (koment O141, návrh 48): jen karty ze seznamu ALLOWED_CARDS. */
+  protected allowedField(): TemplateResult | typeof nothing {
+    const c = this.config as (ModeCardConfig & { allowed_users?: string[] }) | undefined;
+    if (!ALLOWED_CARDS.includes(String(c?.type ?? "").replace("custom:", ""))) return nothing;
+    // Seznam uživatelů až když je potřeba (blok je zapnutý).
+    if (c?.allowed_users?.length && this.allowedUsers === undefined && this.hass?.callWS && this.hass.user?.is_admin)
+      void loadUsers(this.hass)
+        .then((u) => (this.allowedUsers = u))
+        .catch(() => (this.allowedUsers = null))
+        .finally(() => this.requestUpdate());
+    return allowedUsersField({ t: (k) => this.t(k), hass: this.hass, value: c?.allowed_users, users: this.allowedUsers, onChange: (v) => this.set("allowed_users", v) });
   }
 
   protected renderGestures(): TemplateResult {
@@ -113,6 +178,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const part = parts.find((p) => p.id === this.tapPart) ?? parts[0];
     const cfg = c.actions?.[part.id];
     return html`
+      ${this.allowedField()}
       <div class="group-title">${this.t("editor.gestures")}</div>
       ${segmentedField<CardPart>({
         label: this.t("editor.gesture_part"),
@@ -735,8 +801,45 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       const n = ((this.config as ModeCardConfig | undefined)?.mode_groups ?? []).length;
       return html`<details class="subsec" ?open=${n > 0}><summary><span>${this.t("heat.ed_mode_groups")}</span>${n ? html`<small>${n}</small>` : nothing}</summary>${this.modesEditor()}</details>`;
     }
-    if (id !== "content" || this.minimalRow()) return nothing;
-    return html`${this.statusDotField()}${this.statusChipsBlock()}`;
+    if (id !== "content") return nothing;
+    if (this.minimalRow()) return this.mainIconField();
+    // Sdílená minimalistická podoba (renderMinimal) bere název a hodnotu z minimal.name / minimal.value;
+    // přepínače Obsahu se v ní neuplatní (skryje je layout-hidden), proto tytéž volby jako u Režimu (21. 12. 2026).
+    if (this.cfg.layout === "minimal" && layoutHidden(this.cfg)?.content?.includes("editor.text_name"))
+      return html`${this.minimalContent()}${this.mainIconField()}${this.statusDotField()}${this.statusChipsBlock()}`;
+    return html`${this.mainIconField()}${this.statusDotField()}${this.statusChipsBlock()}`;
+  }
+
+  /**
+   * Má karta v této podobě hlavní ikonu (dlaždici v záhlaví nebo v řádku)? Jen tam se nabízí přepínač.
+   * Tlačítko a Graf mají vlastní přepínač Ikona v Textech.
+   */
+  protected mainIconShown(): boolean {
+    if (!this.hasMainIcon()) return false;
+    const c = (this.config ?? {}) as ModeCardConfig & { layout?: string; view?: string; minimal?: { name?: boolean } };
+    const type = String(c.type ?? "").replace("custom:", "");
+    const lay = c.layout ?? c.view ?? "";
+    if (NO_MAIN_ICON_CARDS.includes(type) || lay === "chips") return false;
+    if (SMALL_ICON_CARDS.includes(type)) return lay === "compact" || lay === "minimal";
+    if (NO_ICON_LAYOUTS[type]?.includes(lay)) return false;
+    // Minimalistická podoba se skrytým názvem ikonu nechá (jinak by nebylo čím zapnout).
+    return !(lay === "minimal" && c.minimal?.name === false);
+  }
+
+  /** Hlavní ikona: jen tato karta (style), jinak platí Nastavení Vi (stejně jako Tečka stavu). */
+  protected mainIconField(label?: string, always = false): TemplateResult | typeof nothing {
+    if (!always && !this.mainIconShown()) return nothing;
+    const own = (this.config?.style as Record<string, string> | undefined)?.["icon-visible"];
+    const inherited = inheritedValue("icon-visible");
+    return switchField({
+      label: label ?? this.t("editor.main_icon"),
+      checked: (own ?? inherited) !== "off",
+      hint: label ? undefined : this.t("editor.main_icon_hint"),
+      onChange: (v) => {
+        const want = v ? "on" : "off";
+        this.setStyleToken("icon-visible", want === inherited ? undefined : want);
+      },
+    });
   }
 
   /** Má karta v této podobě tečku před textem stavu? (Nezobrazovat volbu, která by nic nezměnila.) */
@@ -1035,7 +1138,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
 
   /** Obnovit původní rozložení: podoba, kruhový posuvník, pořadí, svislé, prvky a šířka (bod 28). */
   protected resetLayout(): void {
-    for (const k of ["layout", "dial_type", "minimal", "minimal_size", "order", "vertical", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "dial_type", "minimal", "minimal_size", "order", "captions", "vertical", "elements", "width"]) this.set(k, undefined);
   }
 
   /** Nová entita ovladače nebo posuvníku: „Co ovládat“ se vrátí na obvyklou hodnotu. */
@@ -1057,6 +1160,21 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     `;
   }
 
+  /** Vzhled → Ikony: velikost dlaždice hlavní ikony pro aktuální podobu karty (token size-tile[-compact|-minimal]). */
+  private iconSizeField(): TemplateResult {
+    const lay = (this.cfg as { layout?: string }).layout;
+    const name = lay === "minimal" ? "size-tile-minimal" : lay === "compact" ? "size-tile-compact" : "size-tile";
+    const style = (this.cfg.style ?? {}) as Record<string, string>;
+    return tokenField({
+      name,
+      label: this.t(`token.${name}`),
+      value: style[name],
+      inherited: inheritedValue(name),
+      t: (k, v) => this.t(k, v),
+      onChange: (v) => this.setStyleToken(name, v),
+    });
+  }
+
   /** Volby minimalistické podoby: strany, co ovládat, název a hodnota. */
   private renderMinimalOptions(): TemplateResult {
     const c = this.cfg;
@@ -1064,6 +1182,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const both = !!c.dial_entity && !!c.slider_entity;
     if (this.minimalRow())
       return html`
+        ${this.minimalHeightField()}
         ${this.minimalSizeField()}
         ${m.full && !(this.config as { width?: string } | undefined)?.width ? switchField({ label: this.t("minimal.full"), checked: true, onChange: () => this.set("minimal.full", undefined) }) : nothing}
         ${switchField({ label: this.t("minimal.swap"), checked: m.swap === true, onChange: (v) => this.set("minimal.swap", v || undefined) })}
@@ -1097,9 +1216,10 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     `;
   }
 
-  /** Přepínač zapnutí na minimalistické kartě (jen Světlo). */
+  /** Přepínač zapnutí na nízké minimalistické kartě. */
   protected minimalSwitchField(): TemplateResult | typeof nothing {
-    return nothing;
+    if (!this.minimalLow()) return nothing;
+    return switchField({ label: this.t("editor.el_power"), checked: this.minimalSwitch(), onChange: (v) => this.set("elements.power_button", v ? undefined : false) });
   }
 
   /** Velikost minimalistické podoby. */
@@ -1130,16 +1250,41 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   }
 
   /** Obsah minimalistické podoby: název a hodnota. */
-  private minimalContent(): TemplateResult {
+  protected minimalContent(): TemplateResult {
     const c = this.cfg;
     const m = c.minimal ?? {};
-    return html`<div class="text-item">
+    return html`<div class="text-item" data-lh-keep>
         ${switchField({ label: this.t("editor.text_name"), checked: m.name !== false, onChange: (v) => this.set("minimal.name", v ? undefined : false) })}
         ${m.name !== false ? textField({ ess: true, label: this.t("editor.text_custom"), value: c.name, placeholder: entityName(this.hass?.states?.[c.entity ?? ""], c.entity ?? ""), onChange: (v) => this.set("name", v) }) : nothing}
       </div>
-      <div class="text-item">${switchField({ label: this.t("editor.part_value"), checked: m.value !== false, onChange: (v) => this.set("minimal.value", v ? undefined : false) })}</div>
+      <div class="text-item" data-lh-keep>${switchField({ label: this.t("editor.part_value"), checked: m.value !== false, onChange: (v) => this.set("minimal.value", v ? undefined : false) })}</div>
       ${this.minimalHint()}`;
   }
+
+  /** Vlastní popisky v pořadí částí (koment O147, návrh 48): všechny karty, které pořadí částí mají. */
+  protected hasLabels(): boolean {
+    return true;
+  }
+
+  private orderProbe?: { type: string; el: { setConfig(c: unknown): void; hass?: HomeAssistant; sectionDefaults(classic: boolean, vertical: boolean): CardSection[] } };
+
+  /** Výchozí pořadí částí přímo z karty (Ventilátor má posuvník před předvolbami…), ať seznam odpovídá kartě. */
+  private cardOrder(classic: boolean, vertical: boolean): CardSection[] {
+    try {
+      const type = String(this.cfg.type ?? "").replace("custom:", "");
+      if (this.orderProbe?.type !== type) this.orderProbe = customElements.get(type) ? { type, el: document.createElement(type) as never } : undefined;
+      const el = this.orderProbe?.el;
+      if (!el) return [];
+      el.hass = this.hass;
+      el.setConfig(this.config);
+      return el.sectionDefaults(classic, vertical);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Rozbalený popisek v pořadí částí. */
+  private openLabel?: CardSection;
 
   /** Pořadí částí karty pod záhlavím: seznam s přetahováním (jen viditelné části). */
   protected renderOrder(): TemplateResult | typeof nothing {
@@ -1147,9 +1292,15 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k] !== false;
     const compact = c.layout === "compact";
     const classic = compact || c.dial_type === "slider";
-    const base = defaultOrder(classic && !compact, classic && c.vertical?.dial_slider === true);
-    const order = partOrder(c.order, [...base, ...this.extraParts().filter((p) => !base.includes(p))]).filter((p) =>
-      p === "dial"
+    // Minimalistická podoba části nekreslí, pořadí ani popisky se v ní neuplatní (kromě karet, které ji skládají z částí).
+    if (c.layout === "minimal" && !MINIMAL_PARTS_CARDS.includes(String(c.type ?? "").replace("custom:", ""))) return nothing;
+    const generic = defaultOrder(classic && !compact, classic && c.vertical?.dial_slider === true);
+    const own = this.cardOrder(classic && !compact, classic && c.vertical?.dial_slider === true);
+    const base = [...own, ...generic.filter((p) => !own.includes(p))];
+    const labels = this.hasLabels() ? cardLabels(c.captions) : [];
+    const labelOf = (p: CardSection) => labels.find((l) => labelPart(l) === p);
+    const order = partOrder(c.order, [...base, ...this.extraParts().filter((p) => !base.includes(p)), ...labels.map(labelPart)]).filter((p) =>
+      p.startsWith("label:") ? true : p === "dial"
         ? el("dial") && !!c.dial_entity
         : p === "presets"
           ? !compact && c.presets !== false && el("presets")
@@ -1157,7 +1308,10 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
             ? el("slider") && !!c.slider_entity
             : this.extraParts().includes(p),
     );
-    if (order.length < 2) return nothing;
+    if (order.length < 2 && !this.hasLabels()) return nothing;
+    const openIdx = order.findIndex((p) => p === this.openLabel);
+    const opened = openIdx >= 0 ? labelOf(order[openIdx]) : undefined;
+    const putLabel = (id: string, patch: Partial<CardLabel>) => this.set("captions", labels.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     const name = (p: CardSection) =>
       this.orderName(p) ??
       (p === "dial"
@@ -1180,15 +1334,55 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     return html`<p class="group-title">${this.t("editor.order")}</p>
       <vi-action-list
         fixed
-        .items=${order.map((p) => ({ name: name(p) }))}
-        .labels=${{ move: this.t("editor.item_move"), remove: "", open: "" }}
+        .items=${order.map((p) => {
+          const l = labelOf(p);
+          return l ? { name: l.text || this.t("editor.label_item"), sub: l.text ? this.t("editor.label_item") : undefined, fixed: false } : { name: name(p) };
+        })}
+        .labels=${{ move: this.t("editor.item_move"), remove: this.t("editor.label_remove"), open: this.t("editor.item_open") }}
+        .open=${openIdx}
+        @item-open=${(e: CustomEvent<{ index: number }>) => {
+          const p = order[e.detail.index];
+          if (!labelOf(p)) return;
+          this.openLabel = this.openLabel === p ? undefined : p;
+          this.requestUpdate();
+        }}
+        @item-remove=${(e: CustomEvent<{ index: number }>) => {
+          const l = labelOf(order[e.detail.index]);
+          if (!l) return;
+          this.openLabel = undefined;
+          const rest = labels.filter((x) => x !== l);
+          this.set("captions", rest.length ? rest : undefined);
+          const left = Array.isArray(c.order) ? c.order.filter((p) => p !== labelPart(l)) : [];
+          this.set("order", left.length ? left : undefined);
+        }}
         @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
           const next = [...order];
           const [moved] = next.splice(e.detail.from, 1);
           next.splice(e.detail.to, 0, moved);
           this.set("order", next);
         }}
-      ></vi-action-list>
+        >${opened
+          ? html`<div slot="open">
+              ${textField({ label: this.t("editor.text_custom"), value: opened.text, placeholder: this.t("editor.label_item"), onChange: (v) => putLabel(opened.id, { text: v || undefined }) })}
+              ${renderTextStyle({ t: (k, v) => this.t(k, v), label: this.t("editor.label_font"), value: opened.font, sizeToken: "font-size-body", weightToken: "font-weight-label", open: true, onChange: (v) => putLabel(opened.id, { font: v }) })}
+            </div>`
+          : nothing}</vi-action-list
+      >
+      ${this.hasLabels()
+        ? html`<button
+            type="button"
+            class="add"
+            @click=${() => {
+              const l: CardLabel = { id: String(labels.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1) };
+              this.openLabel = labelPart(l);
+              this.set("captions", [...labels, l]);
+              // Bez vlastního pořadí jen popisek: ostatní části zůstanou ve výchozím pořadí karty.
+              this.set("order", [labelPart(l), ...(Array.isArray(c.order) ? c.order : [])]);
+            }}
+          >
+            + ${this.t("editor.label_add")}
+          </button>`
+        : nothing}
       <span class="hint">${this.t("editor.order_hint")}</span>`;
   }
 
@@ -1489,7 +1683,8 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
               switches: this.switchScaleField(),
               // Ikona a obrázek karty patří do Vzhled → Ikony (22. 11. 2026); s vlastním vzhledem
               // jsou v podmenu Hlavní ikona.
-              icons: iconsCustom || !this.hasMainIcon() ? undefined : this.iconFields(),
+              // Velikost ikony pro podobu karty vždy, i s převzatým vzhledem (koment O59, 21. 12. 2026).
+              icons: !this.hasMainIcon() ? undefined : html`${iconsCustom ? nothing : this.iconFields()}${this.iconSizeField()}`,
               // Kruhový / klasický posuvník i tady (bod 29); při převzatém vzhledu jsou volby karty tady.
               controls: html`${hasDial && !row && c.layout !== "compact" ? this.dialTypeField() : nothing}
                 ${controlsCustom || !hasDial || dialSlider ? nothing : html`<div class="group">${dialFields}</div>`}
@@ -1505,7 +1700,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
                 <summary><span>${this.t("editor.icons_main")}</span></summary>
                 ${renderIconSettings({ style, inherited: inheritedValue, t: (k, v) => this.t(k, v), setStyle: (s) => this.set("style", s), only: "style" })}
                 ${this.iconFields()}
-                <div class="group">${renderIconSettings({ style, inherited: inheritedValue, t: (k, v) => this.t(k, v), setStyle: (s) => this.set("style", s), only: "rest" })}</div>
+                <div class="group">${renderIconSettings({ style, inherited: inheritedValue, t: (k, v) => this.t(k, v), setStyle: (s) => this.set("style", s), only: "rest", noSizes: true })}</div>
               </details>`,
             },
             extraAfter: { icons: row ? html`` : html`${this.presetIcons() ?? nothing}${this.valueIcons()}${this.extraIcons()}`, effects: html`<details class="subsec">

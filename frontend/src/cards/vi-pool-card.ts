@@ -26,7 +26,7 @@ import { chartRange, chartStyles, renderChart, tok } from "../parts/chart";
 import { graphHours } from "../parts/mini-graph";
 import { RANGE_KINDS, guessKind, rangeLevel, rangeStyles, renderRangeBar, type RangeKind, type RangeSpec } from "../parts/range-bar";
 import { stateText, tv } from "../tokens/tokens";
-import { inHours, type ConfirmHours } from "../parts/confirm";
+import { inHours, keepRange, type ConfirmHours } from "../parts/confirm";
 import { modeEntityStyles, renderModeDot } from "../parts/mode-entity";
 import { POOL_SCHEMA_TYPE, poolSchema, poolSchemaConfig } from "./vi-pool-schema";
 import { serviceChips, serviceList, type ServiceConfig } from "../parts/service";
@@ -202,7 +202,7 @@ export class ViPoolCard extends ViModeCard {
 
   protected shouldUpdate(changed: PropertyValues): boolean {
     // Schéma si samo hlídá své entity: nový hass mu jen předat.
-    if (this.schemaOn() && this.schemaEl && changed.has("hass") && changed.size === 1) {
+    if (!this.repaintAsked && this.schemaOn() && this.schemaEl && changed.has("hass") && changed.size === 1) {
       this.schemaEl.hass = this.hass;
       return false;
     }
@@ -483,7 +483,7 @@ export class ViPoolCard extends ViModeCard {
     if (pump && this.devOn(pump)) {
       const h = confirmHours(c);
       if (h?.chip && this.quiet())
-        out.push({ kind: "custom", entity: pump.entity, name: this.t(h.legacy ? "pool.chip_night" : "pool.chip_hours", { name: this.devName(pump), from: h.from ?? "", to: h.to ?? "" }), icon: h.legacy ? "mdi:weather-night" : "mdi:clock-alert-outline", color: "var(--vi-status-warn, #ffb43a)", show: "always" });
+        out.push({ kind: "custom", entity: pump.entity, name: keepRange(this.t(h.legacy ? "pool.chip_night" : "pool.chip_hours", { name: this.devName(pump), from: h.from ?? "", to: h.to ?? "" })), icon: h.legacy ? "mdi:weather-night" : "mdi:clock-alert-outline", color: "var(--vi-status-warn, #ffb43a)", show: "always" });
       const hrs = Number(c.long_run_hours);
       const since = Date.parse(this.stateOf(pump.entity)?.last_changed ?? "");
       if (hrs > 0 && Number.isFinite(since) && Date.now() - since >= hrs * 3600e3)

@@ -58,6 +58,8 @@ const cases: [string, Record<string, unknown>][] = [
   ["Minimalistická malá", { entity: "light.obyvak", layout: "minimal", minimal_size: "s", minimal: { value: false } }],
   ["Minimalistická velká", { entity: "light.barevne", layout: "minimal", minimal_size: "l" }],
   ["Minimalistická, dvě části", { entity: "light.ensis_horni", entity_2: "light.ensis_dolni", name: "Jídelní stůl", layout: "minimal", minimal_size: "s" }],
+  ["Minimalistická, tři světla (O73)", { parts: ["light.ensis_horni", { entity: "light.ensis_dolni", name: "Sokl" }, "light.resonate_horni"], name: "Kuchyňská linka", icon: "vi:led-strip-s", layout: "minimal", minimal: { value: false } }],
+  ["Minimalistická, ikona ke každému světlu", { parts: [{ entity: "light.ensis_horni", icon: "vi:led-strip-s" }, "light.ensis_dolni", "light.resonate_dolni"], part_icons: true, name: "Kuchyň", layout: "minimal" }],
   ["Minimalistická, svítí jen dolní", { entity: "light.vypnuto", entity_2: "light.ensis_dolni", icon: "hue:ensis", name: "Jídelní stůl", layout: "minimal" }],
   ["Minimalistická, ikona vpravo", { entity: "light.kuchyn_skupina", layout: "minimal", minimal_size: "s", icon: "vi:hue-bulb-gu10-group", minimal: { swap: true } }],
   ["Minimalistická, nedostupné", { entity: "light.nedostupne", layout: "minimal" }],

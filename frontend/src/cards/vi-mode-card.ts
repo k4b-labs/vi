@@ -18,6 +18,7 @@ import {
   ConfirmController,
   confirmText,
   inHours,
+  keepRange,
   renderConfirm,
   type ConfirmConfig,
   type ConfirmHoursConfig,
@@ -169,7 +170,7 @@ export interface ModeCardConfig extends LovelaceCardConfig, StatusConfig, Device
   /** Podoba karty; chips = čipy (karta Entity). */
   layout?: "normal" | "compact" | "minimal" | "chips" | "graph" | "player" | "eq" | "browse" | "picture" | "waste";
   /** Minimalistická podoba: ikona vpravo a posuvník vlevo, co posuvník ovládá, název a hodnota. */
-  minimal?: { swap?: boolean; control?: "dial" | "slider"; name?: boolean; value?: boolean; full?: boolean };
+  minimal?: { swap?: boolean; control?: "dial" | "slider"; name?: boolean; value?: boolean; full?: boolean; /** Nízká výška jako u Světla (návrh 48); bez volby běžná. */ height?: "low" };
   /** Tloušťky jednotlivých prvků: oblouk ovladače, posuvník jasu (zjednodušená podoba), posuvník. */
   sizes?: Partial<Record<"dial" | "dial_slider" | "slider", string | number>>;
   elements?: Partial<
@@ -186,7 +187,7 @@ export interface ModeCardConfig extends LovelaceCardConfig, StatusConfig, Device
   values?: ValueItem[];
   /** Řady tlačítek (režimy, Bílá / Barva…): šířka Auto / Pevná a animace (24. 11. 2026).
    *  Výchozí šířka Pevná, jen Termostat má výchozí Auto. */
-  buttons?: { width?: "auto" | "fixed"; animate?: boolean; highlight?: boolean; /** Barva vybrané položky bez pozadí (komentář 370; zatím jen Scény). */ highlight_color?: string };
+  buttons?: { width?: "auto" | "fixed" | "inline"; animate?: boolean; highlight?: boolean; /** Barva vybrané položky bez pozadí (komentář 370; zatím jen Scény). */ highlight_color?: string };
   /** Druhý oblouk ovladače: entita, rozsah a vlastní vzhled (tokeny dial-*); 24. 11. 2026. */
   second_entity?: string;
   second_min?: number;
@@ -206,6 +207,8 @@ export interface ModeCardConfig extends LovelaceCardConfig, StatusConfig, Device
   dial_type?: "round" | "slider";
   /** Pořadí částí pod záhlavím (editor Rozložení, přetahováním). */
   order?: CardSection[];
+  /** Vlastní popisky mezi částmi karty (koment O147); místo určuje order: „label:<id>“. */
+  captions?: CardLabel[];
   /**
    * Zobrazit / skrýt texty karty (23. 11. 2026, Obsah): false = skrýt. name = název, state = stav,
    * subtitle = podtitul, dial_name = popisek kruhového ovladače, slider_name = popisek posuvníku,
@@ -267,7 +270,18 @@ const iconSizeOf = (r: { iconSize?: string | number }): string | undefined => {
 };
 
 /** Části karty pod záhlavím, jejichž pořadí jde měnit. */
-export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "cells" | "waste" | "clock";
+export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "cells" | "waste" | "clock" | `label:${string}`;
+
+/** Popisek mezi částmi karty. */
+export interface CardLabel {
+  id: string;
+  text?: string;
+  font?: TextStyle;
+}
+
+/** Platné popisky karty a jejich části pro pořadí. */
+export const cardLabels = (v: unknown): CardLabel[] => (Array.isArray(v) ? v : []).filter((x): x is CardLabel => !!x && typeof x === "object" && /^\w+$/.test(String((x as CardLabel).id ?? "")));
+export const labelPart = (l: CardLabel): CardSection => `label:${l.id}`;
 export const CARD_SECTIONS: readonly CardSection[] = ["values", "dial", "presets", "slider", "effects", "members", "modes", "fan", "schedule", "graph", "more", "zones", "playback", "volume", "device", "eq", "volpresets", "group", "tv", "viz", "covers", "auto", "water", "chem", "devices", "camera", "rooms", "map", "progress", "wear", "photo", "hourly", "daily", "minutes", "range", "charge", "tires", "topview", "stats", "picture", "players", "favorites", "cells", "waste", "clock"];
 
 /** Výchozí pořadí: kruhový ovladač a předvolby nahoře; klasický posuvník ovladače pod předvolbami, svislý vlevo. */
@@ -278,7 +292,7 @@ export function defaultOrder(classicDial: boolean, verticalDial: boolean): CardS
 
 /** Pořadí z konfigurace doplněné o chybějící části (neznámé se zahodí). */
 export function partOrder(order: unknown, fallback: CardSection[]): CardSection[] {
-  const own = Array.isArray(order) ? (order.filter((p, i) => CARD_SECTIONS.includes(p as CardSection) && order.indexOf(p) === i) as CardSection[]) : [];
+  const own = Array.isArray(order) ? (order.filter((p, i) => (CARD_SECTIONS.includes(p as CardSection) || (String(p).startsWith("label:") && fallback.includes(p as CardSection))) && order.indexOf(p) === i) as CardSection[]) : [];
   return [...own, ...fallback.filter((p) => !own.includes(p))];
 }
 
@@ -354,6 +368,11 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     (which, v) => void this.setPair(which, v),
     () => this.liveDrag("dial"),
   );
+
+  /** Minimalistická podoba: ikony jsou v řadách částí (Světlo, ikona ke každému světlu), hlavní ikona odpadne. */
+  protected minimalOwnIcons(): boolean {
+    return false;
+  }
 
   /** Posílat hodnotu už během tažení (rolety, ventily a zámky až po puštění). */
   protected liveDrag(key: "dial" | "slider"): number | false {
@@ -1062,7 +1081,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     const id = this.config?.entity;
     const out: StatusChip[] = [];
     if (h?.chip && id && this.mainStatus() === "on" && inHours(h))
-      out.push({ kind: "custom", entity: id, name: this.t("confirm.chip_hours", { name: this.cardTitle(), from: h.from ?? "", to: h.to ?? "" }), icon: "mdi:clock-alert-outline", color: "var(--vi-status-warn, #ffb43a)", show: "always" });
+      out.push({ kind: "custom", entity: id, name: keepRange(this.t("confirm.chip_hours", { name: this.cardTitle(), from: h.from ?? "", to: h.to ?? "" })), icon: "mdi:clock-alert-outline", color: "var(--vi-status-warn, #ffb43a)", show: "always" });
     return [...out, ...this.deviceExtraChips()];
   }
 
@@ -1249,6 +1268,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     if (!c) return [];
     const fonts = c.fonts ?? {};
     const out: { selector: string; style: TextStyle | undefined; svg?: boolean }[] = this.textSpecs().map((s) => ({ selector: s.selector, style: fonts[s.id], svg: s.svg }));
+    for (const l of cardLabels(c.captions)) if (l.font) out.push({ selector: `.plabel[data-l="${l.id}"]`, style: l.font, svg: false });
     // Písmo dalších hodnot (název a hodnota), podle pořadí.
     (Array.isArray(c.values) ? c.values : []).forEach((v, i) => {
       if (!v?.fonts) return;
@@ -1266,9 +1286,14 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     return out;
   }
 
-  /** Nižší minimalistická podoba s přepínačem (Světlo, komenty O1–O3); ostatní karty beze změny. */
+  /** Nižší minimalistická podoba s přepínačem (Světlo vždy, komenty O1–O3; ostatní volbou minimal.height, návrh 48). */
   protected minimalTight(): boolean {
-    return false;
+    return this.config?.minimal?.height === "low";
+  }
+
+  /** Vypínač v nízké minimalistické podobě (Rolety a vrata ho nemají). */
+  protected minimalPower(): boolean {
+    return this.shown("power_button");
   }
 
   /** Posuvníky minimalistické podoby místo jednoho (Světlo: každá část svítidla svůj); undefined = jeden. */
@@ -1528,16 +1553,21 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     mainSlider: (vertical: boolean) => TemplateResult;
   }): TemplateResult {
     const defs = this.sectionDefaults(o.dialSlider && !o.compact, o.vDial);
-    const order = partOrder(this.config?.order, this.wearOn() && !defs.includes("wear") ? [...defs, "wear"] : defs).filter((p) =>
-      p === "dial" ? o.showDial : p === "presets" ? o.hasPresets : p === "slider" ? o.hasSlider : this.extraPart(p) !== nothing,
+    const labels = cardLabels(this.config?.captions);
+    const order = partOrder(this.config?.order, [...defs, ...(this.wearOn() && !defs.includes("wear") ? (["wear"] as CardSection[]) : []), ...labels.map(labelPart)]).filter((p) =>
+      p.startsWith("label:") ? true : p === "dial" ? o.showDial : p === "presets" ? o.hasPresets : p === "slider" ? o.hasSlider : this.extraPart(p) !== nothing,
     );
     const anyV = o.vSlider || o.vDial;
     const groupable = (p: CardSection) => (p === "dial" && o.roundDial) || p === "presets";
     const vertical = (p: CardSection) => (p === "dial" && !o.roundDial && o.vDial) || (p === "slider" && o.vSlider);
     const body = (ps: CardSection[]) =>
       html`<div class="body controls ${ps.length === 2 ? "" : "single"}" part="body">${ps.map((p) => (p === "dial" ? o.dialTpl : o.presetsTpl))}</div>`;
+    const label = (p: CardSection) => {
+      const l = labels.find((x) => labelPart(x) === p);
+      return html`<div class="plabel" part="label" data-l=${l?.id ?? ""}>${l?.text || this.t("editor.label_item")}</div>`;
+    };
     const row = (p: CardSection) =>
-      p === "dial" || p === "slider"
+      p.startsWith("label:") ? label(p) : p === "dial" || p === "slider"
         ? html`<div class="controls">${p === "slider" ? this.sliderHeader() : nothing}${p === "dial" ? o.dialSliderTpl(false) : (this.sliderReplace() ?? o.mainSlider(false))}</div>`
         : html`<div class="controls">${this.extraPart(p)}</div>`;
     // Úseky: tělo (ovladač + předvolby), řada se svislými posuvníky, nebo vodorovný posuvník.
@@ -1651,8 +1681,13 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     const swLook = switchLook((n) => this.tokenValue(n));
     const swFace = switchFace(swLook, o.on, { on: this.t("looks.sw_on"), off: this.t("looks.sw_off") });
     const swAnim = c.switch_rules_off ? undefined : ruleStyle(pickRule(c.switch_rules, this.hass, c.entity));
+    // Skrytá hlavní ikona (token icon-visible): ťuknutí a podržení ikony přejde na název.
+    // Se skrytým názvem ikona zůstane, jinak by karta neměla čím zapnout (21. 12. 2026).
+    const noIcon = (this.tokenValue("icon-visible") === "off" || this.minimalOwnIcons()) && m.name !== false;
+    const ip = press(iconG.tap, iconG.hold);
+    const nameTaps = noIcon && !!(iconG.tap || iconG.hold);
     return html`<div
-      class="card min ${tight ? "tight" : ""} ${cardTaps ? "taps" : ""} ${o.on ? "on" : "off"} ${o.unavailable ? "unavailable" : ""} ${m.swap ? "swap" : ""}"
+      class="card min ${tight ? "tight" : ""} ${tight && m.height === "low" && !this.minimalPower() ? "nosw" : ""} ${noIcon ? "noic" : ""} ${cardTaps ? "taps" : ""} ${o.on ? "on" : "off"} ${o.unavailable ? "unavailable" : ""} ${m.swap ? "swap" : ""}"
       part="card"
       style=${this.cardStyle() + this.selBgStyle()}
       @pointerdown=${onCard(cp.down)}
@@ -1664,14 +1699,29 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     >
       <div class="mtop">
         ${m.name !== false
-          ? html`<span
-              class="mname"
-              part="title"
-              role=${cardTaps ? "button" : nothing}
-              tabindex=${cardTaps ? 0 : nothing}
-              @keydown=${cardTaps ? cp.keydown : nothing}
-              >${o.title}</span
-            >`
+          ? nameTaps
+            ? html`<span
+                class="mname clickable"
+                part="title"
+                role="button"
+                tabindex="0"
+                @pointerdown=${ip.down}
+                @pointermove=${ip.move}
+                @pointerup=${ip.up}
+                @pointercancel=${ip.up}
+                @click=${ip.click}
+                @contextmenu=${ip.contextmenu}
+                @keydown=${ip.keydown}
+                >${o.title}</span
+              >`
+            : html`<span
+                class="mname"
+                part="title"
+                role=${cardTaps ? "button" : nothing}
+                tabindex=${cardTaps ? 0 : nothing}
+                @keydown=${cardTaps ? cp.keydown : nothing}
+                >${o.title}</span
+              >`
           : html`<span></span>`}
         ${!parts && m.value !== false && (num || this.minimalValue() !== undefined)
           ? html`<span
@@ -1686,12 +1736,12 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
               @click=${vp.click}
               @contextmenu=${vp.contextmenu}
               @keydown=${vp.keydown}
-              >${!num ? this.minimalValue() : o.on ? `${value}${num.unit ? ` ${num.unit}` : ""}` : this.minimalOffText()}</span
+              ><span class="mvt">${!num ? this.minimalValue() : o.on ? `${value}${num.unit ? ` ${num.unit}` : ""}` : this.minimalOffText()}</span></span
             >`
           : nothing}
       </div>
       <div class="mrow">
-        ${renderTile(
+        ${noIcon ? nothing : renderTile(
           {
             icon: o.main?.icon ?? o.icon,
             tileRanim: this.iconRanim(),
@@ -1713,7 +1763,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
         )}
         <div class="mslider controls ${parts ? "mparts" : ""}">${slider}</div>
       </div>
-      ${tight && this.shown("power_button")
+      ${tight && this.minimalPower()
         ? html`<div class="btns">
             <button
               type="button"
@@ -2087,37 +2137,15 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     consumableStyles,
     pictureStyles,
     css`
+      /* Vlastní popisek mezi částmi karty (koment O147): blíž k části pod ním. */
+      .plabel {
+        margin: ${tv("space-section")} 0 calc(${tv("space-gap-small")} - ${tv("space-section")});
+        font-size: ${tv("font-size-body")};
+        font-weight: ${tv("font-weight-label")};
+        overflow-wrap: anywhere;
+      }
       /* Mini graf (Přepínač, Režim; vzhled grafu Termostatu a Senzoru). */
-      /* Kolotoč předvoleb (návrh 33, bod 1): stejný jako u Scén a Entit. */
-      .pwheel-panel {
-        margin-top: ${tv("space-gap")};
-        border: ${tv("border-width")} solid ${tv("color-panel-border")};
-        border-radius: ${tv("radius-panel")};
-        background: ${tv("color-panel")};
-      }
-      .pwheel {
-        display: grid;
-        grid-template-columns: 100%;
-        justify-items: center;
-        align-items: center;
-        overflow: hidden;
-        /* Odsazení uvnitř ořezu: animace podle stavu (záře) se nahoře a dole neořízne (#474). */
-        padding: ${tv("space-panel")} 0;
-        touch-action: pan-y;
-        user-select: none;
-        perspective: calc(${tv("size-touch")} * 14);
-        -webkit-mask-image: linear-gradient(90deg, transparent, #000 ${tv("space-panel")}, #000 calc(100% - ${tv("space-panel")}), transparent);
-        mask-image: linear-gradient(90deg, transparent, #000 ${tv("space-panel")}, #000 calc(100% - ${tv("space-panel")}), transparent);
-        cursor: grab;
-      }
-      .pwheel.drag {
-        cursor: grabbing;
-      }
-      .pwheel > * {
-        grid-area: 1 / 1;
-        will-change: transform, opacity;
-        max-width: min(calc(${tv("size-touch")} * 4), 46%);
-      }
+      /* Kolotoč předvoleb: panel a pás v partsWheelStyles (parts/parts-styles.ts). */
       .pwheel .preset {
         width: auto;
         justify-content: center;

@@ -80,7 +80,7 @@ export class ViPhotoCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width", "header_place", "presets_place"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width", "header_place", "presets_place"]) this.set(k, undefined);
   }
 
   private folders(): string[] {

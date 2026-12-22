@@ -95,10 +95,12 @@ export function segmentedField<T extends string>(o: {
   value: T;
   options: { value: T; label: string }[];
   ess?: boolean;
+  /** Od úrovně Základní (v Nezbytné skryté). */
+  bas?: boolean;
   onChange: (v: T) => void;
 }): TemplateResult {
   return html`
-    <div class="field ${o.ess ? "lv-ess" : ""}">
+    <div class="field ${o.ess ? "lv-ess" : o.bas ? "lv-bas" : ""}">
       <span class="label" id="seg-${o.label}">${o.label}</span>
       <div class="seg" role="radiogroup" aria-label=${o.label}>
         ${o.options.map(

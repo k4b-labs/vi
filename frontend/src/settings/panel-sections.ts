@@ -265,6 +265,52 @@ const scaled = (k: number) =>
     Record<TokenName, string | undefined>
   >;
 
+/**
+ * Hustota plynule (koment O56, 21. 12. 2026): posuvník 0–100, body 25 / 50 / 75 = Kompaktní / Normální /
+ * Prostorná, okraje o 15 % hustší než Kompaktní a o 15 % prostornější než Prostorná.
+ */
+const DENSITY: Record<"space-card" | "space-gap" | "space-section" | "space-row", number[]> = {
+  "space-card": [13 * 0.85, 13, 18, 24, 24 * 1.15],
+  "space-gap": [10 * 0.85, 10, 14, 18, 18 * 1.15],
+  "space-section": [12 * 0.85, 12, 16, 20, 20 * 1.15],
+  "space-row": [9 * 0.85, 9, 12, 15, 15 * 1.15],
+};
+const densityAt = (pos: number, a: number[]): number => {
+  const x = Math.max(0, Math.min(100, pos)) / 25;
+  const i = Math.min(3, Math.floor(x));
+  return a[i] + (a[i + 1] - a[i]) * (x - i);
+};
+function densitySlider(c: PanelCtx): TemplateResult {
+  const card = parseFloat(now(c, "space-card")) || 18;
+  const a = DENSITY["space-card"];
+  let pos = 50;
+  for (let i = 0; i < 4; i++) if (card >= a[i] && card <= a[i + 1]) pos = (i + (card - a[i]) / (a[i + 1] - a[i])) * 25;
+  if (card < a[0]) pos = 0;
+  if (card > a[4]) pos = 100;
+  pos = Math.round(pos / 5) * 5;
+  return html`<div class="field">
+    <label class="label" for="vi-density">${c.t("panel2.density_fine")}: ${Math.round((card / 18) * 100)} %</label>
+    <input
+      id="vi-density"
+      type="range"
+      min="0"
+      max="100"
+      step="5"
+      list="vi-density-marks"
+      .value=${String(pos)}
+      @change=${(e: Event) => {
+        const p = Number((e.target as HTMLInputElement).value);
+        const px = (n: number) => `${Math.round(n * 2) / 2}px`;
+        patch(
+          c,
+          resolved(c, Object.fromEntries(Object.entries(DENSITY).map(([k, arr]) => [k, p === 50 ? undefined : px(densityAt(p, arr))])) as Partial<Record<TokenName, string | undefined>>),
+        );
+      }}
+    />
+    <datalist id="vi-density-marks"><option value="25"></option><option value="50"></option><option value="75"></option></datalist>
+  </div>`;
+}
+
 export function renderShapeTab(c: PanelCtx): TemplateResult {
   return html`
     ${block(
@@ -280,11 +326,11 @@ export function renderShapeTab(c: PanelCtx): TemplateResult {
     ${block(
       c.t("panel2.density"),
       c.t("panel2.density_hint"),
-      presets(c, c.t("panel2.density"), [
+      html`${presets(c, c.t("panel2.density"), [
         { id: "density_compact", tokens: { "space-card": "13px", "space-gap": "10px", "space-section": "12px", "space-row": "9px" } },
         { id: "density_normal", tokens: { "space-card": undefined, "space-gap": undefined, "space-section": undefined, "space-row": undefined } },
         { id: "density_airy", tokens: { "space-card": "24px", "space-gap": "18px", "space-section": "20px", "space-row": "15px" } },
-      ]),
+      ])}${densitySlider(c)}`,
     )}
     ${block(
       c.t("panel2.border"),

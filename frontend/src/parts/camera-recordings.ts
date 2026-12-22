@@ -8,7 +8,7 @@ import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "../core/types";
 import { localize } from "../core/localize";
 import { tv } from "../tokens/tokens";
-import { browseMedia, matchCamera, recordingsRoot, resolveMedia, type MediaItem } from "./camera-events";
+import { AuthThumbs, browseMedia, matchCamera, recordingsRoot, resolveMedia, type MediaItem } from "./camera-events";
 
 export const CAMERA_RECORDINGS = "vi-camera-recordings";
 
@@ -55,12 +55,12 @@ export class ViCameraRecordings extends LitElement {
       const path = [root];
       // Složka kamery (v prvních dvou úrovních), ať je hned vidět jen tahle kamera.
       const name = this.config.name ?? String(this.hass?.states?.[this.config.entity ?? ""]?.attributes?.friendly_name ?? "");
-      let cam = this.config.entity ? matchCamera(root.children, this.config.entity, name) : undefined;
+      let cam = this.config.entity ? matchCamera(root.children, this.config.entity, name, this.hass) : undefined;
       if (!cam && this.config.entity && root.children?.length === 1 && root.children[0].can_expand) {
         const one = await browseMedia(this.hass, root.children[0].media_content_id);
         if (one) {
           path.push(one);
-          cam = matchCamera(one.children, this.config.entity, name);
+          cam = matchCamera(one.children, this.config.entity, name, this.hass);
         }
       }
       if (cam) {
@@ -84,6 +84,18 @@ export class ViCameraRecordings extends LitElement {
     const next = await browseMedia(this.hass, item.media_content_id);
     this.loading = false;
     if (next) this.path = [...this.path, next];
+  }
+
+  /** Náhledy za přihlášením (koment O97): sdílený díl AuthThumbs. */
+  private thumbs = new AuthThumbs(() => this.requestUpdate());
+
+  private thumbSrc(url: string): string | undefined {
+    return this.thumbs.src(this.hass, url);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.thumbs.clear();
   }
 
   private back(): void {
@@ -117,7 +129,7 @@ export class ViCameraRecordings extends LitElement {
             : html`<div class="list" role="list">
                 ${clips.map(
                   (k) => html`<button type="button" role="listitem" class="row ${this.playing?.title === k.title ? "on" : ""}" @click=${() => void this.open(k)}>
-                    ${k.thumbnail ? html`<img src=${k.thumbnail} alt="" loading="lazy" @error=${(e: Event) => ((e.target as HTMLElement).style.visibility = "hidden")} />` : html`<span class="noimg"></span>`}
+                    ${k.thumbnail && this.thumbSrc(k.thumbnail) ? html`<img src=${this.thumbSrc(k.thumbnail)!} alt="" loading="lazy" @error=${(e: Event) => ((e.target as HTMLElement).style.visibility = "hidden")} />` : html`<span class="noimg"></span>`}
                     <span class="rt">${k.title}</span>
                     <span class="play" aria-hidden="true">▶</span>
                   </button>`,

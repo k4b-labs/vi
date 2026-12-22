@@ -18,7 +18,7 @@ from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from . import boost, support, tvguard, websocket
+from . import boost, support, timed_cover, tvguard, websocket
 from .store import ViSettings
 from .websocket import DATA_SETTINGS
 from .const import (
@@ -35,6 +35,8 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+PLATFORMS = ["cover"]
+
 DATA_STATIC = f"{DOMAIN}_static_registered"
 DATA_JS_URL = f"{DOMAIN}_js_url"
 
@@ -47,6 +49,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     websocket.async_register(hass)
     await boost.async_setup(hass)
     await tvguard.async_setup(hass)
+    # Rolety s polohou podle času (koment O86): entity platformy cover.
+    await timed_cover.async_setup(hass)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await support.async_setup_support(hass, DOMAIN, "Vi")
 
     js_file = Path(__file__).parent / FRONTEND_DIR / FRONTEND_FILE
@@ -93,6 +98,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Uvolní integraci při odebrání nebo znovunačtení."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    if (mgr := hass.data.pop(timed_cover.DATA_TIMED, None)) is not None:
+        mgr.unload()
     if js_url := hass.data.pop(DATA_JS_URL, None):
         frontend.remove_extra_js_url(hass, js_url)
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)

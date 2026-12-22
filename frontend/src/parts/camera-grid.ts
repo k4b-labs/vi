@@ -2,9 +2,12 @@
 // pohybu. Kamera (cameras:) i Zabezpečení (cameras:) ho používají stejně. Rozložení: auto (podle počtu
 // a šířky karty: 2 vedle sebe, 2×2, 3×2, 3×3; na úzké kartě méně sloupců), row (vedle sebe), column
 // (pod sebou), nebo pevný počet sloupců 2–4. Ťuknutí / podržení řeší karta (onTap, onHold).
-import { css, html, type TemplateResult } from "lit";
+import { css, html, nothing, unsafeCSS, type TemplateResult } from "lit";
 import type { HassEntity, HomeAssistant } from "../core/types";
 import { press } from "./press";
+import type { CameraStream } from "./camera-view";
+import { cameraRatio } from "./camera-view";
+import { GRID_COLS, gridBoxes, gridOrder, gridRows, type GridBox } from "../core/grid-layout";
 import { tv } from "../tokens/tokens";
 
 export interface CameraItem {
@@ -18,9 +21,24 @@ export interface CameraItem {
   ptz?: Record<string, unknown>;
   /** Přepínače této kamery (jako `presets` karty) – v okně s živým obrazem a na zvětšené kameře. */
   presets?: unknown[];
+  /** Vlastní rozmístění (`grid: custom`): sloupec, řádek, šířka a výška v mřížce 12 sloupců. */
+  cell?: GridBox;
 }
 
-export type CameraGridLayout = "auto" | "row" | "column" | 2 | 3 | 4;
+export type CameraGridLayout = "auto" | "row" | "column" | "custom" | 2 | 3 | 4;
+
+/** Poměr stran políčka vlastního rozmístění jako číslo (`auto` = 16 : 9). */
+export function cellRatio(ratio: string | undefined): number {
+  const [w, h] = cameraRatio(ratio).split("/").map(Number);
+  return w / h;
+}
+
+/** Vlastní rozmístění: kamery v pořadí shora a zleva i s buňkami (jen pro `grid: custom`). */
+export function placedCameras(items: CameraItem[], layout: CameraGridLayout | undefined): CameraItem[] {
+  if (layout !== "custom") return items;
+  const boxes = gridBoxes(items.map((x) => x.cell));
+  return gridOrder(boxes).map((i) => ({ ...items[i], cell: boxes[i] }));
+}
 
 /** Seznam kamer z konfigurace (řetězec = entita); bez entity se vynechá. */
 export function cameraItems(raw: unknown): CameraItem[] {
@@ -47,6 +65,11 @@ export function renderCameraGrid(o: {
   ratio?: string;
   fit?: "cover" | "contain";
   refresh?: number;
+  /** Živé náhledy (koment O82: Živý obraz platí i v mřížce). */
+  live?: boolean;
+  /** Štítek obrazu vlevo nahoře (Živě / čas snímku, koment O116). */
+  badge?: boolean;
+  stream?: CameraStream;
   label: string;
   texts: { live: string; off: string; failed: string; at: (time: string) => string };
   name: (item: CameraItem) => string;
@@ -54,14 +77,25 @@ export function renderCameraGrid(o: {
   onHold?: (item: CameraItem, index: number) => void;
   /** Malé náhledy (Zabezpečení): menší název. */
   small?: boolean;
+  /** Vlastní rozmístění přesně podle nákresu i na úzké kartě (náhled v editoru). */
+  exact?: boolean;
+  /** Lišta tlačítek po najetí myší (sdílený díl camera-bar, koment O98) a zvuk živého obrazu. */
+  bar?: (item: CameraItem, index: number) => TemplateResult | typeof nothing;
+  sound?: { on: string; off: string };
 }): TemplateResult {
   const cols = gridColumns(o.layout, o.items.length);
-  return html`<div class="cgrid ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${cols > 2 ? "many" : ""}" part="camera-grid" role="group" aria-label=${o.label} style="--_cols:${cols}">
+  // Vlastní rozmístění: `items` přišly z placedCameras (každá má buňku).
+  const boxes = o.layout === "custom" && o.items.every((x) => x.cell) ? o.items.map((x) => x.cell!) : undefined;
+  const ratio = cellRatio(o.ratio);
+  const free = boxes ? `free m${Math.min(4, ...boxes.map((b) => b.w))} ${o.exact ? "exact" : ""}` : "";
+  const freeStyle = boxes ? `--_rows:${gridRows(boxes)};--_ar:${(GRID_COLS * ratio) / Math.max(1, gridRows(boxes))}` : "";
+  return html`<div class="cgrid ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${!boxes && cols > 2 ? "many" : ""} ${free}" part="camera-grid" role="group" aria-label=${o.label} style="--_cols:${cols};${freeStyle}">
     ${o.items.map((it, i) => {
       const p = press(o.onTap ? () => o.onTap!(it, i) : undefined, o.onHold ? () => o.onHold!(it, i) : undefined);
       const motion = it.motion_entity ? isOn(o.hass?.states?.[it.motion_entity]) : false;
       return html`<div
-        class="ccell ${motion ? "motion" : ""}"
+        style=${boxes ? cellStyle(boxes[i], ratio) : nothing}
+        class="ccell ${motion ? "motion" : ""} ${o.bar ? "cbar-host" : ""} ${o.sound ? "snd" : ""}"
         role="button"
         tabindex="0"
         aria-label=${o.name(it)}
@@ -73,12 +107,30 @@ export function renderCameraGrid(o: {
         @contextmenu=${p.contextmenu}
         @keydown=${p.keydown}
       >
-        <vi-camera-view .hass=${o.hass} .entity=${it.entity} .refresh=${o.refresh ?? 10} .fit=${o.fit ?? "cover"} .ratio=${o.ratio ?? "16:9"} .badge=${false} .texts=${{ ...o.texts, off: "", failed: "" }}></vi-camera-view>
-        <span class="cname" part="camera-name">${o.name(it)}</span>
+        <vi-camera-view .hass=${o.hass} .entity=${it.entity} .refresh=${o.refresh ?? 10} .live=${!!o.live} .stream=${o.stream ?? "auto"} .fill=${!!boxes} .fit=${o.fit ?? "cover"} .ratio=${o.ratio ?? "16:9"} .badge=${!!o.badge} .texts=${{ ...o.texts, off: "", failed: "" }} .sound=${!!o.sound} .soundTexts=${o.sound ?? { on: "", off: "" }}></vi-camera-view>
+        <span class="cname" part="camera-name">${o.name(it)}</span>${o.bar ? o.bar(it, i) : nothing}
       </div>`;
     })}
   </div>`;
 }
+
+/** Úzká karta: nejmenší buňky by nebyly čitelné, proto 2 sloupce – buňky přes půl karty zůstanou přes celou šířku. */
+const narrow = (px: number, cls: string) => css`
+  @container (max-width: ${unsafeCSS(px)}px) {
+    .cgrid.free.${unsafeCSS(cls)}:not(.exact) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      aspect-ratio: auto;
+    }
+    .free.${unsafeCSS(cls)}:not(.exact) > .ccell {
+      grid-column: span var(--_s);
+      grid-row: auto;
+      aspect-ratio: var(--_car);
+    }
+  }
+`;
+
+const cellStyle = (b: GridBox, ratio: number) => `--_c:${b.x + 1} / span ${b.w};--_r:${b.y + 1} / span ${b.h};--_s:${b.w > GRID_COLS / 2 ? 2 : 1};--_car:${(b.w * ratio) / b.h}`;
 
 export const cameraGridStyles = css`
   .cgrid {
@@ -131,10 +183,24 @@ export const cameraGridStyles = css`
     }
   }
   @container (max-width: 220px) {
-    .cgrid:not(.row) {
+    .cgrid:not(.row):not(.free) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* Vlastní rozmístění (koment O137): 12 sloupců, buňky podle nákresu z editoru. */
+  .cgrid.free {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--_rows), minmax(0, 1fr));
+    aspect-ratio: var(--_ar);
+  }
+  .free > .ccell {
+    grid-column: var(--_c);
+    grid-row: var(--_r);
+    min-height: 0;
+  }
+  ${narrow(440, "m2")}
+  ${narrow(300, "m3")}
+  ${narrow(220, "m4")}
   .cgrid.row {
     grid-template-columns: none;
     grid-auto-flow: column;

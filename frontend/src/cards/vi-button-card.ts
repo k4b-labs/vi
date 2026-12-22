@@ -34,10 +34,15 @@ export interface ButtonCardConfig extends ModeCardConfig {
   texts?: ModeCardConfig["texts"] & { changed?: boolean };
   /** Ústředna alarmu: který režim ťuknutí zajistí (výchozí Pryč); zajištěnou odjistí (návrh 38, bod 7). */
   alarm_mode?: AlarmMode;
+  /** Kdo smí tlačítko ovládat (id uživatelů HA); bez seznamu všichni (koment O141). */
+  allowed_users?: string[];
 }
 
 /** Entity, které se spouští (odezva spuštění). */
 const RUN_LIKE = ["scene", "script", "button", "input_button", "automation"];
+
+/** Zvolená šířka od poloviny výš: tlačítko přes celou šířku, ikona vlevo a texty vedle ní (koment O126). */
+export const buttonWide = (c: ButtonCardConfig): boolean => ["half", "two_thirds", "full"].includes(String(c.width));
 
 /** Co tlačítko ukazuje: texts (Obsah), jinak starší show / show_name. Vždy aspoň ikona nebo stav. */
 export function buttonShows(c: ButtonCardConfig): { icon: boolean; state: boolean; name: boolean } {
@@ -45,7 +50,7 @@ export function buttonShows(c: ButtonCardConfig): { icon: boolean; state: boolea
   let icon = c.texts?.icon ?? show !== "state";
   const state = c.texts?.state ?? show !== "icon";
   if (!icon && !state) icon = true;
-  return { icon, state, name: c.texts?.name ?? c.show_name === true };
+  return { icon, state, name: c.texts?.name ?? c.show_name ?? buttonWide(c) };
 }
 
 /** Texty tlačítka pro Vzhled → Písmo. */
@@ -147,9 +152,13 @@ export class ViButtonCard extends ViModeCard {
     const fb = this.runMode();
     const running = fb && scriptRunning(this.hass, c.entity);
     const flash = fb ? this.runFb.get("b") : undefined;
-    const icon = fb ? runIcon(baseIcon, flash, running) : baseIcon;
+    // Bez oprávnění: zámek místo ikony a „Nemáte oprávnění“ místo stavu.
+    const denied = this.controlDenied();
+    const icon = denied ? "mdi:lock-outline" : fb ? runIcon(baseIcon, flash, running) : baseIcon;
     const rf = fb ? `${running ? "rf-run" : ""} ${flash ? `rf-${flash}` : ""}` : "";
-    const shows = buttonShows(c);
+    const shown = buttonShows(c);
+    // Skrytá hlavní ikona (token icon-visible, Nastavení Vi nebo Vzhled → Ikony): tlačítko ukáže hodnotu.
+    const shows = this.tokenValue("icon-visible") === "off" ? { ...shown, icon: false } : shown;
     // Zaseknutý zámek ukáže stav vždy (červeně), i když tlačítko jinak jen ikonu.
     const jammed = (this.isLock() && st?.state === "jammed") || (this.isAlarm() && st?.state === "triggered");
     const g = this.gestures("icon", c.entity, title, c.entity ? () => void this.togglePower() : undefined);
@@ -159,15 +168,19 @@ export class ViButtonCard extends ViModeCard {
     // Zapnuto / vypnuto přeloženě, jinak hodnota entity (např. 21,5 °C).
     const raw = st?.state === "on" || st?.state === "off" ? this.stateText(status) : this.isLock() ? this.locker.word(c.entity) : this.isAlarm() ? this.alarm.word(c.entity) : stateText(st, this.hass) || this.stateText(status);
     // Vlastní text stavu ({state}) jen u dostupné entity.
-    const value = c.state_text && !unavailable ? c.state_text.replace(/\{state\}/g, raw) : raw;
+    const value = denied ? this.t("card.denied") : c.state_text && !unavailable ? c.state_text.replace(/\{state\}/g, raw) : raw;
     // Obrys karty: podle dlaždice ikony (výchozí), podle zaoblení karty, nebo vlastní.
     const from = this.tokenValue("radius-button-from");
     const outline = from === "card" ? "" : from === "custom" ? "o-custom" : "o-icon";
     const mode = from === "card" || from === "custom" ? from : "icon";
     if (this.getAttribute("data-outline") !== mode) this.setAttribute("data-outline", mode);
     const vp = press(g.tap, hold);
+    const wide = buttonWide(c);
+    const state = shows.icon && (shows.state || jammed || (denied && shows.name)) ? html`<span class="bstate" part="state">${value}</span>` : nothing;
+    const name = shows.name ? html`<span class="bname" part="title">${title}</span>` : nothing;
+    const extra = this.renderExtra(c, st?.last_changed);
     const card = html`<div
-      class="card btn ${outline} ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""} ${ra.cls} ${rf} ${jammed ? "lk-jam" : ""}"
+      class="card btn ${wide ? "wide" : ""} ${outline} ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""} ${ra.cls} ${rf} ${jammed ? "lk-jam" : ""}"
       part="card"
       style="${this.cardStyle()};${ra.style}"
     >
@@ -181,11 +194,11 @@ export class ViButtonCard extends ViModeCard {
               iconLight: look.light,
               iconLevel: look.level,
               classicIcons: this.tokenValue("icon-style") === "classic",
-              image: c.image,
+              image: denied ? undefined : c.image,
               title,
               stateText: "",
               buttons: [],
-              infoLabel: title,
+              infoLabel: denied ? `${title} – ${this.t("card.denied")}` : title,
             },
             g.tap,
             hold,
@@ -203,13 +216,13 @@ export class ViButtonCard extends ViModeCard {
           >
             ${value}
           </button>`}
-      ${shows.icon && (shows.state || jammed) ? html`<span class="bstate" part="state">${value}</span>` : nothing}
-      ${shows.name ? html`<span class="bname" part="title">${title}</span>` : nothing}
-      ${this.renderExtra(c, st?.last_changed)}
+      ${wide
+        ? html`<div class="btxt" @pointerdown=${vp.down} @pointermove=${vp.move} @pointerup=${vp.up} @pointercancel=${vp.up} @click=${vp.click} @contextmenu=${vp.contextmenu}>${name}${state}${extra}</div>`
+        : html`${state}${name}${extra}`}
       ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}${this.locker.render()}${this.alarm.render()}
     </div>`;
     // Obrys podle ikony / vlastní: karta jen kolem obsahu, uprostřed buňky, záře kolem ní.
-    return mode === "card" ? card : html`<div class="bshape">${this.renderAura()}${card}</div>`;
+    return mode === "card" ? card : html`<div class="bshape ${wide ? "wide" : ""}">${this.renderAura()}${card}</div>`;
   }
 
   /** Kdy se změnil stav a nejvýš dvě Další hodnoty malým písmem (návrh 30, body 9 a 11). */
@@ -262,6 +275,36 @@ export class ViButtonCard extends ViModeCard {
       .card.btn.o-custom {
         padding: ${tv("space-button-gap")};
         border-radius: var(--_brad);
+      }
+      /* Přes celou šířku (koment O126): ikona vlevo, název a stav vedle ní; ťuknutí platí i na texty. */
+      .bshape.wide {
+        width: 100%;
+      }
+      .card.btn.wide {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: ${tv("space-gap")};
+      }
+      .btxt {
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: ${tv("space-status-top")};
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .btxt .bname {
+        font-size: ${tv("font-size-title")};
+        font-weight: ${tv("font-weight-title")};
+      }
+      .btxt .bvals {
+        justify-content: flex-start;
       }
       .bshape .aura {
         border-radius: var(--_brad);

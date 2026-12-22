@@ -10,6 +10,16 @@ A heat recovery ventilation unit with a `fan` entity: the level on a slider, the
 
 <p align="center"><img src="../snimky/navod-ventilation-en.png" width="380" alt="Ventilation card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-ventilation-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-ventilation-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-ventilation-4-en.jpg" height="300" alt="">
+</p>
+
+## Your own house in the diagram
+
+The unit diagram shows the ducts to the rooms – and can use **a picture of your own house** (*Diagram → Own house picture*). With **✎ Edit schema** you place the rooms and air paths where they really are.
+
 ## What it can do
 
 - **Efficiency** computed from the temperatures or from a sensor.
@@ -70,6 +80,16 @@ Timed Boost needs the Vi integration running; check Settings → Devices & servi
 Rekuperační jednotka s entitou `fan`: výkon na posuvníku, předvolby jednotky, čtyři teploty vzduchu s účinností, CO₂ a vlhkost a schéma s místnostmi.
 
 <p align="center"><img src="../snimky/navod-ventilation-cs.png" width="380" alt="Karta Rekuperace"></p>
+
+<p align="center">
+  <img src="../snimky/navod-ventilation-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-ventilation-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-ventilation-4-cs.jpg" height="300" alt="">
+</p>
+
+## Váš dům ve schématu
+
+Schéma jednotky ukazuje rozvody vzduchu do místností – a může použít **obrázek vašeho domu** (*Schéma → Vlastní obrázek domu*). Přes **✎ Upravit schéma** rozmístíte místnosti a cesty vzduchu tam, kde opravdu jsou.
 
 ## Co umí
 

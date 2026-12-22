@@ -10,6 +10,12 @@ Fan, air purifier or humidifier in one card: speed (dial or slider), presets, os
 
 <p align="center"><img src="../snimky/navod-fan-en.png" width="380" alt="Fan"></p>
 
+<p align="center">
+  <img src="../snimky/navod-fan-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-fan-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-fan-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Speed** on a slider or a dial, **presets**, oscillation and direction.
@@ -22,7 +28,7 @@ Fan, air purifier or humidifier in one card: speed (dial or slider), presets, os
 
 - **Normal** – everything above, the default.
 - **Compact** (`layout: compact`) – one row with a slider.
-- **Minimal** (`layout: minimal`) – a small tile.
+- **Minimal** (`layout: minimal`) – a small tile. With *Height → Low* (`minimal: { height: low }`) the name, value and power switch (can be hidden) share one line and the slider sits below next to a smaller icon.
 
 ## In the editor
 
@@ -57,6 +63,7 @@ Presets, oscillation and direction show up when the fan supports them; the senso
 | `scales` | Ideal-zone scales under the values (default `true`). |
 | `consumables`, `consumables_show`, `consumables_low` | Consumable parts list: own list, which to show (`low` / `all` / `hidden`) and the wear threshold in % (default 10). |
 | `layout` | `compact` (one row with the dial replaced by a slider) or `minimal` (small tile). |
+| `minimal.height` | `low` = lower minimal layout: name and value in one line, slider below next to a smaller icon. |
 
 Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
 
@@ -93,6 +100,12 @@ Ventilátor, čistička vzduchu nebo zvlhčovač v jedné kartě: rychlost (ovla
 
 <p align="center"><img src="../snimky/navod-fan-cs.png" width="380" alt="Karta Ventilátor"></p>
 
+<p align="center">
+  <img src="../snimky/navod-fan-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-fan-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-fan-4-cs.jpg" height="300" alt="">
+</p>
+
 ## Co umí
 
 - **Rychlost** na posuvníku nebo ovladači, **předvolby**, kmitání a směr.
@@ -105,7 +118,7 @@ Ventilátor, čistička vzduchu nebo zvlhčovač v jedné kartě: rychlost (ovla
 
 - **Normální** – vše uvedené výše, výchozí.
 - **Zjednodušená** (`layout: compact`) – jeden řádek s posuvníkem.
-- **Minimalistická** (`layout: minimal`) – malá dlaždice.
+- **Minimalistická** (`layout: minimal`) – malá dlaždice. S volbou *Výška → Nízká* (`minimal: { height: low }`) je název, hodnota a vypínač (jde skrýt) v jednom řádku a pod ním posuvník vedle menší ikony.
 
 ## V editoru
 
@@ -140,6 +153,7 @@ Předvolby, kmitání a směr se ukážou, když je ventilátor umí; čidla té
 | `scales` | Stupnice ideální zóny pod hodnotami (výchozí `true`). |
 | `consumables`, `consumables_show`, `consumables_low` | Spotřební díly: vlastní seznam, co ukázat (`low` / `all` / `hidden`) a práh opotřebení v % (výchozí 10). |
 | `layout` | `compact` (jeden řádek, posuvník místo ovladače) nebo `minimal` (malá dlaždice). |
+| `minimal.height` | `low` = nižší minimalistická podoba: název a hodnota v jednom řádku, pod nimi posuvník vedle menší ikony. |
 
 Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).
 

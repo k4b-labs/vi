@@ -10,6 +10,12 @@ A settings window built from rows in groups: switches, values with − / +, pick
 
 <p align="center"><img src="../snimky/navod-settings-en.png" width="380" alt="Settings window card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-settings-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-settings-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-settings-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Schedule:** rows from – to with arrows and buttons of days, each with its own entity.
@@ -71,6 +77,12 @@ Two entities for the times (`select` or `input_datetime`) and optionally a switc
 Okno s nastavením poskládané z řádků ve skupinách: přepínače, hodnoty s − / +, výběry, režimy, rozvrhy a graf. Dáš ho na nástěnku, do popupu, nebo ho otevřeš z karty Topení.
 
 <p align="center"><img src="../snimky/navod-settings-cs.png" width="380" alt="Karta Okno nastavení"></p>
+
+<p align="center">
+  <img src="../snimky/navod-settings-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-settings-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-settings-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

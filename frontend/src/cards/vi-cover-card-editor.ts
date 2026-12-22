@@ -7,12 +7,14 @@
 import type { StatusKind } from "../parts/status-chips";
 import { windowField } from "../editor/window-field";
 import { windowIds } from "../parts/window-sensor";
+import { renderTextStyle } from "../editor/font-settings";
+import { hasTextStyles, type TextSpec } from "../core/text-styles";
 import { html, nothing, type TemplateResult } from "lit";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import { COVER_DOMAINS, COVER_PRESETS, coverFeatures, coverLocks, coverMembers, type CoverCardConfig, type CoverCmd, type CoverLock, type CoverMember } from "./vi-cover-card";
+import { COVER_DOMAINS, COVER_PRESETS, coverFeatures, coverLocks, coverMembers, coverTextSpecs, isCoverConfig, type CoverCardConfig, type CoverCmd, type CoverLock, type CoverMember } from "./vi-cover-card";
 import { RULE_OPS } from "../core/anim-rules";
 import { renderAnimRules } from "../editor/anim-rules-editor";
-import { listRow, moveItem } from "../editor/row-drag";
+import { listRow, moveItem, switchBlock } from "../editor/row-drag";
 import type { CardSection, ModeCardConfig } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
@@ -20,6 +22,13 @@ import { entityField, numberField, segmentedField, selectField, switchField, tex
 import { entityArea, entityName } from "../core/entity-filter";
 import type { ActionItem } from "../core/entity-actions";
 import type { TokenGroup } from "../tokens/tokens";
+
+interface TimedItem {
+  open_s: number;
+  close_s: number;
+  tilt_deg?: number | null;
+  entity_id?: string | null;
+}
 
 export class ViCoverCardEditor extends ViModeCardEditor {
   /** Rolety: vítr, déšť, porucha a vlastní (koment 388). */
@@ -68,7 +77,10 @@ export class ViCoverCardEditor extends ViModeCardEditor {
   private setCovers(list: CoverMember[] | undefined): void {
     this.set(
       "covers",
-      list?.map((x) => (x.name || x.control ? { entity: x.entity, ...(x.name ? { name: x.name } : {}), ...(x.control ? { control: x.control } : {}) } : x.entity)),
+      list?.map((x) => {
+        const fonts = hasTextStyles(x.fonts) ? { fonts: x.fonts } : {};
+        return x.name || x.control || x.fonts ? { entity: x.entity, ...(x.name ? { name: x.name } : {}), ...(x.control ? { control: x.control } : {}), ...fonts } : x.entity;
+      }),
     );
   }
 
@@ -217,13 +229,14 @@ export class ViCoverCardEditor extends ViModeCardEditor {
     switch (id) {
       case "entity":
         return html`
-          ${entityField({ hass: this.hass, label: t(this.entityLabelKey()), value: c.entity, domains: this.entityDomains(), onChange: (v) => this.set("entity", v || undefined) })}
+          ${entityField({ hass: this.hass, label: t(this.entityLabelKey()), value: this.timedSource(c.entity), domains: this.entityDomains(), onChange: (v) => this.set("entity", (v && this.timed?.[v]?.entity_id) || v || undefined) })}
           ${!c.entity || this.hasMembers() ? html`<span class="hint">${t("cover.ed_entity_optional")}</span>` : nothing}
           ${st
             ? html`<span class="hint">${t("cover.ed_features", {
                 list: [f.position ? t("cover.position") : "", f.tilt ? t("cover.tilt") : "", f.stop ? t("cover.stop") : ""].filter(Boolean).join(", ") || t("cover.ed_only_buttons"),
               })}</span>`
             : nothing}
+          ${this.timedBlock()}
           ${f.position || f.tilt ? switchField({ label: t("cover.invert"), checked: c.invert === true, hint: t("cover.invert_hint"), onChange: (v) => this.set("invert", v || undefined) }) : nothing}
           ${this.coversBlock()}
           ${entityField({ hass: this.hass, label: t("cover.ed_automation"), value: c.automation, domains: ["automation", "input_boolean", "switch"], onChange: (v) => this.set("automation", v || undefined) })}
@@ -258,6 +271,8 @@ export class ViCoverCardEditor extends ViModeCardEditor {
               </details>`
             : nothing}`;
       case "content": {
+        // Robot a Zabezpečení dědí tento editor: bity supported_features vysavače či alarmu nejsou poloha rolety (21. 12. 2026).
+        const isCover = COVER_DOMAINS.includes(String(c.entity ?? "").split(".")[0]);
         type K = "name" | "state" | "subtitle" | "slider_name" | "dial_name";
         const on = (k: K) => (c.texts as Record<string, boolean> | undefined)?.[k] !== false;
         const toggle = (k: K, label: string, field?: TemplateResult) => html`<div class="text-item">
@@ -268,8 +283,8 @@ export class ViCoverCardEditor extends ViModeCardEditor {
           ${toggle("name", t("editor.text_name"), textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: entityName(st, c.entity ?? ""), onChange: (v) => this.set("name", v) }))}
           ${toggle("state", t("editor.text_state"), textField({ label: t("editor.text_custom"), value: c.state_text, placeholder: "{state}", hint: t("editor.state_text_hint"), onChange: (v) => this.set("state_text", v) }))}
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
-          ${f.position ? toggle("slider_name", t("cover.text_position"), textField({ label: t("editor.text_custom"), value: c.slider_name, placeholder: t(c.invert ? "cover.closing_amount" : "cover.position"), onChange: (v) => this.set("slider_name", v) })) : nothing}
-          ${f.tilt ? toggle("dial_name", t("cover.text_tilt"), textField({ label: t("editor.text_custom"), value: c.tilt_name, placeholder: t("cover.tilt"), onChange: (v) => this.set("tilt_name", v) })) : nothing}
+          ${f.position && isCover ? toggle("slider_name", t("cover.text_position"), textField({ label: t("editor.text_custom"), value: c.slider_name, placeholder: t(c.invert ? "cover.closing_amount" : "cover.position"), onChange: (v) => this.set("slider_name", v) })) : nothing}
+          ${f.tilt && isCover ? toggle("dial_name", t("cover.text_tilt"), textField({ label: t("editor.text_custom"), value: c.tilt_name, placeholder: t("cover.tilt"), onChange: (v) => this.set("tilt_name", v) })) : nothing}
           ${this.hasMembers() ? switchField({ label: t("cover.ed_members_summary"), checked: c.members_summary !== false, hint: t("cover.ed_members_summary_hint"), onChange: (v) => this.set("members_summary", v ? undefined : false) }) : nothing}
         `;
       }
@@ -300,6 +315,7 @@ export class ViCoverCardEditor extends ViModeCardEditor {
                 onChange: (v) => this.set("minimal.control", v === "slider" ? "slider" : undefined),
               })
             : nothing}
+          ${c.layout === "minimal" ? this.minimalHeightField() : nothing}
           ${small ? nothing : html`${f.tilt ? this.dialTypeField() : nothing}${this.renderOrder()}`}
           <p class="group-title">${t("editor.elements")}</p>
           ${switchField({ label: t("cover.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
@@ -359,8 +375,30 @@ export class ViCoverCardEditor extends ViModeCardEditor {
     }
   }
 
+  /** Popisky v pořadí částí (koment O147); karta jen se seznamem rolet pořadí částí nemá. */
+  protected hasLabels(): boolean {
+    return !!this.cc.entity || !isCoverConfig(this.cc);
+  }
+
+  /** Vzhled → Písmo: u Rolet navíc písmo seznamu rolet (koment O144). */
+  protected textSpecs(): TextSpec[] {
+    const c = this.cc;
+    if (!isCoverConfig(c)) return super.textSpecs();
+    return [...super.textSpecs(), ...coverTextSpecs(c, this.hasMembers() && c.covers_layout !== "hidden" && c.elements?.covers !== false)];
+  }
+
+  /** Nízká minimalistická podoba jen s posuvníkem (dlaždice se šipkami má vlastní rozměry). */
+  protected hasMinimalHeight(): boolean {
+    const id = String(this.cc.entity ?? "");
+    return COVER_DOMAINS.includes(id.split(".")[0]) && this.cc.minimal?.control === "slider" && this.feats().position;
+  }
+
+  protected minimalSwitch(): boolean {
+    return false;
+  }
+
   protected resetLayout(): void {
-    for (const k of ["layout", "dial_type", "order", "elements", "width", "buttons_show", "vertical", "blind_fill", "minimal", "covers_layout", "covers_tilt"]) this.set(k, undefined);
+    for (const k of ["layout", "dial_type", "order", "captions", "elements", "width", "buttons_show", "vertical", "blind_fill", "minimal", "covers_layout", "covers_tilt"]) this.set(k, undefined);
   }
 
   /** Další rolety (bod 1): seznam řádků ⠿ (Blok 2), u každé entita a vlastní název. */
@@ -388,6 +426,16 @@ export class ViCoverCardEditor extends ViModeCardEditor {
           remove: { label: t("cover.ed_cover_remove"), onRemove: () => this.setCovers(raw.filter((_, j) => j !== i).length ? raw.filter((_, j) => j !== i) : undefined) },
           body: html`${entityField({ hass: this.hass, label: t("cover.ed_entity"), value: x.entity, domains: COVER_DOMAINS, onChange: (v) => put(i, { entity: v }) })}
             ${textField({ label: t("editor.text_custom"), value: x.name, placeholder: x.entity ? ((this.hass?.states?.[x.entity]?.attributes?.friendly_name as string | undefined) ?? "") : "", onChange: (v) => put(i, { name: v || undefined }) })}
+            ${(["name", "value"] as const).map((k) =>
+              renderTextStyle({
+                t,
+                label: t(k === "name" ? "cover.ed_font_name" : "cover.ed_font_state"),
+                value: x.fonts?.[k],
+                sizeToken: k === "name" ? "font-size-body" : "font-size-small",
+                weightToken: "font-weight-label",
+                onChange: (v) => put(i, { fonts: { ...(x.fonts ?? {}), [k]: v } }),
+              }),
+            )}
             ${selectField({
               label: t("cover.ed_cover_control"),
               value: x.control ?? "",
@@ -445,6 +493,124 @@ export class ViCoverCardEditor extends ViModeCardEditor {
 
   /** Otevřená podmínka zamknutí. */
   private openLock = -1;
+
+  // ---------- Poloha podle času (komenty O86 a O142) ----------
+  /** Uložená nastavení z integrace Vi: {původní roleta: {open_s, close_s, tilt_deg, entity_id}}. */
+  private timed?: Record<string, TimedItem>;
+  private timedLoading = false;
+  private timedFailed = false;
+  /** Probíhá zapnutí nebo vypnutí: další klepnutí se nepočítá. */
+  private timedBusy = false;
+  private timedSave?: number;
+  private timedMsg = "";
+  /** Doby jsou uložené v integraci (ukládají se samy hned po zadání). */
+  private timedSaved = false;
+
+  private loadTimed(): void {
+    if (!this.hass?.callWS || this.timedLoading || this.timed || this.timedFailed) return;
+    this.timedLoading = true;
+    void this.hass
+      .callWS<{ items: Record<string, TimedItem> }>({ type: "vi/timed_cover/list" })
+      .then((r) => (this.timed = r?.items ?? {}))
+      .catch(() => (this.timedFailed = true))
+      .finally(() => {
+        this.timedLoading = false;
+        this.requestUpdate();
+      });
+  }
+
+  /**
+   * Původní roleta: karta s polohou podle času ovládá entitu Vi, editor ale všude ukazuje roletu, kterou
+   * vybral uživatel. Rozhoduje seznam z integrace; atribut nestačí, nedostupná entita ho v HA nemá.
+   */
+  private timedSource(id: string | undefined): string | undefined {
+    if (!id?.startsWith("cover.")) return id;
+    const hit = Object.entries(this.timed ?? {}).find(([, x]) => x.entity_id === id);
+    const attr = this.hass?.states?.[id]?.attributes?.vi_timed_source;
+    return hit?.[0] ?? (typeof attr === "string" ? attr : id);
+  }
+
+  private async timedSet(source: string, item: Partial<TimedItem> | null): Promise<string | null | undefined> {
+    if (!this.hass?.callWS) return undefined;
+    try {
+      const r = await this.hass.callWS<{ entity_id: string | null }>(
+        item ? { type: "vi/timed_cover/set", source, ...item } : { type: "vi/timed_cover/set", source, remove: true },
+      );
+      this.timedMsg = "";
+      return r?.entity_id ?? null;
+    } catch (e) {
+      this.timedMsg = String((e as { message?: string })?.message ?? e);
+      return undefined;
+    } finally {
+      this.requestUpdate();
+    }
+  }
+
+  /** Zapne (Vi založí svou entitu a karta ji ovládá), nebo vypne (entita Vi se smaže, karta se vrátí k roletě). */
+  private async timedToggle(source: string, on: boolean): Promise<void> {
+    if (this.timedBusy || !this.timed) return;
+    this.timedBusy = true;
+    window.clearTimeout(this.timedSave);
+    try {
+      const item: TimedItem = { open_s: 30, close_s: 30 };
+      const id = await this.timedSet(source, on ? item : null);
+      if (id === undefined) return;
+      const next = { ...this.timed };
+      if (on) next[source] = { ...item, entity_id: id };
+      else delete next[source];
+      this.timed = next;
+      this.timedSaved = false;
+      if (!on) this.set("timed", undefined);
+      this.set("entity", on && id ? id : source);
+    } finally {
+      this.timedBusy = false;
+      this.requestUpdate();
+    }
+  }
+
+  /** Sekce Entita → Počítat polohu podle času: jen přepínač, doby a úhel (koment O142). */
+  private timedBlock(): TemplateResult | typeof nothing {
+    const c = this.cc;
+    const t = (k: string) => this.t(k);
+    if (!c.entity?.startsWith("cover.")) return nothing;
+    this.loadTimed();
+    const source = this.timedSource(c.entity) as string;
+    const item = this.timed?.[source];
+    // Starší Vi bez této funkce, nebo se seznam ještě nenačetl: přepínač by lhal.
+    if (!this.timed) return nothing;
+    if (this.hass?.user?.is_admin !== true) return item ? html`<span class="hint">${t("cover.ed_timed_admin")}</span>` : nothing;
+    const put = (patch: Partial<TimedItem>) => {
+      const now = this.timed?.[source];
+      if (!now) return;
+      const next = { ...now, ...patch };
+      this.timed = { ...this.timed, [source]: next };
+      this.timedSaved = false;
+      this.set("timed", { open_s: next.open_s, close_s: next.close_s, ...(next.tilt_deg ? { tilt_deg: next.tilt_deg } : {}) });
+      window.clearTimeout(this.timedSave);
+      this.timedSave = window.setTimeout(
+        () =>
+          void this.timedSet(source, { open_s: next.open_s, close_s: next.close_s, tilt_deg: next.tilt_deg ?? null }).then((id) => {
+            this.timedSaved = id !== undefined;
+            this.requestUpdate();
+          }),
+        600,
+      );
+      this.requestUpdate();
+    };
+    return html`${switchBlock({
+        label: t("cover.ed_timed_on"),
+        checked: !!item,
+        onChange: (v) => void this.timedToggle(source, v),
+        body: () => html`<span class="hint">${t("cover.ed_timed_hint")}</span>
+          ${numberField({ label: t("cover.ed_timed_open"), value: item?.open_s, min: 0.5, max: 600, step: 0.1, onChange: (v) => v !== undefined && put({ open_s: v }) })}
+          ${numberField({ label: t("cover.ed_timed_close"), value: item?.close_s, min: 0.5, max: 600, step: 0.1, onChange: (v) => v !== undefined && put({ close_s: v }) })}
+          <span class="hint">${t("cover.ed_timed_times_hint")}</span>
+          ${numberField({ label: t("cover.ed_timed_tilt"), value: item?.tilt_deg ?? undefined, min: 1, max: 360, step: 1, onChange: (v) => put({ tilt_deg: v }) })}
+          <span class="hint">${t("cover.ed_timed_tilt_hint")}</span>
+          ${this.timedSaved ? html`<span class="hint" role="status">✓ ${t("panel2.saved")}</span>` : nothing}`,
+      })}
+      ${this.timedMsg ? html`<span class="hint err">${this.timedMsg}</span>` : nothing}`;
+  }
 
   /** Zamknutí (bod 9, komenty 384 a 389): seznam podmínek ⠿ (Blok 2); u každé co zamknout, entita, podmínka, text. */
   private lockBlock(): TemplateResult {

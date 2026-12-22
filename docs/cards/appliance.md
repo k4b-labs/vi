@@ -10,6 +10,12 @@ Washer, dryer, dishwasher and similar: program state, program, time left and fin
 
 <p align="center"><img src="../snimky/navod-appliance-en.png" width="380" alt="Appliance"></p>
 
+<p align="center">
+  <img src="../snimky/navod-appliance-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-appliance-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-appliance-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Program, time left and finish time** with a progress bar.
@@ -97,6 +103,12 @@ The card shows what the appliance reports; many change the estimate during the p
 Pračka, sušička, myčka a podobně: stav programu, program, zbývající čas a hotovo v, proužek průběhu a dveře. Štítek upozorní na Hotovo, chybu nebo otevřené dveře. Obyčejný spotřebič v chytré zásuvce se pozná podle příkonu.
 
 <p align="center"><img src="../snimky/navod-appliance-cs.png" width="380" alt="Karta Spotřebič"></p>
+
+<p align="center">
+  <img src="../snimky/navod-appliance-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-appliance-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-appliance-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

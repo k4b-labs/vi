@@ -14,7 +14,10 @@ import { actionField } from "../editor/action-field";
 import { entityField, numberField, segmentedField, switchField, textField } from "../editor/fields";
 import { entityArea, entityName } from "../core/entity-filter";
 import { entityListBlock } from "../editor/entity-list";
-import { cameraItems } from "../parts/camera-grid";
+import { cameraItems, cellRatio } from "../parts/camera-grid";
+import { gridBoxes, type GridBox } from "../core/grid-layout";
+import { moveItem, switchBlock } from "../editor/row-drag";
+import { EVENT_CATS, cameraSensors, protectKinds, type EventCat } from "../parts/camera-events";
 import { detectionIds } from "./vi-camera-card";
 import { confirmHoursField } from "../editor/confirm-field";
 
@@ -75,7 +78,7 @@ export class ViCameraCardEditor extends ViModeCardEditor {
   }
 
   protected resetLayout(): void {
-    for (const k of ["layout", "order", "elements", "width"]) this.set(k, undefined);
+    for (const k of ["layout", "order", "captions", "elements", "width"]) this.set(k, undefined);
   }
 
   private openPtz = -1;
@@ -126,6 +129,31 @@ export class ViCameraCardEditor extends ViModeCardEditor {
     });
   }
 
+  /** Koment O137: vlastní rozmístění kamer – hotová rozmístění, kreslení a přidání kamery. */
+  private gridLayoutBlock(): TemplateResult {
+    const c = this.cc;
+    const t = (k: string) => this.t(k);
+    const raw = (Array.isArray(c.cameras) ? c.cameras : []) as unknown[];
+    const cams = cameraItems(raw);
+    const save = (boxes: GridBox[]) => {
+      let k = 0;
+      // Rozepsaný řádek bez entity zůstane, jak je.
+      this.set("cameras", raw.map((x) => (cameraItems([x]).length ? { ...cams[k], cell: boxes[k++] } : x)));
+    };
+    return html`<div class="group lv-bas">
+      <vi-grid-layout
+        .items=${cams.map((x) => ({ name: x.name || entityName(this.hass?.states?.[x.entity], x.entity), image: this.hass?.states?.[x.entity]?.attributes?.entity_picture as string | undefined }))}
+        .boxes=${gridBoxes(cams.map((x) => x.cell))}
+        .ratio=${cellRatio(c.aspect_ratio)}
+        .texts=${{ label: t("camera.ed_gl_draw"), templates: t("camera.ed_gl_templates") }}
+        @layout-change=${(e: CustomEvent<{ boxes: GridBox[] }>) => save(e.detail.boxes)}
+      ></vi-grid-layout>
+      <span class="hint">${t("camera.ed_gl_hint")}</span>
+      ${entityField({ hass: this.hass, label: t("camera.ed_camera_add"), value: undefined, domains: CAMERA_DOMAINS, onChange: (v) => v && this.set("cameras", [...raw, v]) })}
+      <span class="hint">${t("camera.ed_gl_phone")}</span>
+    </div>`;
+  }
+
   /** Bod 2: Čidla detekcí (osoba, auto, zvíře…). */
   private detectionsBlock(): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
@@ -160,11 +188,12 @@ export class ViCameraCardEditor extends ViModeCardEditor {
       const next = Object.fromEntries(Object.entries({ ...q, ...patch }).filter(([, v]) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)));
       this.set("detect_popup", Object.keys(next).length ? next : true);
     };
-    return html`<details class="subsec">
-      <summary><span>${t("camera.ed_detect_popup")}</span>${on ? html`<small>✓</small>` : nothing}</summary>
-      ${switchField({ label: t("camera.ed_detect_popup"), checked: on, hint: t("camera.ed_detect_popup_hint"), onChange: (v) => this.set("detect_popup", v ? true : undefined) })}
-      ${on
-        ? html`${entityListBlock({
+    return switchBlock({
+      label: t("camera.ed_detect_popup"),
+      checked: on,
+      onChange: (v) => this.set("detect_popup", v ? true : undefined),
+      body: () => html`<span class="hint">${t("camera.ed_detect_popup_hint")}</span>
+        ${entityListBlock({
             t,
             hass: this.hass,
             title: t("camera.ed_detect_popup_entities"),
@@ -183,9 +212,8 @@ export class ViCameraCardEditor extends ViModeCardEditor {
             t,
             value: q.from || q.to ? { from: q.from, to: q.to } : undefined,
             onChange: (v) => put({ from: v?.from, to: v?.to }),
-          })}`
-        : nothing}
-    </details>`;
+          })}`,
+    });
   }
 
   /** PTZ (Blok 2): řádek u každé šipky, rozbalí se akce HA. */
@@ -266,6 +294,101 @@ export class ViCameraCardEditor extends ViModeCardEditor {
       ${detectionIds(c).length ? numberField({ label: t("camera.ed_detections_count"), value: c.detections_count, placeholder: "3", min: 1, max: 10, step: 1, onChange: (v) => this.set("detections_count", v === undefined || v === 3 ? undefined : v) }) : nothing}`;
   }
 
+  /** Druhy událostí, které kamery umí (zjistí se jednou pro stejnou sestavu kamer). */
+  private kindOrder?: EventCat[];
+  private kinds?: { key: string; list: EventCat[] };
+
+  /** Které druhy ukázat ve filtru: jen ty, které kamery umí rozpoznat (koment O127). */
+  private filterKindsField(): TemplateResult {
+    const c = this.cc;
+    const cams = [...new Set([c.entity, ...cameraItems(c.cameras).map((x) => x.entity)].filter((x): x is string => !!x))];
+    const key = `${cams.join()}|${c.recordings_root ?? ""}`;
+    if (this.hass && this.kinds?.key !== key) {
+      this.kinds = { key, list: [] };
+      void protectKinds(this.hass, cams.map((entity) => ({ entity, name: String(this.hass?.states?.[entity]?.attributes?.friendly_name ?? entity), sensors: cameraSensors(this.hass, entity, cams.length === 1 ? [c.motion_entity, ...detectionIds(c)] : []) })), c.recordings_root).then((list) => {
+        if (this.kinds?.key !== key) return;
+        this.kinds = { key, list };
+        this.requestUpdate();
+      });
+    }
+    // Zatím nezjištěno (nebo jiný zdroj záznamů): nabídnou se všechny druhy; dřív vybraný druh zůstane vidět.
+    const known = this.kinds?.list ?? [];
+    const own = Array.isArray(c.timeline_filters) ? c.timeline_filters : undefined;
+    const list = known.length ? EVENT_CATS.filter((k) => known.includes(k) || own?.includes(k)) : [...EVENT_CATS];
+    // Skryté druhy si v editoru drží místo; do nastavení jde jen pořadí ukázaných (koment O132).
+    const base = this.kindOrder ?? own ?? [];
+    const order = [...new Set([...base, ...list])].filter((k) => list.includes(k));
+    const on = (k: EventCat) => !own || own.includes(k);
+    const put = (next: EventCat[], shown: (k: EventCat) => boolean) => {
+      this.kindOrder = next;
+      const out = next.filter(shown);
+      this.set("timeline_filters", out.join() === EVENT_CATS.filter((k) => list.includes(k)).join() ? undefined : out);
+    };
+    return html`<details class="subsec">
+      <summary><span>${this.t("camera.ed_tl_kinds")}</span>${own ? html`<small>${order.filter(on).length} / ${order.length}</small>` : nothing}</summary>
+      <vi-action-list
+        toggles
+        fixed
+        .items=${order.map((k) => ({ name: this.t(k === "audio" ? "camera.tl_kind_audio" : `camera.kind_${k}`), on: on(k) }))}
+        .labels=${{ move: this.t("editor.item_move"), remove: "", open: "" }}
+        @item-move=${(e: CustomEvent<{ from: number; to: number }>) => put(moveItem(order, e.detail.from, e.detail.to), on)}
+        @item-toggle=${(e: CustomEvent<{ index: number }>) => {
+          const k = order[e.detail.index];
+          put(order, (x) => (x === k ? !on(k) : on(x)));
+        }}
+      ></vi-action-list>
+      <span class="hint">${this.t("camera.ed_tl_kinds_hint")}</span>
+    </details>`;
+  }
+
+  /** Záznamy pod obrazem: vše, co k nim patří, v jednom bloku (koment O117). */
+  private recordingsFields(): TemplateResult {
+    const c = this.cc;
+    const t = (k: string) => this.t(k);
+    const on = c.elements?.recordings !== false;
+    const timeline = c.recordings_view === "timeline";
+    return switchBlock({
+      label: t("camera.recordings"),
+      checked: on,
+      onChange: (v) => this.set("elements.recordings", v ? undefined : false),
+      body: () => html`<span class="hint">${t("camera.ed_recordings_hint")}</span>
+            ${segmentedField<"button" | "timeline">({
+              label: t("camera.ed_rec_view"),
+              value: timeline ? "timeline" : "button",
+              options: [
+                { value: "button", label: t("camera.rec_view_button") },
+                { value: "timeline", label: t("camera.rec_view_timeline") },
+              ],
+              onChange: (v) => this.set("recordings_view", v === "timeline" ? v : undefined),
+            })}<span class="hint">${t("camera.ed_rec_view_hint")}</span>
+            ${timeline && cameraItems(c.cameras).length + (c.entity ? 1 : 0) > 1
+              ? segmentedField<"switch" | "stack">({
+                  label: t("camera.ed_tl_cameras"),
+                  value: c.timeline_cameras === "stack" ? "stack" : "switch",
+                  options: [
+                    { value: "switch", label: t("camera.tl_cameras_switch") },
+                    { value: "stack", label: t("camera.tl_cameras_stack") },
+                  ],
+                  onChange: (v) => this.set("timeline_cameras", v === "stack" ? v : undefined),
+                })
+              : nothing}
+            ${timeline ? switchField({ label: t("camera.ed_tl_filter"), checked: c.elements?.timeline_filter !== false, onChange: (v) => this.set("elements.timeline_filter", v ? undefined : false) }) : nothing}
+            ${timeline && c.elements?.timeline_filter !== false
+              ? segmentedField<"row" | "wheel">({
+                  label: t("camera.ed_tl_filter_layout"),
+                  value: c.timeline_filter_layout === "wheel" ? "wheel" : "row",
+                  options: [
+                    { value: "row", label: t("entities.chips_rows") },
+                    { value: "wheel", label: t("scenes.arrange_wheel") },
+                  ],
+                  onChange: (v) => this.set("timeline_filter_layout", v === "wheel" ? v : undefined),
+                })
+              : nothing}
+            ${timeline && c.elements?.timeline_filter !== false ? this.filterKindsField() : nothing}
+            ${timeline ? switchField({ label: t("camera.ed_tl_legend"), checked: c.elements?.timeline_legend !== false, onChange: (v) => this.set("elements.timeline_legend", v ? undefined : false) }) : nothing}`,
+    });
+  }
+
   protected renderSection(id: SectionId): TemplateResult | undefined {
     const c = this.cc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
@@ -290,7 +413,7 @@ export class ViCameraCardEditor extends ViModeCardEditor {
           ${toggle("name", t("editor.text_name"), textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: entityName(st, c.entity ?? ""), onChange: (v) => this.set("name", v) }))}
           ${toggle("state", t("editor.text_state"), textField({ label: t("editor.text_custom"), value: c.state_text, placeholder: "{state}", hint: t("editor.state_text_hint"), onChange: (v) => this.set("state_text", v) }))}
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
-          ${small ? nothing : this.imageFields()}
+          ${small ? nothing : html`${this.imageFields()}${this.recordingsFields()}`}
         `;
       }
       case "behavior":
@@ -328,6 +451,7 @@ export class ViCameraCardEditor extends ViModeCardEditor {
             : nothing}
           ${!small && cameraItems(c.cameras).length
             ? segmentedField<string>({
+                bas: true,
                 label: t("camera.ed_grid"),
                 value: String(c.grid ?? "auto"),
                 options: [
@@ -337,10 +461,12 @@ export class ViCameraCardEditor extends ViModeCardEditor {
                   { value: "2", label: "2" },
                   { value: "3", label: "3" },
                   { value: "4", label: "4" },
+                  { value: "custom", label: t("camera.grid_custom") },
                 ],
                 onChange: (v) => this.set("grid", v === "auto" ? undefined : /^\d$/.test(v) ? Number(v) : v),
               })
             : nothing}
+          ${!small && c.grid === "custom" && cameraItems(c.cameras).length ? this.gridLayoutBlock() : nothing}
           ${!small
             ? html`${segmentedField<"above" | "overlay">({ label: t("camera.ed_header_place"), value: c.header_place === "overlay" ? "overlay" : "above", options: [{ value: "above", label: t("camera.place_above") }, { value: "overlay", label: t("camera.place_overlay") }], onChange: (v) => this.set("header_place", v === "above" ? undefined : v) })}
               ${Array.isArray(c.presets) && c.presets.length ? segmentedField<"below" | "overlay">({ label: t("camera.ed_presets_place"), value: c.presets_place === "overlay" ? "overlay" : "below", options: [{ value: "below", label: t("camera.place_below") }, { value: "overlay", label: t("camera.place_overlay") }], onChange: (v) => this.set("presets_place", v === "below" ? undefined : v) }) : nothing}
@@ -352,7 +478,7 @@ export class ViCameraCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("camera.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
           ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           ${!small && detectionIds(c).length ? switchField({ label: t("camera.detections"), checked: el("detections") !== false, onChange: (v) => this.set("elements.detections", v ? undefined : false) }) : nothing}
-          ${!small ? switchField({ label: t("camera.recordings"), checked: el("recordings") !== false, hint: t("camera.ed_recordings_hint"), onChange: (v) => this.set("elements.recordings", v ? undefined : false) }) : nothing}
+          ${!small ? switchField({ label: t("camera.ed_hover_bar"), checked: el("hover_bar") !== false, hint: t("camera.ed_hover_bar_hint"), onChange: (v) => this.set("elements.hover_bar", v ? undefined : false) }) : nothing}
           ${(Number(st?.attributes?.supported_features) & 1) === 1 ? switchField({ label: t("camera.ed_power"), checked: el("camera_power") === true, hint: t("camera.ed_power_hint"), onChange: (v) => this.set("elements.camera_power", v ? true : undefined) }) : nothing}
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>

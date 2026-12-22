@@ -10,6 +10,12 @@ The control of an alarm panel (`alarm_control_panel`): disarm and the modes the 
 
 <p align="center"><img src="../snimky/navod-alarm-en.png" width="380" alt="Security card"></p>
 
+<p align="center">
+  <img src="../snimky/navod-alarm-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-alarm-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-alarm-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **The selected button is the current state;** during the countdown the target mode pulses.
@@ -82,6 +88,12 @@ The card only sends it to Home Assistant, which verifies it. Nothing is saved in
 Ovládání zabezpečení (`alarm_control_panel`): odjištění a režimy, které ústředna umí, velká klávesnice, seznam otevřených oken a okno přes celou obrazovku při poplachu.
 
 <p align="center"><img src="../snimky/navod-alarm-cs.png" width="380" alt="Karta Zabezpečení"></p>
+
+<p align="center">
+  <img src="../snimky/navod-alarm-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-alarm-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-alarm-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

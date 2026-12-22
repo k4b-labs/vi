@@ -2,6 +2,7 @@
 // hotová karta obraz kamery neumí. Snímek se obnovuje po `refresh` s, jen když je obraz vidět a stránka je
 // otevřená (tablet, baterie); nový snímek se načte na pozadí a vymění bez probliknutí. Živě: proud HLS, když
 // ho kamera (supported_features & 2) i prohlížeč umí, jinak MJPEG přes HA (camera_proxy_stream); zastaví se,
+// (Koment O83: přednost má WebRTC přes HA – plynulý obraz jako u vestavěných karet; bez něj HLS / MJPEG.)
 // když obraz zmizí z obrazovky. Chyba = tmavá plocha s ikonou, nikdy výjimka.
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -13,6 +14,19 @@ export const CAMERA_VIEW = "vi-camera-view";
 const FEAT_STREAM = 2;
 
 export type CameraStream = "auto" | "hls" | "mjpeg";
+
+/** Kamery, u kterých WebRTC nešlo: dál HLS / MJPEG. */
+const noRtc = new Set<string>();
+/** Jak dlouho čekat na obraz WebRTC, než se přejde na HLS / MJPEG. */
+const RTC_WAIT_MS = 10_000;
+
+interface RtcMsg {
+  type?: string;
+  session_id?: string;
+  answer?: string;
+  candidate?: RTCIceCandidateInit;
+  message?: string;
+}
 
 /** Kamery, u kterých HLS nešel: dál rovnou MJPEG (HA jinak každý pokus zapíše do logu jako chybu). */
 const noHls = new Set<string>();
@@ -69,6 +83,8 @@ export class ViCameraView extends LitElement {
   @property() fit: "cover" | "contain" = "cover";
   /** Poměr stran „16:9“, „4:3“, „1:1“, nebo „auto“ (podle obrazu kamery). */
   @property() ratio = "16:9";
+  /** Vyplní výšku rodiče (vlastní rozmístění mřížky, koment O137); poměr stran se pak neuplatní. */
+  @property({ type: Boolean, reflect: true }) fill = false;
   /** Popisky (Živě, nedostupná), aby díl nemusel znát překlady. */
   @property({ attribute: false }) texts: { live: string; off: string; failed: string; at: (time: string) => string } = { live: "Live", off: "Unavailable", failed: "No image", at: (t) => t };
   /** Štítek vlevo nahoře (● Živě / čas snímku). */
@@ -80,6 +96,11 @@ export class ViCameraView extends LitElement {
 
   @state() private src = "";
   @state() private hls = "";
+  /** Živý proud WebRTC (koment O83). */
+  @state() private rtc?: MediaStream;
+  private pc?: RTCPeerConnection;
+  private rtcUnsub?: () => Promise<void>;
+  private rtcTimer?: number;
   @state() private failed = false;
   @state() private shotAt = 0;
   @state() private natural = "";
@@ -148,7 +169,7 @@ export class ViCameraView extends LitElement {
       return;
     }
     if (this.live) {
-      if (!this.mjpeg && !this.hls) void this.startLive();
+      if (!this.mjpeg && !this.hls && !this.pc) void this.startLive();
       // Proud po hodinách zamrzá (průzkum): MJPEG se každých 10 minut tiše obnoví; nenačtený obraz
       // (vypnutá kamera) se zkusí znovu po 30 s.
       if (this.timer === undefined) {
@@ -181,6 +202,7 @@ export class ViCameraView extends LitElement {
     // Rozběhnutý snímek už neplatí (přepnutí na živý obraz, skrytí) a příští kamera nemá na co čekat.
     this.shotSeq++;
     this.loading = false;
+    this.closeRtc();
     // MJPEG drží spojení: bez obrazu se zavře (src pryč).
     if (this.mjpeg || this.hls) {
       this.mjpeg = "";
@@ -238,7 +260,120 @@ export class ViCameraView extends LitElement {
     }
   }
 
+  /** Ukončí spojení WebRTC (skrytí, jiná kamera, chyba). */
+  private closeRtc(): void {
+    if (this.rtcTimer !== undefined) window.clearTimeout(this.rtcTimer);
+    this.rtcTimer = undefined;
+    const unsub = this.rtcUnsub;
+    this.rtcUnsub = undefined;
+    if (unsub) void unsub().catch(() => undefined);
+    try {
+      this.pc?.close();
+    } catch {
+      /* už zavřené */
+    }
+    this.pc = undefined;
+    this.rtc = undefined;
+  }
+
+  /** WebRTC nešlo: příště rovnou HLS / MJPEG, teď hned náhradní proud. */
+  private rtcFailed(entity: string, pc: RTCPeerConnection): void {
+    if (this.pc !== pc) return;
+    noRtc.add(entity);
+    this.closeRtc();
+    if (this.entity === entity && this.active && this.live) void this.startLive();
+  }
+
+  /** WebRTC jde zkusit: Auto, prohlížeč ho umí, HA má websocket a u kamery dřív nezklamal. */
+  private rtcPossible(entity: string): boolean {
+    return this.stream === "auto" && !noRtc.has(entity) && !!this.hass?.callWS && !!this.hass?.connection?.subscribeMessage && typeof RTCPeerConnection === "function";
+  }
+
+  /** Proud WebRTC přes HA (camera/webrtc/offer). true = spojení se navazuje (nebo už neplatí), false = zkusit jiný proud. */
+  private async openRtc(entity: string, key: string, seq: number): Promise<boolean> {
+    const hass = this.hass;
+    const conn = hass?.connection;
+    if (!this.rtcPossible(entity) || !hass?.callWS || !conn?.subscribeMessage) return false;
+    const stale = () => this.liveKey() !== key || this.liveSeq !== seq || !this.active || !this.live;
+    let pc: RTCPeerConnection | undefined;
+    try {
+      const cap = await hass.callWS<{ frontend_stream_types?: string[] }>({ type: "camera/capabilities", entity_id: entity });
+      if (!cap?.frontend_stream_types?.includes("web_rtc")) return false;
+      let cfg: { configuration?: RTCConfiguration; dataChannel?: string } = {};
+      try {
+        cfg = (await hass.callWS<typeof cfg>({ type: "camera/webrtc/get_client_config", entity_id: entity })) ?? {};
+      } catch {
+        /* bez nastavení: výchozí */
+      }
+      if (stale()) return true;
+      pc = new RTCPeerConnection(cfg.configuration ?? {});
+      const peer = pc;
+      this.pc = peer;
+      if (cfg.dataChannel) peer.createDataChannel(cfg.dataChannel);
+      peer.addTransceiver("video", { direction: "recvonly" });
+      peer.addTransceiver("audio", { direction: "recvonly" });
+      const stream = new MediaStream();
+      peer.ontrack = (e) => {
+        if (this.pc !== peer) return;
+        stream.addTrack(e.track);
+        if (e.track.kind === "video") {
+          if (this.rtcTimer !== undefined) window.clearTimeout(this.rtcTimer);
+          this.rtcTimer = undefined;
+          this.failed = false;
+          this.rtc = stream;
+          this.requestUpdate();
+        }
+      };
+      peer.onconnectionstatechange = () => {
+        if (peer.connectionState === "failed") this.rtcFailed(entity, peer);
+      };
+      let session = "";
+      const pending: RTCIceCandidateInit[] = [];
+      const send = (c: RTCIceCandidateInit) =>
+        void hass.callWS?.({ type: "camera/webrtc/candidate", entity_id: entity, session_id: session, candidate: c }).catch(() => undefined);
+      peer.onicecandidate = (e) => {
+        if (!e.candidate) return;
+        const c = e.candidate.toJSON();
+        if (session) send(c);
+        else pending.push(c);
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      if (stale() || this.pc !== peer) {
+        if (this.pc === peer) this.closeRtc();
+        return true;
+      }
+      this.rtcTimer = window.setTimeout(() => {
+        if (!this.rtc) this.rtcFailed(entity, peer);
+      }, RTC_WAIT_MS);
+      const unsub = await conn.subscribeMessage<RtcMsg>(
+        (m) => {
+          if (this.pc !== peer) return;
+          if (m.type === "session" && m.session_id) {
+            session = m.session_id;
+            pending.splice(0).forEach(send);
+          } else if (m.type === "answer" && m.answer) {
+            void peer.setRemoteDescription({ type: "answer", sdp: m.answer }).catch(() => this.rtcFailed(entity, peer));
+          } else if (m.type === "candidate" && m.candidate) {
+            void peer.addIceCandidate(m.candidate).catch(() => undefined);
+          } else if (m.type === "error") this.rtcFailed(entity, peer);
+        },
+        { type: "camera/webrtc/offer", entity_id: entity, offer: offer.sdp },
+      );
+      if (this.pc !== peer) void unsub().catch(() => undefined);
+      else this.rtcUnsub = unsub;
+      return true;
+    } catch {
+      noRtc.add(entity);
+      if (pc && this.pc === pc) this.closeRtc();
+      return false;
+    }
+  }
+
   private async openLive(entity: string, key: string, seq: number): Promise<void> {
+    // Bez možnosti WebRTC se nečeká (HLS / MJPEG hned, jako dřív).
+    if (this.rtcPossible(entity) && (await this.openRtc(entity, key, seq))) return;
+    if (this.liveKey() !== key || this.liveSeq !== seq || !this.active || !this.live) return;
     const st = this.st;
     if (canHls(st, this.stream) && this.hass?.callWS && !noHls.has(this.entity)) {
       const request = ++hlsRequest;
@@ -301,23 +436,26 @@ export class ViCameraView extends LitElement {
     const ratio = this.ratio === "auto" ? this.natural || "16 / 9" : cameraRatio(this.ratio);
     // Živý obraz, než proud naběhne (nebo mimo obrazovku): poslední snímek místo prázdné plochy.
     const src = this.src || (this.live && this.usable && !this.failed ? snapshotUrl(this.st) : "");
-    const off = !this.usable || this.failed || (!src && !this.hls);
+    const video = !!(this.hls || this.rtc);
+    const off = !this.usable || this.failed || (!src && !video);
     // Obraz nejde: karta podle toho skryje PTZ (data-off na prvku).
-    this.toggleAttribute("data-off", off && !this.hls);
+    this.toggleAttribute("data-off", off && !video);
     const label = this.live ? this.texts.live : this.time() ? this.texts.at(this.time()) : "";
-    return html`<div class="cv ${this.fit}" style="aspect-ratio:${ratio}" part="camera">
-      ${this.hls && this.usable
+    return html`<div class="cv ${this.fit}" style=${this.fill ? "height:100%" : `aspect-ratio:${ratio}`} part="camera">
+      ${this.rtc && this.usable
+        ? html`<video .srcObject=${this.rtc} autoplay .muted=${this.muted} playsinline @loadedmetadata=${this.onVideoMeta}></video>`
+        : this.hls && this.usable
         ? html`<video src=${this.hls} autoplay .muted=${this.muted} playsinline @error=${this.onVideoError} @loadedmetadata=${this.onVideoMeta}></video>`
         : src && this.usable && !this.failed
           ? html`<img src=${src} alt="" @error=${this.onImgError} @load=${this.onImgLoad} />`
           : nothing}
-      ${off && !this.hls
+      ${off && !video
         ? html`<div class="none" role="img" aria-label=${!this.usable ? this.texts.off : this.failed ? this.texts.failed : ""}>
             <vi-icon icon="mdi:cctv-off" still></vi-icon>${!this.usable ? html`<span>${this.texts.off}</span>` : this.failed ? html`<span>${this.texts.failed}</span>` : nothing}
           </div>`
         : nothing}
       ${this.badge && label && !off ? html`<span class="badge ${this.live ? "live" : ""}" part="camera-badge">${label}</span>` : nothing}
-      ${this.sound && this.hls && this.usable
+      ${this.sound && video && this.usable
         ? html`<button
             type="button"
             class="snd"
@@ -340,6 +478,10 @@ export class ViCameraView extends LitElement {
       display: block;
       min-width: 0;
     }
+    :host([fill]) {
+      height: 100%;
+      container-type: size;
+    }
     .cv {
       position: relative;
       width: 100%;
@@ -358,6 +500,22 @@ export class ViCameraView extends LitElement {
     }
     .contain img,
     .contain video {
+      object-fit: contain;
+    }
+    /* Celá obrazovka: vždy celý obraz bez ořezu, ať má displej jakýkoli poměr stran (koment O110). */
+    :host(:fullscreen) {
+      width: 100%;
+      height: 100%;
+      background: var(--vi-camera-video-bg, #000);
+    }
+    :host(:fullscreen) .cv {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      background: var(--vi-camera-video-bg, #000);
+    }
+    :host(:fullscreen) img,
+    :host(:fullscreen) video {
       object-fit: contain;
     }
     .none {
@@ -388,6 +546,12 @@ export class ViCameraView extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
       pointer-events: none;
+    }
+    /* Malá buňka vlastního rozmístění: čas by se kryl s názvem kamery. */
+    @container (max-width: 130px) or (max-height: 76px) {
+      :host([fill]) .badge {
+        display: none;
+      }
     }
     /* Zvuk (vpravo nahoře): stejné sklo jako šipky PTZ, dotyková plocha 44 px. */
     .snd {

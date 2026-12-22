@@ -10,6 +10,12 @@ A header for a wall tablet: a big clock, the date and a greeting by time of day 
 
 <p align="center"><img src="../snimky/navod-clock-en.png" width="560" alt="Clock"></p>
 
+<p align="center">
+  <img src="../snimky/navod-clock-2-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-clock-3-en.jpg" height="300" alt="">
+  <img src="../snimky/navod-clock-4-en.jpg" height="300" alt="">
+</p>
+
 ## What it can do
 
 - **Large clock and date,** readable across the room.
@@ -92,6 +98,12 @@ Yes: Appearance → Font → big time, or a wider card.
 Hlavička nástěnného tabletu: velký čas, datum a pozdrav podle denní doby s křestním jménem přihlášeného uživatele, k tomu ikona počasí, teplota a stav z entity počasí. Jako každá karta Vi umí i hodnoty (teplota doma, zabezpečení), štítky a tlačítka (scény).
 
 <p align="center"><img src="../snimky/navod-clock-cs.png" width="560" alt="Hodiny"></p>
+
+<p align="center">
+  <img src="../snimky/navod-clock-2-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-clock-3-cs.jpg" height="300" alt="">
+  <img src="../snimky/navod-clock-4-cs.jpg" height="300" alt="">
+</p>
 
 ## Co umí
 

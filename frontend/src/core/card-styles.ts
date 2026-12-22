@@ -212,6 +212,70 @@ export const cardBaseStyles = css`
   }
   /* Povrch Sklo (glass-mode: glass): poloprůhledný přechod a rozostření toho, co je pod kartou.
      Výchozí je plný povrch: přechod na neprůhledném podkladu palety, vypadá stejně na každém pozadí. */
+  /* Kartu smí ovládat jen vybraní (allowed_users, koment O141): ztlumená, bez reakce. */
+  :host([data-denied]) {
+    cursor: not-allowed;
+  }
+  :host([data-denied]) .card {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  /* Místo stavu (v minimalistické podobě místo hodnoty) zámek a „Nemáte oprávnění“ (návrh 48). */
+  :host([data-denied]) :is(.stg, .mval) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-size: ${tv("font-size-status")};
+  }
+  :host([data-denied]) :is(.stg > *, .status .sub) {
+    display: none;
+  }
+  :host([data-denied]) .mval {
+    max-width: 60%;
+  }
+  :host([data-denied]) .mval .mvt {
+    display: none;
+  }
+  :host([data-denied]) :is(.stg, .mval)::before {
+    content: "";
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    background: currentcolor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4m6-9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 10 0v2zm-6-5a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  :host([data-denied]) :is(.stg, .mval)::after {
+    content: var(--_denied, "");
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Úzká minimalistická: na text není místo, zůstane jen zámek. */
+  @container (max-width: 299px) {
+    :host([data-denied]) .mval::after {
+      display: none;
+    }
+  }
+  /* Karta bez stavu (Scény bez záhlaví, skrytý stav nebo hodnota): zámek s textem jako poslední řádek.
+     Zámek je výplň čtverce vlevo, maska ho vyřízne a zbytek (text) nechá být. */
+  :host([data-denied]) .card:not(.btn, :has(.stg, .mval))::after {
+    content: var(--_denied, "");
+    position: relative;
+    display: block;
+    grid-column: 1 / -1;
+    margin-top: ${tv("space-gap-small")};
+    padding-left: 1.45em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: ${tv("font-size-status")};
+    line-height: 1.4;
+    background: linear-gradient(currentcolor, currentcolor) left center / 1.1em 1.1em no-repeat;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 17a2 2 0 1 1 0-4 2 2 0 0 1 0 4m6-9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2h1V6a5 5 0 0 1 10 0v2zm-6-5a3 3 0 0 0-3 3v2h6V6a3 3 0 0 0-3-3'/%3E%3C/svg%3E") left center / 1.1em 1.1em no-repeat,
+      linear-gradient(currentcolor, currentcolor) 1.3em 0 / 100% 100% no-repeat;
+  }
   :host([data-glass]) .card {
     background:
       linear-gradient(
