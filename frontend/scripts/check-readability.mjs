@@ -5,7 +5,7 @@
 // Volitelně jen některé stránky: node scripts/check-readability.mjs termostat senzor
 import { chromium } from "playwright-core";
 
-const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "graf", "entity", "sceny", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "termostat", "audio", "topeni", "topeni-podoby", "porovnani", "energie"];
+const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "graf", "entity", "sceny", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "termostat", "audio", "televize", "topeni", "topeni-podoby", "porovnani", "energie"];
 const only = process.argv.slice(2);
 const pages = only.length ? PAGES.filter((p) => only.includes(p)) : PAGES;
 const browser = await chromium.launch({ channel: "chrome" });
@@ -299,7 +299,7 @@ try {
   // Editory na telefonu (1. 12. 2026, komentáře 325–330: „hlídej sám“): editor zúžený na 300 px, všechny
   // sekce, rozbalovací bloky a první položky seznamů (⠿ … ×) otevřené; nic nesmí přesahovat rozbalenou položku
   // ani sekci editoru.
-  for (const name of ["sceny", "graf", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen"].filter((p) => !only.length || only.includes(p))) {
+  for (const name of ["sceny", "graf", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "televize"].filter((p) => !only.length || only.includes(p))) {
     const page = await browser.newPage({ viewport: { width: 900, height: 1000 } });
     await page.goto(`http://localhost:5173/demo/${name}.html?editor=1`);
     await page.waitForTimeout(1500);

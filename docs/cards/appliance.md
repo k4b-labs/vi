@@ -35,7 +35,7 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Appliance, Kind, Find the device's entities, Program state, Program, Time left / finish time, Progress, Door, Power, Running above (W).
 - **Presets and values:** Device buttons.
-- **Layout:** Time left and progress.
+- **Content → Card elements:** Time left and progress.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -129,7 +129,7 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Spotřebič, Druh, Najít entity zařízení, Stav programu, Program, Zbývá / hotovo v, Průběh, Dveře, Příkon, Běží nad (W).
 - **Předvolby a hodnoty:** Tlačítka zařízení.
-- **Rozložení:** Zbývá a průběh.
+- **Obsah → Prvky karty:** Zbývá a průběh.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

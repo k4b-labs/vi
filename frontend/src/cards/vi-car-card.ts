@@ -3,6 +3,7 @@
 // najde sama u téhož zařízení (registr HA); každou jde přepsat. Na kartě: obrázek auta, dojezd a proužek
 // baterie / paliva, nabíjení s limitem, Zamknout / Odemknout, klimatizace a další přepínače, otevřené dveře
 // a okna, slabé pneumatiky.
+import { changedAt } from "../core/last-change";
 import { ICON_CHOICES_CAR } from "./vi-heating-card";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { ViCoverCard, type CoverCardConfig } from "./vi-cover-card";
@@ -27,7 +28,7 @@ import type { CarPeriod } from "../parts/car-stats";
 import { renderPresets, type PresetItem } from "../parts/presets";
 import { renderSlider } from "../parts/slider";
 import { press } from "../parts/press";
-import { LockRunner, lockStyles, lockActive, lockCmdIcon, type LockCmd } from "../parts/lock-control";
+import { LOCK_BUTTONS, LockRunner, lockButtonText, lockStyles, lockActive, lockCmdIcon, type LockCmd } from "../parts/lock-control";
 import { snapshotUrl } from "../parts/camera-view";
 import { relTime, valueOf } from "../core/value-items";
 import { tv } from "../tokens/tokens";
@@ -667,7 +668,7 @@ export class ViCarCard extends ViCoverCard {
       this.lockWordOf(),
       open && !small ? this.t("car.open_short") : "",
       c.texts?.location !== false && !small ? this.locationText() : "",
-      c.texts?.changed === true && this.of("lock") ? relTime(this.of("lock")!.last_changed, this.hass) : "",
+      c.texts?.changed === true && this.of("lock") ? relTime(changedAt(this.of("lock"), this.hass), this.hass) : "",
     ];
     const text = parts.filter(Boolean).join(" · ") || this.locationText() || dist;
     return c.state_text ? c.state_text.replace(/\{state\}/g, text) : text;
@@ -712,10 +713,10 @@ export class ViCarCard extends ViCoverCard {
     if (!id) return nothing;
     const off = !st || BAD.includes(st.state);
     const minimal = small && c.layout === "minimal";
-    const cmds: LockCmd[] = minimal ? [st?.state === "locked" ? "unlock" : "lock"] : ["lock", "unlock"];
+    const cmds: LockCmd[] = minimal ? [st?.state === "locked" ? "unlock" : "lock"] : [...LOCK_BUTTONS];
     const items = cmds.map((k) => {
       const r = ruleStyle(pickRule(c.car_rules?.[k as "lock" | "unlock"], this.hass, id));
-      return { id: k, label: this.t(`lock.${k}`), icon: lockCmdIcon(k), show, cls: r.cls, style: r.style, iconOn: k === "unlock" };
+      return { id: k, label: lockButtonText((x) => this.t(x), k, show === "icon" || minimal ? undefined : st?.state), icon: lockCmdIcon(k), show, cls: r.cls, style: r.style, iconOn: k === "unlock" };
     });
     const busy = ["locking", "unlocking"].includes(String(st?.state));
     return html`<div class="cbar ${small ? "small" : ""} ${busy ? "lk-busy" : ""}">${renderModes({
@@ -817,7 +818,6 @@ export class ViCarCard extends ViCoverCard {
       activeIndex: -1,
       label: this.t("car.actions"),
       inline: true,
-      onBg: true,
       onSelect: (_p, i) => void this.runCarAction(acts[i]),
     })}</div>`;
   }
@@ -948,7 +948,7 @@ export class ViCarCard extends ViCoverCard {
         html`<div class="car-wide ${v <= low ? "low" : ""} ${run ? "run" : ""}" role="progressbar" aria-label=${name} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(v)}>
           <i style="width:${Math.max(0, Math.min(100, v))}%"></i>
           ${limit !== undefined ? html`<u style="left:${Math.max(0, Math.min(100, limit))}%"></u>` : nothing}
-          <span><b>${this.fmtNum(v)} % ${run ? this.t("car.charging").toLowerCase() : name.toLowerCase()}</b><b>${dist}</b></span>
+          <span><b>${this.fmtNum(v)} % ${run ? this.t("car.charging").toLowerCase() : name}</b><b>${dist}</b></span>
         </div>`,
       ];
     });

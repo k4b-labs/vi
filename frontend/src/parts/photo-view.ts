@@ -1,5 +1,6 @@
 // Sdílený díl (Fotorámeček): zobrazení fotek z PhotoPlayer – přechody, výplň okrajů rozmazanou kopií,
 // hodiny, popisek, tažení prstem (další / předchozí) a rámeček přes celou obrazovku (i jako spořič).
+import { fromSystemEdge } from "./press";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "../core/types";
@@ -249,6 +250,7 @@ export class ViPhotoView extends LitElement {
     this.start = { x: e.clientX, y: e.clientY, at: Date.now() };
     this.held = false;
     window.clearTimeout(this.holdTimer);
+    if (fromSystemEdge(e)) return;
     this.holdTimer = window.setTimeout(() => {
       if (!this.start || !this.onHold) return;
       this.held = true;

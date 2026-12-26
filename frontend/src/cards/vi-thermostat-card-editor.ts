@@ -284,8 +284,25 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
       }
       case "behavior":
         return html`${super.renderSection(id) ?? nothing}${(c.consumables ?? []).length ? consumablesLowField(t, c, (p, v) => this.set(p, v)) : nothing}`;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${(c.consumables ?? []).length && c.layout !== "compact" && c.layout !== "minimal" ? consumablesShowField(t, c, (p, v) => this.set(p, v)) : nothing}
+          ${switchField({ label: t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${switchField({ label: t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
+          ${switchField({ label: t("thermo.el_stepper"), checked: el("stepper") !== false, onChange: (v) => this.set("elements.stepper", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => {
+            if (v && c.presets === false) this.set("presets", undefined);
+            this.set("elements.presets", v ? undefined : false);
+          } })}
+          ${switchField({ label: t("editor.section_modes"), checked: el("modes") !== false, onChange: (v) => this.set("elements.modes", v ? undefined : false) })}
+          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${c.layout === "compact" || c.layout === "minimal" ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
@@ -302,21 +319,9 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
           <span class="hint">${t("thermo.layout_hint")}</span>
           ${c.layout === "picture" ? switchField({ label: t("editor.picture_name"), checked: (c.texts as { name?: unknown } | undefined)?.name === true, hint: t("editor.picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
           ${c.layout === "picture" ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
-          ${c.layout === "compact" || c.layout === "minimal" ? nothing : html`${this.dialTypeField()}${this.renderOrder()}`}
+          ${c.layout === "compact" || c.layout === "minimal" ? nothing : this.dialTypeField()}
           ${c.layout === "compact" ? switchField({ label: t("thermo.compact_slider"), checked: c.compact_slider === true, hint: t("thermo.compact_slider_hint"), onChange: (v) => this.set("compact_slider", v || undefined) }) : nothing}
           ${c.layout === "compact" && c.compact_slider === true ? segmentedField<string>({ label: t("editor.slider_color"), value: c.slider_color ?? "accent", options: [{ value: "accent", label: t("editor.slider_color_accent") }, { value: "value", label: t("editor.slider_color_value") }], onChange: (v) => this.set("slider_color", v === "accent" ? undefined : v) }) : nothing}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${(c.consumables ?? []).length && c.layout !== "compact" && c.layout !== "minimal" ? consumablesShowField(t, c, (p, v) => this.set(p, v)) : nothing}
-          ${switchField({ label: t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
-          ${switchField({ label: t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
-          ${switchField({ label: t("thermo.el_stepper"), checked: el("stepper") !== false, onChange: (v) => this.set("elements.stepper", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => {
-            if (v && c.presets === false) this.set("presets", undefined);
-            this.set("elements.presets", v ? undefined : false);
-          } })}
-          ${switchField({ label: t("editor.section_modes"), checked: el("modes") !== false, onChange: (v) => this.set("elements.modes", v ? undefined : false) })}
-          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

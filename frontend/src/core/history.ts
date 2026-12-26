@@ -23,6 +23,9 @@ const TTL = 5 * 60_000;
 
 const toPoint = (s: string, t: number): Point => ({ t, v: s.trim() === "" ? NaN : Number(s), s });
 
+/** Naposledy načtené body (i starší než mezipaměť dovolí), než dorazí nové: nový náhled v editoru neproblikne. */
+export const lastHistory = (entity: string, hours: number, attr?: string): Point[] => cache.get(`${entity}|${hours}|${attr ?? ""}`)?.points ?? [];
+
 /** Body historie entity za posledních `hours` hodin (z mezipaměti, jinak se načtou). */
 export async function loadHistory(hass: HomeAssistant | undefined, entity: string, hours: number, now = Date.now(), attr?: string): Promise<Point[]> {
   if (!hass?.callWS || !entity) return [];
@@ -67,10 +70,22 @@ export async function loadHistory(hass: HomeAssistant | undefined, entity: strin
   return points;
 }
 
+/**
+ * Body od začátku období (s hodinou rezervy). Když je poslední starší změna dávno před začátkem, platí její hodnota
+ * od začátku období: hodnota, která se celou dobu nezměnila, je rovná čára, ne tečka na konci.
+ */
+export function sinceWithCarry(points: Point[], from: number): Point[] {
+  const out = points.filter((p) => p.t >= from - 3600_000);
+  if (out.length && out[0].t <= from) return out;
+  let prev: Point | undefined;
+  for (const p of points) if (p.t < from - 3600_000 && (!prev || p.t > prev.t)) prev = p;
+  return prev ? [{ ...prev, t: from }, ...out] : out;
+}
+
 /** Historie doplněná o aktuální stav (a oříznutá na období). */
 export function withCurrent(points: Point[], state: string | undefined, hours: number, now = Date.now()): Point[] {
   const from = now - hours * 3600_000;
-  const out = points.filter((p) => p.t >= from - 3600_000);
+  const out = sinceWithCarry(points, from);
   if (state !== undefined) out.push(toPoint(state, now));
   return out;
 }
@@ -145,7 +160,7 @@ export class HistoryLoader {
   points(hass: HomeAssistant | undefined, id: string, hours: number, attr?: string): Point[] {
     const st = hass?.states?.[id];
     const now = attr ? (st?.attributes?.[attr] === undefined ? undefined : String(st.attributes[attr])) : st?.state;
-    return withCurrent(this.data.get(`${id}.${attr ?? ""}`) ?? [], now, hours);
+    return withCurrent(this.data.get(`${id}.${attr ?? ""}`) ?? lastHistory(id, hours, attr), now, hours);
   }
 }
 
@@ -159,6 +174,74 @@ export interface StatPoint {
   state?: number;
 }
 
+type StatPeriod = "5minute" | "hour" | "day" | "week" | "month";
+
+const HOUR = 3600_000;
+
+/** Přírůstek neodpovídá stavu měřiče: součet HA k němu přičetl celý stav znovu (`prev` = stav na konci předchozího úseku). */
+function falseReset(p: StatPoint, prev: number | undefined): boolean {
+  if (p.change === undefined || p.state === undefined) return false;
+  if (prev === undefined) return p.state > 0 && p.change > 0.5 * p.state;
+  if (prev <= 0) return false;
+  return p.change - (p.state >= prev ? p.state - prev : p.state) > 0.5 * prev;
+}
+
+const usable = (points: StatPoint[]) => points.filter((p) => p.change !== undefined && p.state !== undefined);
+
+/**
+ * Oprava hodinových přírůstků po falešném vynulování měřiče (koment O172). Když měřič (často šablona sečtená z víc entit)
+ * na chvíli spadne, HA to bere jako nový začátek a k součtu přičte celý jeho stav: den místo 40 kWh ukáže desetitisíce.
+ * Stav na konci hodiny je přitom správný. Skutečné vynulování (denní měřič o půlnoci) stav sníží a zůstane.
+ */
+export function repairHours(points: StatPoint[], prev?: number): StatPoint[] {
+  let last = prev;
+  return points.map((p) => {
+    if (p.change === undefined || p.state === undefined) return p;
+    const b = last;
+    last = p.state;
+    if (!falseReset(p, b)) return p;
+    return { ...p, change: b === undefined ? undefined : p.state >= b ? p.state - b : p.state };
+  });
+}
+
+/** Je co opravovat? Denní měřič po dnech (přírůstek = stav) je v pořádku. */
+export function needsRepair(points: StatPoint[]): boolean {
+  const list = usable(points);
+  if (list.length >= 3 && list.every((p) => Math.abs(p.change! - p.state!) <= 0.05 * Math.abs(p.state!))) return false;
+  return list.some((p, i) => falseReset(p, i ? list[i - 1].state : undefined));
+}
+
+/** Delší úseky opravené o rozdíl, který vyšel po hodinách. `hours` začínají aspoň hodinu před prvním úsekem. */
+export function repairByHours(points: StatPoint[], hours: StatPoint[]): StatPoint[] {
+  const first = points[0]?.t ?? 0;
+  const older = usable(hours.filter((h) => h.t < first)).pop()?.state;
+  const own = hours.filter((h) => h.t >= first);
+  // Nic staršího = nový měřič, který začal od nuly.
+  const fixed = repairHours(own, older ?? 0);
+  const off = points.map(() => 0);
+  let k = 0;
+  own.forEach((h, i) => {
+    while (k + 1 < points.length && points[k + 1].t <= h.t) k++;
+    if (h.change !== undefined && fixed[i].change !== undefined) off[k] += fixed[i].change! - h.change;
+  });
+  return points.map((p, i) => (p.change !== undefined && off[i] ? { ...p, change: p.change + off[i] } : p));
+}
+
+/** Dlouhé období bez hodinových dat: jen měřič, který se sám nenuluje (stav v celém okně neklesá, aspoň 5 úseků). */
+export function repairByState(points: StatPoint[]): StatPoint[] {
+  const list = usable(points);
+  if (list.length < 5 || list.some((p, i) => i > 0 && p.state! < 0.995 * list[i - 1].state!)) return points;
+  const before = new Map(list.map((p, i) => [p, i ? list[i - 1].state : undefined]));
+  return points.map((p) => {
+    if (!before.has(p)) return p;
+    const b = before.get(p);
+    return { ...p, change: b !== undefined ? p.state! - b : falseReset(p, undefined) ? undefined : p.change };
+  });
+}
+
+/** Do kolika dní se vadné součty opravují podle hodin (víc by znamenalo tisíce řádků). */
+const HOURS_MAX = 130 * 24 * HOUR;
+
 const statCache = new Map<string, { at: number; points: StatPoint[]; loading?: Promise<StatPoint[]> }>();
 
 /**
@@ -170,7 +253,7 @@ export async function loadStatistics(
   entity: string,
   from: number,
   to: number,
-  period: "5minute" | "hour" | "day" | "week" | "month",
+  period: StatPeriod,
 ): Promise<StatPoint[]> {
   if (!hass?.callWS || !entity) return [];
   const key = `${entity}|${from}|${to}|${period}`;
@@ -179,13 +262,13 @@ export async function loadStatistics(
   const hit = statCache.get(key);
   if (hit && now - hit.at < TTL) return hit.loading ?? hit.points;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  const loading = hass
-    .callWS<Record<string, { start: number | string; mean?: number; min?: number; max?: number; change?: number; state?: number }[]>>({
+  const load = (a: number, b: number, step: StatPeriod) =>
+    hass.callWS!<Record<string, { start: number | string; mean?: number; min?: number; max?: number; change?: number; state?: number }[]>>({
       type: "recorder/statistics_during_period",
-      start_time: new Date(from).toISOString(),
-      end_time: new Date(to).toISOString(),
+      start_time: new Date(a).toISOString(),
+      end_time: new Date(b).toISOString(),
       statistic_ids: [entity],
-      period,
+      period: step,
       types: ["mean", "min", "max", "change", "state"],
     })
     .then((r) =>
@@ -199,7 +282,16 @@ export async function loadStatistics(
           state: num(p.state),
         }))
         .filter((p) => Number.isFinite(p.t)),
-    )
+    );
+  const loading = load(from, to, period)
+    .then(async (pts) => {
+      if (!needsRepair(pts)) return pts;
+      const first = pts[0].t;
+      if (period !== "5minute" && to - first > HOURS_MAX) return repairByState(pts);
+      const hours = await load(first - 3 * HOUR, to, "hour").catch(() => [] as StatPoint[]);
+      if (!hours.length) return period === "hour" || period === "5minute" ? repairHours(pts) : repairByState(pts);
+      return period === "5minute" ? repairHours(pts, usable(hours.filter((h) => h.t < first)).pop()?.state) : repairByHours(pts, hours);
+    })
     .catch(() => {
       failed = true;
       return hit?.points ?? ([] as StatPoint[]);

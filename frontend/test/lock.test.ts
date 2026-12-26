@@ -51,9 +51,11 @@ describe("Karta Zámek", () => {
   it("zamčený zámek se západkou: Zamknout / Odemknout / Otevřít, vybrané Zamknout, žádný posuvník", async () => {
     const el = await mount({ entity: "lock.vchod" }, mk());
     const r = el.shadowRoot!;
-    expect([...r.querySelectorAll(".mode")].map((m) => m.getAttribute("data-mode"))).toEqual(["lock", "unlock", "open"]);
+    expect([...r.querySelectorAll(".mode")].map((m) => m.getAttribute("data-mode"))).toEqual(["unlock", "lock", "open"]);
+    // Co platí, je stav, co jde udělat, je příkaz (O321).
+    expect([...r.querySelectorAll(".mode")].map((m) => m.textContent!.trim())).toEqual(["Odemknout", "Zamknuto", "Otevřít"]);
     expect(r.querySelector(".mode.active")!.getAttribute("data-mode")).toBe("lock");
-    expect(r.querySelector("[part=state]")!.textContent).toContain("Zamčeno");
+    expect(r.querySelector("[part=state]")!.textContent).toContain("Zamknuto");
     expect(r.querySelectorAll(".slider").length).toBe(0);
     expect(r.querySelectorAll(".preset").length).toBe(0);
   });
@@ -74,22 +76,22 @@ describe("Karta Zámek", () => {
     expect(el.shadowRoot!.textContent).toContain("Zámek je zaseknutý");
     const el2 = await mount({ entity: "lock.vchod", door_entity: "binary_sensor.dvere" }, mk());
     expect(el2.shadowRoot!.querySelector("[part=state]")!.textContent).toContain("dveře otevřené");
-    expect(el2.shadowRoot!.textContent).toContain("Zamčeno, ale dveře otevřené");
+    expect(el2.shadowRoot!.textContent).toContain("Zamknuto, ale dveře otevřené");
   });
 
-  it("seznam zámků: Zamčeno 2 z 3, hlavní tlačítka ovládají všechny; bez hlavní entity název Zámky", async () => {
+  it("seznam zámků: Zamknuto 2 z 3, hlavní tlačítka ovládají všechny; bez hlavní entity název Zámky", async () => {
     const call = vi.fn(async () => undefined);
     const el = await mount({ entity: "lock.vchod", locks: ["lock.zadni", "lock.sklep"], lock_rules: { lock: [{ value: "jammed", animation: "double" }] } }, mk(call));
     const r = el.shadowRoot!;
-    expect(r.querySelector("[part=state]")!.textContent).toContain("Zamčeno 1 z 3");
+    expect(r.querySelector("[part=state]")!.textContent).toContain("Zamknuto 1 z 3");
     // Hlavní zámek je první řádek seznamu.
     expect([...r.querySelectorAll(".cv-mtitle")].map((x) => x.textContent)).toEqual(["Vchod", "Zadní dveře", "Sklep"]);
     const main = [...r.querySelectorAll(".mode")].filter((b) => !b.closest(".cv-member"));
-    expect(main.map((b) => b.getAttribute("data-mode"))).toEqual(["lock", "unlock"]);
-    expect(main[0].textContent).toContain("Zamknout vše");
+    expect(main.map((b) => b.getAttribute("data-mode"))).toEqual(["unlock", "lock"]);
+    expect(main[1].textContent).toContain("Zamknout vše");
     // Smíšený stav: nic vybrané. Zamknout vše zamkne jen odemčené (Zadní dveře, Sklep).
     expect(main.some((b) => b.getAttribute("aria-checked") === "true")).toBe(false);
-    (main[0] as HTMLElement).click();
+    (main[1] as HTMLElement).click();
     await new Promise((res) => setTimeout(res, 0));
     expect(call.mock.calls.map((c) => (c as unknown[])[2])).toEqual([{ entity_id: "lock.zadni" }, { entity_id: "lock.sklep" }]);
     // Pravidlo v řádku se řídí zámkem toho řádku: zaseknutý Sklep bliká, Vchod ne.

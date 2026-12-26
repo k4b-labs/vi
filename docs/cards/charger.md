@@ -34,7 +34,7 @@ Wallbox for an electric car: state (charging, waiting, error), power and energy 
 The pencil on the card → the section → the field:
 
 - **Entities:** Charger, Find the device's entities, Charging switch (start / stop), Power, Charged, Current, Charging mode, Car battery (%), Charge limit (%).
-- **Layout:** Slider.
+- **Content → Card elements:** Slider.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -125,7 +125,7 @@ Wallbox pro elektromobil: stav (nabíjí, čeká, chyba), výkon a energie relac
 Tužka na kartě → sekce → pole:
 
 - **Entity:** Nabíječka, Najít entity zařízení, Spínač nabíjení (start / stop), Výkon, Nabito, Proud, Režim nabíjení, Baterie auta (%), Limit nabití (%).
-- **Rozložení:** Posuvník.
+- **Obsah → Prvky karty:** Posuvník.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

@@ -202,6 +202,8 @@ export class ViSettingsCardEditor extends ViModeCardEditor {
       case "content":
         return html`${textField({ label: t("curve.ed_title"), value: this.sc.title, onChange: (v) => this.set("title", v || undefined) })}
           ${switchField({ label: t("curve.ed_tecomat"), checked: (this.sc as { tecomat?: boolean }).tecomat !== false, hint: t("curve.ed_tecomat_hint"), onChange: (v) => this.set("tecomat", v ? undefined : false) })}`;
+      case "parts":
+        return undefined;
       case "layout":
         return this.widthField();
       case "advanced":

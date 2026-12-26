@@ -13,7 +13,7 @@
 
 # Vi – glass design system for Home Assistant
 
-**Vi** turns Home Assistant into one consistent, dark glass interface: 42 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
+**Vi** turns Home Assistant into one consistent, dark glass interface: 43 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
 
 *[Česky ↓](#cesky)*
 
@@ -57,7 +57,7 @@ The highlight of Vi: **draw the energy flow, heating or pool right on a photo of
 
 Vi replaces a collection of separate cards, themes and card-mod code with one thing that fits together:
 
-- **42 cards**, each with a visual editor. From a small button to a live diagram of your heating or solar system.
+- **43 cards**, each with a visual editor. From a small button to a live diagram of your heating or solar system.
 - **Vi Settings** – one page where you choose the look of everything: colours, glass, shape, font, controls and effects. A change shows on all cards at once.
 - **One integration.** It registers the cards by itself, so there are no resources to add and nothing to copy into `www`.
 
@@ -83,6 +83,10 @@ Click a name for the guide: what the card can do, its layouts, the editor, YAML 
 - **[Light](docs/cards/light.md)** – Brightness on a dial, white temperature or colour, presets; also two lights in one fixture.
 
   <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-en.png" height="170" alt=""></a> <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/light.md"><img src="docs/snimky/navod-light-3-en.jpg" height="170" alt=""></a>
+
+- **[LED strip](docs/cards/strip.md)** – WLED and other strips: strip preview, segments, effects with search, palettes, colours and blend, presets and playlists.
+
+  <a href="docs/cards/strip.md"><img src="docs/snimky/navod-strip-en.png" height="170" alt=""></a> <a href="docs/cards/strip.md"><img src="docs/snimky/navod-strip-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/strip.md"><img src="docs/snimky/navod-strip-3-en.jpg" height="170" alt=""></a>
 
 - **[Mode](docs/cards/mode.md)** – Switch, dial, slider and presets (party mode, ventilation, pool).
 
@@ -187,6 +191,10 @@ Click a name for the guide: what the card can do, its layouts, the editor, YAML 
 
 
 ### Media and pictures
+
+- **[TV](docs/cards/tv.md)** – One card for a TV: what is on (Kodi, YouTube, apps), remote, channels, lock and timer.
+
+  <a href="docs/cards/tv.md"><img src="docs/snimky/navod-tv-en.png" height="170" alt=""></a> <a href="docs/cards/tv.md"><img src="docs/snimky/navod-tv-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/tv.md"><img src="docs/snimky/navod-tv-3-en.jpg" height="170" alt=""></a>
 
 - **[Media](docs/cards/media.md)** – Receiver, speaker, soundbar, TV: volume on the dial, mute, sources, sound modes, playback and zones.
 
@@ -309,12 +317,12 @@ Sidebar → **Vi** (address `/vi`). On the left are the settings groups, on the 
 
 | Tab | What you set |
 | --- | --- |
-| Appearance | palettes and colours, accent gradient, glass (blur, transparency), background |
+| Appearance | palettes and colours, accent gradient, glass (blur, transparency), background, **Whole HA in Vi colours** (sidebar, top bar, dialogs, settings pages and built-in cards; off by default) |
 | Shape & font | corner radius, spacing, font and sizes |
 | Controls | dials, sliders, switches and buttons |
 | Effects | glow, shadow, animations |
-| Behavior | confirmation of sensitive actions (unlock, gate, garage), haptic feedback |
-| Device | profiles for a phone, tablet or wall panel |
+| Behavior | confirmation of sensitive actions (unlock, gate, garage), touch target size (Large for a wall tablet), haptic feedback |
+| Device | performance on this device: automatic, full or light (for weak tablets) |
 | Manage | backup to a file and back, restore the built-in look, level of card editors |
 
 **Who changes what.** The *default look* is set by an admin and applies to everyone. *My look* belongs to one user and follows them to all their devices. A *device profile* can, for example, enlarge the font on the wall tablet. A card follows this order:
@@ -374,7 +382,7 @@ Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issu
 
 # Vi – skleněný designový systém pro Home Assistant
 
-**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 42 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
+**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 43 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
 
 *[English ↑](#readme)*
 
@@ -418,7 +426,7 @@ Hlavní lákadlo Vi: **tok energie, topení nebo bazén nakreslíte přímo na f
 
 Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věcí, která k sobě patří:
 
-- **42 karet**, každá s vizuálním editorem. Od malého tlačítka po živé schéma topení nebo fotovoltaiky.
+- **43 karet**, každá s vizuálním editorem. Od malého tlačítka po živé schéma topení nebo fotovoltaiky.
 - **Nastavení Vi** – jedna stránka, kde zvolíte vzhled všeho: barvy, sklo, tvar, písmo, ovládací prvky a efekty. Změna se projeví na všech kartách najednou.
 - **Jedna integrace.** Karty zaregistruje sama, takže se nepřidávají žádné zdroje a nic se nekopíruje do `www`.
 
@@ -444,6 +452,10 @@ Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věc�
 - **[Světlo](docs/cards/light.md#cesky)** – Jas na kruhovém ovladači, teplota bílé nebo barva, předvolby; i dvě světla v jednom svítidle.
 
   <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-cs.png" height="170" alt=""></a> <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/light.md#cesky"><img src="docs/snimky/navod-light-3-cs.jpg" height="170" alt=""></a>
+
+- **[LED pásek](docs/cards/strip.md#cesky)** – WLED a jiné pásky: náhled pásku, segmenty, efekty s hledáním, palety, barvy a přechod, předvolby a playlisty.
+
+  <a href="docs/cards/strip.md#cesky"><img src="docs/snimky/navod-strip-cs.png" height="170" alt=""></a> <a href="docs/cards/strip.md#cesky"><img src="docs/snimky/navod-strip-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/strip.md#cesky"><img src="docs/snimky/navod-strip-3-cs.jpg" height="170" alt=""></a>
 
 - **[Režim](docs/cards/mode.md#cesky)** – Vypínač, kruhový ovladač, posuvník a předvolby (párty mód, větrání, bazén).
 
@@ -548,6 +560,10 @@ Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věc�
 
 
 ### Média a obrázky
+
+- **[Televize](docs/cards/tv.md#cesky)** – Jedna karta pro televizi: co na ní běží (Kodi, YouTube, aplikace), ovladač, kanály, zámek a časovač.
+
+  <a href="docs/cards/tv.md#cesky"><img src="docs/snimky/navod-tv-cs.png" height="170" alt=""></a> <a href="docs/cards/tv.md#cesky"><img src="docs/snimky/navod-tv-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/tv.md#cesky"><img src="docs/snimky/navod-tv-3-cs.jpg" height="170" alt=""></a>
 
 - **[Média](docs/cards/media.md#cesky)** – Receiver, reproduktor, soundbar, televize: hlasitost na ovladači, ztlumení, zdroje, zvukové režimy, přehrávání a zóny.
 
@@ -670,12 +686,12 @@ Postranní menu → **Vi** (adresa `/vi`). Vlevo jsou skupiny nastavení, vpravo
 
 | Záložka | Co se nastavuje |
 | --- | --- |
-| Vzhled | palety a barvy, akcentový přechod, sklo (rozmazání, průhlednost), pozadí |
+| Vzhled | palety a barvy, akcentový přechod, sklo (rozmazání, průhlednost), pozadí, **Celé HA podle Vi** (postranní menu, horní lišta, dialogy, stránky nastavení a vestavěné karty; ve výchozím stavu vypnuté) |
 | Tvar a písmo | zaoblení, mezery, písmo a velikosti |
 | Ovládací prvky | kruhové ovladače, posuvníky, vypínače a tlačítka |
 | Efekty | záře, stín, animace |
-| Chování | potvrzení citlivých akcí (odemknout, brána, garáž), hmatová odezva |
-| Zařízení | profily pro telefon, tablet nebo nástěnný panel |
+| Chování | potvrzení citlivých akcí (odemknout, brána, garáž), velikost dotykových ploch (Velké pro tablet na zdi), hmatová odezva |
+| Zařízení | výkon na tomto zařízení: automaticky, plný nebo úsporný (pro slabé tablety) |
 | Správa | záloha do souboru a zpět, obnovení vestavěného vzhledu, úroveň editorů karet |
 
 **Kdo co mění.** *Výchozí vzhled* nastavuje správce a platí pro všechny. *Můj vzhled* patří jednomu uživateli a platí na všech jeho zařízeních. *Profil zařízení* může třeba zvětšit písmo na tabletu na zdi. Karta se řídí tímto pořadím:

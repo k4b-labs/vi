@@ -37,7 +37,8 @@ The pencil on the card → the section → the field:
 - **Entities:** Cover, blind, gate (cover), + Add cover, Automation (automation, input_boolean, switch), Window sensor.
 - **Behaviour:** ↶ Undo previous position, + Add condition.
 - **Presets and values:** Show presets, + Add preset.
-- **Layout:** Controls, Buttons show, Button width.
+- **Content → Card elements:** Buttons show, Button width.
+- **Layout:** Controls.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -142,7 +143,8 @@ Tužka na kartě → sekce → pole:
 - **Entity:** Roleta, žaluzie, vrata (cover), + Přidat roletu, Automatika (automatizace, input_boolean, switch), Čidlo okna.
 - **Chování:** ↶ Vrátit předchozí polohu, + Přidat podmínku.
 - **Předvolby a hodnoty:** Zobrazit předvolby, + Přidat předvolbu.
-- **Rozložení:** Ovládání, Tlačítka ukazují, Šířka tlačítek.
+- **Obsah → Prvky karty:** Tlačítka ukazují, Šířka tlačítek.
+- **Rozložení:** Ovládání.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

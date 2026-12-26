@@ -13,6 +13,10 @@ import type { StatusKind } from "../parts/status-chips";
 import type { TokenGroup } from "../tokens/tokens";
 
 export class ViTimerCardEditor extends ViModeCardEditor {
+  protected presetsLayoutDefault(): "rows" | "inline" {
+    return "inline";
+  }
+
   protected hasStatusChips(): boolean {
     return true;
   }
@@ -87,11 +91,20 @@ export class ViTimerCardEditor extends ViModeCardEditor {
           ${numberField({ label: t("timer.ed_add"), value: c.add_minutes, min: 0, max: 60, step: 1, placeholder: 1, hint: t("timer.ed_add_hint"), onChange: (v) => this.set("add_minutes", v) })}
           ${switchField({ label: t("timer.cancel"), checked: c.cancel !== false, onChange: (v) => this.set("cancel", v ? undefined : false) })}
           ${numberField({ label: t("timer.ed_done"), value: c.done_seconds, min: 0, max: 3600, step: 10, placeholder: 120, hint: t("timer.ed_done_hint"), onChange: (v) => this.set("done_seconds", v) })}
-          <p class="group-title">${t("timer.ed_own_presets")}</p>
           ${super.renderSection(id)}
         `;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("timer.ed_progress"), checked: el("progress") !== false, onChange: (v) => this.set("elements.progress", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${switchField({ label: t("timer.ed_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -105,12 +118,6 @@ export class ViTimerCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("timer.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("timer.ed_progress"), checked: el("progress") !== false, onChange: (v) => this.set("elements.progress", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${switchField({ label: t("timer.ed_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

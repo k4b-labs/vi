@@ -343,7 +343,7 @@ export class ViIrrigationCard extends ViModeCard {
         color: ${tv("color-text")};
         font-size: ${tv("font-size-body")};
         cursor: pointer;
-        --mdc-icon-size: 18px;
+        --vi-icon-size: 18px;
       }
       .ir-stop:focus-visible {
         outline: ${tv("focus-width")} solid ${tv("color-light")};

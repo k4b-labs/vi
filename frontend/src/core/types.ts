@@ -20,7 +20,10 @@ export interface HassServiceField {
 }
 
 export interface HassConnection {
-  subscribeMessage<T>(callback: (msg: T) => void, msg: Record<string, unknown>): Promise<() => Promise<void>>;
+  subscribeMessage<T>(callback: (msg: T) => void, msg: Record<string, unknown>, options?: { resubscribe?: boolean }): Promise<() => Promise<void>>;
+  /** „ready“ = spojení (znovu) navázané. */
+  addEventListener?(type: string, listener: () => void): void;
+  removeEventListener?(type: string, listener: () => void): void;
 }
 
 /** Nastavení Vi tak, jak je posílá integrace (custom_components/vi/store.py). */
@@ -40,7 +43,7 @@ export interface HomeAssistant {
   locale?: { language: string };
   themes?: { theme?: string; darkMode?: boolean };
   /** Registry z HA: entita → zařízení/místnost, zařízení → místnost, místnost → název. */
-  entities?: Record<string, { area_id?: string | null; device_id?: string | null; translation_key?: string | null; entity_category?: string | null }>;
+  entities?: Record<string, { area_id?: string | null; device_id?: string | null; translation_key?: string | null; entity_category?: string | null; hidden?: boolean; platform?: string }>;
   devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null }>;
   areas?: Record<string, { name: string; icon?: string | null }>;
   /** Popisy služeb (u skriptů i jejich pole). */
@@ -48,9 +51,12 @@ export interface HomeAssistant {
   connection?: HassConnection;
   callService?: (domain: string, service: string, data?: Record<string, unknown>) => Promise<unknown>;
   callWS?: <T>(msg: Record<string, unknown>) => Promise<T>;
+  callApi?: <T>(method: string, path: string, data?: Record<string, unknown>) => Promise<T>;
   fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;
   /** Překlady HA (např. názvy druhů senzorů). */
   localize?: (key: string, ...args: unknown[]) => string;
+  /** Dočte překlady integrací, které HA na stránce ještě nemá (např. jejich názvy). */
+  loadBackendTranslation?: (category: string, integration?: string | string[]) => Promise<unknown>;
   selectedTheme?: { theme?: string; dark?: boolean } | null;
 }
 

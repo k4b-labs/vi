@@ -21,6 +21,8 @@ export interface TimeWindow {
   to: number;
   /** Kalendářní období (dnes, týden, měsíc): konec je v budoucnosti. */
   calendar: boolean;
+  /** Zarovnané na celé úseky (alignWindow): konec může být v budoucnosti, i když okno není kalendářní. */
+  aligned?: boolean;
 }
 
 export const isPeriod = (p: unknown): p is PeriodId => typeof p === "string" && (PERIODS as string[]).includes(p);
@@ -64,6 +66,25 @@ export function hoursWindow(hours: number, now = Date.now()): TimeWindow {
 }
 
 /**
+ * Vlastní délka v měsících (koment O195). `whole` (sloupce): celé kalendářní měsíce včetně tohoto; jinak
+ * od stejného dne před `months` měsíci do teď. `back` = posun do minulosti o tolik celých období.
+ */
+export function monthsWindow(months: number, now = Date.now(), whole = false, back = 0): TimeWindow {
+  const m = Math.max(1, Math.round(months));
+  const move = (t: number, n: number) => {
+    const d = new Date(t);
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + n);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return d.getTime();
+  };
+  if (!whole) return { from: move(now, -m * (back + 1)), to: move(now, -m * back), calendar: false };
+  const next = nextStart(startOf(now, "month"), "month");
+  return { from: move(next, -m * (back + 1)), to: move(next, -m * back), calendar: false, aligned: true };
+}
+
+/**
  * Posun okna o `steps` celých období (záporné = do minulosti, návrh 22 bod 2). Kalendářní období
  * se posouvá po dnech, týdnech, měsících nebo letech (i přes změnu času), klouzavé o svou délku.
  */
@@ -88,7 +109,7 @@ export function shiftWindow(w: TimeWindow, p: PeriodId | undefined, steps: numbe
 /** Výřez okna (přiblížení, návrh 22 bod 2): `a` a `b` jsou podíly 0–1 délky okna. */
 export function zoomWindow(w: TimeWindow, a: number, b: number): TimeWindow {
   const len = w.to - w.from;
-  return { from: w.from + a * len, to: w.from + b * len, calendar: w.calendar };
+  return { from: w.from + a * len, to: w.from + b * len, calendar: w.calendar, ...(w.aligned ? { aligned: true } : {}) };
 }
 
 /** Okno grafu pro období; kalendářní období končí koncem dne / týdne / měsíce. */
@@ -142,6 +163,20 @@ export function bucketStarts(w: TimeWindow, unit: GroupUnit): number[] {
     t = nextStart(t, unit);
   }
   return out;
+}
+
+/**
+ * Okno sloupcového grafu na celé úseky (koment O154): klouzavé období končí teď, dnešní (týdenní, měsíční)
+ * sloupec ale sahá do konce úseku a přečníval přes okraj grafu. Začíná prvním celým úsekem v okně
+ * (`whole`: úsekem, ve kterém okno začíná – vlastní období od–do) a končí koncem posledního.
+ */
+export function alignWindow(w: TimeWindow, unit: GroupUnit, whole = false): TimeWindow {
+  if (!(w.to > w.from)) return w;
+  const first = bucketStarts({ from: w.from, to: w.from + 1, calendar: false }, unit)[0];
+  const next = nextStart(first, unit);
+  const from = whole || first === w.from || next >= w.to ? first : next;
+  const last = bucketStarts({ from: w.to - 1, to: w.to, calendar: false }, unit)[0];
+  return { from, to: nextStart(last, unit), calendar: w.calendar, aligned: true };
 }
 
 /** Hodnota platná v čase t (poslední bod do t), jinak undefined. */
@@ -244,6 +279,12 @@ export function isMeter(attrs: Record<string, unknown> | undefined): boolean {
   return sc === "total_increasing" || sc === "total" || dc === "energy" || dc === "gas" || dc === "water";
 }
 
+/** Jednotka měřiče: součet nemůže být ve W ani kW, šablony ji tak ale často mají (koment O172) → Wh, kWh. */
+export function meterUnit(unit: string, attrs: Record<string, unknown> | undefined): string {
+  const total = attrs?.state_class === "total_increasing" || attrs?.state_class === "total";
+  return total && (unit === "W" || unit === "kW" || unit === "MW") ? `${unit}h` : unit;
+}
+
 /** Vyhlazení čáry (30. 11. 2026; jako mini-graph-card): průměr vážený časem po `n` stejných
  *  úsecích okna, bod uprostřed úseku. Šum z čidla zmizí, tvar průběhu zůstane. Poslední bod je
  *  skutečná poslední hodnota, ať konec grafu sedí s hodnotou v záhlaví. Mezery bez dat zůstanou. */
@@ -274,6 +315,9 @@ export function smoothPoints(points: Point[], from: number, to: number, n = 60):
     const avg = span > 0 ? area / span : v;
     out.push({ t: (s + e) / 2, v: avg, s: String(avg) });
   }
+  // Čára začíná hned na začátku období (u osy Y), ne až v půlce prvního úseku (koment O296).
+  const start = Math.max(from, pts[0].t);
+  if (out.length && out[0].t > start) out.unshift({ ...out[0], t: start });
   const last = pts[pts.length - 1];
   if (last.t >= from && (!out.length || last.t > out[out.length - 1].t)) out.push(last);
   return out.length >= 2 ? out : points;

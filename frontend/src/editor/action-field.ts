@@ -121,6 +121,7 @@ export function actionField(o: {
       ${changesState(a)
         ? confirmField({
             t,
+            id: `${o.label}|${JSON.stringify({ ...a, confirmation: undefined })}`,
             value: confirmText ? { change: confirmText } : undefined,
             keys: ["change"],
             defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },

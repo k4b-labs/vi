@@ -4,6 +4,7 @@
 // Najít a Bodový úklid volitelně), místnosti jako přepínače (vybrané = bílé, Uklidit pak uklidí jen je),
 // sací výkon, spotřební díly s proužkem a vynulováním, mapa (kamera / obrázek). Baterii, chybu a spotřební
 // díly karta bez nastavování najde u téhož zařízení (registr entit HA).
+import { changedAt } from "../core/last-change";
 import { EmbeddedPicture } from "../parts/embedded-picture";
 import { renderTabs } from "../parts/tabs";
 import { css, html, nothing, type TemplateResult } from "lit";
@@ -539,7 +540,7 @@ export class ViRobotCard extends ViCoverCard {
     const st = this.stateOf(c.entity);
     const busy = robotWorking(st?.state);
     const picked = this.picked.size && !busy ? this.t("robot.rooms_picked", { n: String(this.picked.size) }) : "";
-    const ago = c.texts?.changed !== false && !busy ? relTime(st?.last_changed, this.hass) : "";
+    const ago = c.texts?.changed !== false && !busy ? relTime(changedAt(st, this.hass), this.hass) : "";
     // Při úklidu: místnost, plocha a doba z čidel robota (bod 2).
     const inf = busy ? this.info() : {};
     const room = inf.room && c.texts?.room !== false ? this.stateOf(inf.room)?.state ?? "" : "";
@@ -685,7 +686,6 @@ export class ViRobotCard extends ViCoverCard {
       activeIndex: -1,
       label: this.t("robot.rooms"),
       inline: true,
-      onBg: true,
       disabled: off,
       onSelect: (_p, i) => {
         if (this.picked.has(i)) this.picked.delete(i);
@@ -836,7 +836,6 @@ export class ViRobotCard extends ViCoverCard {
       activeIndex: -1,
       label: this.t("robot.station"),
       inline: true,
-      onBg: true,
       onSelect: (_p, i) => {
         const id = ids[i];
         const d = id.split(".")[0];
@@ -857,7 +856,6 @@ export class ViRobotCard extends ViCoverCard {
       activeIndex: -1,
       label: this.t("robot.programs"),
       inline: true,
-      onBg: true,
       disabled: off,
       onSelect: (_p, i) => void this.runProgram(list[i]),
     })}</div>`;

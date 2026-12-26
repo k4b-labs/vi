@@ -89,7 +89,14 @@ export class ViLightCardEditor extends ViModeCardEditor {
         hint: t("light.ed_parts_hint"),
         onChange: (v) => {
           this.twoParts = v;
-          this.setParts(v ? [{ entity: c.entity ?? "" }, { entity: "" }] : undefined);
+          if (v) {
+            const old = this.takeKept<{ parts: LightPart[]; icons?: boolean }>("parts");
+            this.setParts(old?.parts ?? [{ entity: c.entity ?? "" }, { entity: "" }]);
+            if (old?.icons) this.set("part_icons", true);
+          } else {
+            this.keepValue("parts", { parts: list, icons: c.part_icons || undefined });
+            this.setParts(undefined);
+          }
           this.requestUpdate();
         },
       })}
@@ -384,7 +391,7 @@ export class ViLightCardEditor extends ViModeCardEditor {
         hint: t("light.ed_more_hint"),
         onChange: (v) => {
           if (v && c.elements?.members === undefined) this.set("elements.members", true);
-          this.setLights(v ? (extraLights(c).length ? extraLights(c) : [{ entity: "" }]) : undefined);
+          this.keepSwitch("lights", v, () => (extraLights(c).length ? extraLights(c) : [{ entity: "" }]));
         },
       })}
       ${more

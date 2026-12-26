@@ -22,8 +22,8 @@ import type { HomeAssistant } from "../core/types";
 import { actionField } from "../editor/action-field";
 import { confirmField } from "../editor/confirm-field";
 import type { ConfirmConfig } from "../parts/confirm";
-import { colorField, entityField, iconField, numberField, segmentedField, selectField, switchField, textField } from "../editor/fields";
-import { confirmOf, nodeColor, nodeName, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, waterGradient, waterTarget, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatRun, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, snapOn, toggleSnap, type ViHeatingCard } from "./vi-heating-card";
+import { colorField, entityField, iconField, numberField, numberOrEntityField, segmentedField, selectField, switchField, textField } from "../editor/fields";
+import { confirmOf, nodeColor, nodeName, tagOrder, tcOf, TG_COLORS, type TempGraph, HEATING_TEXT_SPECS, NODE_COLORS, PIPE_ANIMS, DEFAULT_RANGES, waterGradient, waterTarget, TOGGLE_DOMAINS, type FlowDevice, type FlowRow, type HeatButton, type HeatRun, runEntity, runList, type HeatField, type HeatPartConfig, type HeatingCardConfig, type MiniItem, heatMinWidth, type HeatCop, type HeatBoost, type ImgFlow, type ImgMark, MARK_ROW_KEYS, MARK_SIZE_MAX, type MarkRow, type EnergyGraph, ENERGY_COLOR, energyGroup, IMG_EDIT_EVENT, schemaHist, imgDeselect, imgEditState, imgFullscreen, newImgFlow, setImgEdit, setImgMark, snapOn, toggleSnap, type ViHeatingCard } from "./vi-heating-card";
 import { CURVE_ICONS, MODE_KEYS, type CurveConfig, type CurveMode, mqttTopic } from "./vi-heating-curve-card";
 import type { WindowConfig } from "./vi-settings-card";
 import type { TextSpec } from "../core/text-styles";
@@ -415,6 +415,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     return html`<div class="group">
       <p class="group-head">${t("heat.tile_head")}</p>
       ${numberField({ label: t("heat.tile_scale"), value: tile.scale, min: 50, max: 200, step: 10, placeholder: 100, onChange: (v) => put({ scale: v === undefined || v === 100 ? undefined : v }) })}
+      ${tile.icon !== false && tile.value !== false && p.type !== "label" ? numberField({ label: t("heat.ed_value_gap"), value: tile.value_gap, min: 0, max: 40, step: 2, placeholder: this.hc.value_gap ?? 0, onChange: (v) => put({ value_gap: v }) }) : nothing}
       ${(["icon", "name", "value", "lines"] as const).map((k) => switchField({ label: t(`heat.tile_${k}`), checked: tile[k] !== false, onChange: (v) => put({ [k]: v ? undefined : false }) }))}
     </div>`;
   }
@@ -789,6 +790,8 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       this.set("marks", Array.isArray(d.marks) && d.marks.length ? d.marks : undefined);
       // Zvětšené plátno (koment 647): nové prázdné pozadí jiné velikosti.
       if (typeof d.image === "string" && d.image) this.set("image", d.image);
+      // Plátno kolem fotky (koment O265): null = fotka zase přes celé plátno.
+      if (d.image_area !== undefined) this.set("image_area", Array.isArray(d.image_area) ? d.image_area : undefined);
       return;
     }
     if (d.kind === "part" && i >= 0) {
@@ -1125,7 +1128,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
   protected textSpecs(): TextSpec[] {
     // Podtitul jen v podobě Zjednodušená, kde ho karta ukazuje (připomínka 147).
     const rows = this.view === "list";
-    return HEATING_TEXT_SPECS.filter((s) => (s.id !== "subtitle" || this.view === "compact") && (s.id !== "part_name" || this.view === "schema" || this.variant === "tiles" || this.variant === "flow") && (!s.id.startsWith("row_") || rows));
+    return HEATING_TEXT_SPECS.filter((s) => (s.id !== "subtitle" || this.view === "compact") && ((s.id !== "part_name" && s.id !== "part_line") || this.view === "schema" || this.variant === "tiles" || this.variant === "flow") && (!s.id.startsWith("row_") || rows));
   }
 
   /** Vzhled → Barvy: pozadí všech dlaždic místo Pozadí vybrané položky (připomínky 143, 145). */
@@ -1138,7 +1141,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     })}${super.highlightField()}`;
   }
 
-  /** Energie (návrh 14, bod 3): Rozložení › Prvky karty (zobrazit / skrýt) a Pořadí částí karty (⠿). */
+  /** Energie (návrh 14, bod 3; komenty O165, O166): Obsah › Prvky karty (zobrazit / skrýt) a Pořadí částí karty (⠿). */
   private cardPartsEditor(): TemplateResult {
     const t = (k: string) => this.t(k);
     const c = this.hc as typeof this.hc & { part_order?: string[]; elements?: Record<string, boolean>; energy_graph?: { show?: boolean } };
@@ -1147,8 +1150,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const order = [...saved, ...base.filter((k) => !saved.includes(k))];
     const name = (k: string) => t(`heat.cpart_${k}`);
     const el = (k: string, v: boolean) => this.set(`elements.${k}`, v ? undefined : false);
-    return html`<p class="group-title">${t("editor.elements")}</p>
-      ${switchField({ label: name("header"), checked: c.elements?.header !== false, onChange: (v) => el("header", v) })}
+    return html`${switchField({ label: name("header"), checked: c.elements?.header !== false, onChange: (v) => el("header", v) })}
       ${switchField({ label: t("heat.ed_tags_title"), checked: c.tags === true, hint: t("heat.ed_tags_hint"), onChange: (v) => this.set("tags", v || undefined) })}
       ${switchField({ label: name("schema"), checked: c.elements?.schema !== false, onChange: (v) => el("schema", v) })}
       ${switchField({ label: name("graph"), checked: !!c.energy_graph?.show, onChange: (v) => this.set("energy_graph.show", v || undefined) })}
@@ -1190,7 +1192,8 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
   }
 
   protected shapeExtra(): TemplateResult {
-    return segmentedField<string>({ label: this.t("heat.ed_tile_shape"), value: this.hc.tile_shape ?? "round", options: (["square", "soft", "round"] as const).map((x) => ({ value: x, label: this.t(`heat.tile_shape_${x}`) })), onChange: (v) => this.set("tile_shape", v === "round" ? undefined : v) });
+    return html`${segmentedField<string>({ label: this.t("heat.ed_tile_shape"), value: this.hc.tile_shape ?? "round", options: (["square", "soft", "round"] as const).map((x) => ({ value: x, label: this.t(`heat.tile_shape_${x}`) })), onChange: (v) => this.set("tile_shape", v === "round" ? undefined : v) })}
+      ${this.view === "schema" && !this.isImg() ? numberField({ label: this.t("heat.ed_value_gap"), value: this.hc.value_gap, min: 0, max: 40, step: 2, placeholder: 0, hint: this.t("heat.ed_value_gap_hint"), onChange: (v) => this.set("value_gap", v || undefined) }) : nothing}`;
   }
 
   /** Pozadí dlaždice: 5 voleb, u Podle stavu a Vlastní barva výběr barvy (připomínka 143). */
@@ -1488,7 +1491,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     this.saveParts(list);
   }
 
-  private fieldRow(label: string, f: HeatField | undefined, onChange: (f: HeatField | undefined) => void, withMap = false, extra?: unknown): TemplateResult {
+  private fieldRow(label: string, f: HeatField | undefined, onChange: (f: HeatField | undefined) => void, withMap = false, extra?: unknown, textSize?: number): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const set = (patch: Partial<HeatField>) => {
       const next = { ...(f ?? {}), ...patch } as Record<string, unknown>;
@@ -1503,6 +1506,8 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
         ? html`${textField({ label: t("heat.ed_unit"), value: f.unit, placeholder: String(this.hass?.states?.[f.entity]?.attributes?.unit_of_measurement ?? ""), onChange: (v) => set({ unit: v || undefined }) })}
             ${numberField({ label: t("heat.ed_decimals"), value: f.decimals, min: 0, max: 3, step: 1, onChange: (v) => set({ decimals: v }) })}
             ${textField({ label: t("heat.ed_text"), value: f.text, placeholder: "{state}", onChange: (v) => set({ text: v || undefined }) })}
+            ${textSize ? numberField({ label: t("heat.ed_text_size"), value: f.size, min: 6, max: 60, step: 0.5, placeholder: textSize, onChange: (v) => set({ size: v }) }) : nothing}
+            ${textSize && withMap ? colorField({ label: t("heat.ed_line_color"), value: f.color, inherited: t("editor.use_default"), preview: String(tv("color-text")), clearLabel: t("editor.use_default"), onChange: (v) => set({ color: v || undefined }) }) : nothing}
             ${withMap ? textField({ label: t("heat.ed_map"), value: mapText(f.map), placeholder: "on=komfort, off=úspora", hint: t("heat.ed_map_hint"), onChange: (v) => set({ map: parseMap(v) }) }) : nothing}
             ${withMap ? textField({ label: t("heat.ed_colors"), value: mapText(f.colors), placeholder: "on=#ffa726, off=#3fcf7a", onChange: (v) => set({ colors: parseMap(v) }) }) : nothing}
             ${withMap ? this.lineIcons(f, set) : nothing}`
@@ -1597,8 +1602,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
           ${colorField({ label: t("heat.ed_label_color"), value: p.text_color, inherited: t("editor.use_default"), preview: String(tv("color-text")), clearLabel: t("editor.use_default"), onChange: (v) => set({ text_color: v }) })}
           ${show === "text" ? nothing : colorField({ label: t("heat.ed_label_icon_color"), value: p.icon_color, inherited: t("editor.use_default"), preview: String(tv("color-text")), clearLabel: t("editor.use_default"), onChange: (v) => set({ icon_color: v }) })}
           ${this.tileBgField(t, p.bg_mode ?? (p.bg ? "color" : "default"), p.bg, true, (mode, color) => set({ bg_mode: mode === "default" ? undefined : (mode as HeatPartConfig["bg_mode"]), bg: color }))}
-          ${this.fieldRow(t("heat.ed_run"), p.run, (f) => set({ run: f ? { ...p.run, entity: f.entity } : undefined }), false,
-            p.run?.entity ? textField({ label: t("heat.ed_run_state"), value: Array.isArray(p.run.state) ? p.run.state.join(", ") : p.run.state, placeholder: "on / > 0", hint: t("heat.ed_run_hint"), onChange: (v) => set({ run: { ...p.run, state: v ? (v.includes(",") ? v.split(",").map((x) => x.trim()) : v) : undefined } }) }) : undefined)}
+          ${this.runFields({ title: t("heat.ed_run"), run: p.run, mode: p.run_mode, stateLabel: t("heat.ed_run_state"), stateHint: t("heat.ed_run_hint"), modeLabel: t("heat.run_mode"), save: (run, run_mode) => set({ run, run_mode }) })}
           <span class="hint">${t("heat.ed_label_run_hint")}</span>
           <details class="subsec"><summary><span>${t("looks.rules_title")}</span></summary>${this.partRules(p)}</details>`,
       )}
@@ -1752,7 +1756,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const sel = fs ? marks.find((m) => m.id === imgEditState().msel && this.isDeviceMark(m)) : undefined;
     const dev = sel ? this.parts().find((q) => q.id === sel.part) : undefined;
     return html`${dev ? html`<p class="group-title">${dev.name ?? t(`heat.type_${dev.type}`)}</p>${this.devicePill(dev, true)}` : nothing}${this.flowsAllowed() || flows.some((f) => !f.area) ? this.imgFlowsEditor(flows, partOpts, setFlow, fs) : nothing}${this.areasAllowed() ? this.imgAreasEditor(flows, fs) : nothing}${this.imgMarksEditor(marks, partOpts, fs)}
-      ${marks.length ? numberField({ label: t("heat.img_marks_size"), value: c.marks_size, min: 20, max: 200, step: 5, placeholder: 100, onChange: (v) => this.set("marks_size", v && v !== 100 ? v : undefined) }) : nothing}`;
+      ${marks.length ? numberField({ label: t("heat.img_marks_size"), value: c.marks_size, min: 20, max: MARK_SIZE_MAX, step: 5, placeholder: 100, onChange: (v) => this.set("marks_size", v && v !== 100 ? v : undefined) }) : nothing}`;
   }
 
   /** Název ikony Vi (Ventilátor, Klapka…), jinak z jejího id. */
@@ -1842,7 +1846,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
   }
 
   /** Barva podle prahu u hodnoty na obrázku (ze Senzoru): od hodnoty → barva. */
-  private markThresholds(m: ImgMark, power: boolean, save: (th: Threshold[] | undefined) => void): TemplateResult {
+  private markThresholds(m: MarkRow, power: boolean, save: (th: Threshold[] | undefined) => void): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const list: Threshold[] = Array.isArray(m.thresholds) ? m.thresholds : [];
     const put = (i: number, patch: Partial<Threshold>) => save(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -2082,14 +2086,13 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
     const sub = (title: string, body: unknown) => html`<details class="subsec"><summary><span>${title}</span></summary>${body}</details>`;
     const p = m.part ? this.parts().find((q) => q.id === m.part) : undefined;
     const mty = m.part?.startsWith("type:") ? m.part.slice(5) : p?.type;
-    const powerMark = !!m.part?.startsWith("type:") || (!!p && !p.value?.entity);
     const markAuto = (mty ? ENERGY_COLOR[mty as PartType]?.match(/#[0-9a-f]{3,8}/i)?.[0] : undefined) ?? "#35c6ff";
     const device = !partOpts;
     // Koment 505: štítek = jen text; tlačítko = entita, ikona, barva a gesta.
     if (m.kind === "label")
       return html`${textField({ label: t("heat.add_label_text"), value: m.name, onChange: (v) => setM({ name: v || undefined }) })}
       ${this.visibleFields(m, setM)}
-      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: 200, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
+      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: MARK_SIZE_MAX, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
       ${renderTextStyle({ t, label: t("heat.img_mark_value_font"), value: m.value_font, sizeToken: "font-size-body", weightToken: "font-weight-title", onChange: (v) => setM({ value_font: v }) })}`;
     if (m.kind === "image")
       return html`${this.pickImage(m.image, (v) => setM({ image: v || undefined }))}
@@ -2108,7 +2111,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       ${switchField({ label: t("heat.img_icon_reverse"), checked: m.reverse === true, hint: t("heat.img_icon_reverse_hint"), onChange: (v) => setM({ reverse: v || undefined }) })}
       ${m.spin === "value" ? numberField({ label: t("heat.img_icon_spin_max"), value: m.spin_max, min: 1, max: 100000, step: 1, placeholder: 100, onChange: (v) => setM({ spin_max: v }) }) : nothing}
       ${textField({ label: t("editor.text_name"), value: m.name, onChange: (v) => setM({ name: v || undefined }) })}
-      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: 200, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
+      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: MARK_SIZE_MAX, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
       ${this.visibleFields(m, setM)}`;
     const only = m.show === "icon";
     const onlyField = switchField({ label: t("heat.img_mark_only_icon"), checked: only, onChange: (v) => setM({ show: v ? "icon" : undefined }) });
@@ -2119,7 +2122,7 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       ${m.show === "value" ? nothing : textField({ label: t("editor.text_name"), value: m.name, onChange: (v) => setM({ name: v || undefined }) })}
       ${only ? nothing : switchField({ label: t("heat.img_icon_show"), checked: !m.hide_icon, onChange: (v) => setM({ hide_icon: v ? undefined : true }) })}
       ${m.hide_icon && !only ? nothing : iconField({ hass: this.hass, label: t("heat.img_icon"), value: m.icon, onChange: (v) => setM({ icon: v || undefined }) })}
-      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: 200, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
+      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: MARK_SIZE_MAX, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
       ${colorField({ label: t("heat.ed_button_color"), value: m.color, inherited: t("heat.ed_button_color_auto"), preview: String(tv("color-selected")), clearLabel: t("editor.use_default"), onChange: (v) => setM({ color: v }) })}
       ${sub(
         t("editor.gestures"),
@@ -2128,39 +2131,86 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       )}
       ${this.visibleFields(m, setM)}
       ${sub(t("looks.rules_title"), this.rulesFor(`mk${m.id}`, m.entity))}`;
-    return html`${
-      partOpts
-        ? this.sourceFields(
-            t("heat.img_value_from"),
-            m,
-            partOpts.filter((o) => o.value.startsWith("type:")),
-            undefined,
-            (patch) => setM(patch as Partial<ImgMark>),
-            true,
-          )
-        : nothing
-    }
+    // Koment O167: řádky pilulky (první je v pilulce, další v `rows`), pod nimi nastavení celé pilulky.
+    const row0 = Object.fromEntries(MARK_ROW_KEYS.filter((k) => m[k] !== undefined).map((k) => [k, m[k]])) as MarkRow;
+    const rows: MarkRow[] = [row0, ...(Array.isArray(m.rows) ? m.rows.filter((r) => r && typeof r === "object") : [])];
+    const clean = (r: MarkRow) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined && v !== "")) as MarkRow;
+    const save = (l: MarkRow[]) => {
+      const [first, ...rest] = l.map(clean);
+      setM({ ...Object.fromEntries(MARK_ROW_KEYS.map((k) => [k, undefined])), ...first, rows: rest.length ? rest : undefined });
+    };
+    const sums = (partOpts ?? []).filter((o) => o.value.startsWith("type:"));
+    const key = (i: number) => `${m.id}:${i}`;
+    const mine = this.markRow?.startsWith(`${m.id}:`) ? this.markRow : rows.length === 1 ? key(0) : "";
+    const rowName = (r: MarkRow, i: number) => {
+      const q = r.part ? this.parts().find((x) => x.id === r.part) : undefined;
+      const ty = r.part?.startsWith("type:") ? r.part.slice(5) : q?.type;
+      return r.name || q?.name || (ty ? t(`heat.type_${ty}`) : "") || (r.entity ? String(this.hass?.states?.[r.entity]?.attributes?.friendly_name ?? r.entity) : `${t("heat.img_row")} ${i + 1}`);
+    };
+    const list = html`<p class="group-title">${t("heat.img_rows")}</p>
+      ${rows.map((r, i) =>
+        listRow({
+          drag: !device && rows.length > 1 ? { label: t("editor.item_move"), index: i, count: rows.length, move: (a, b) => { this.markRow = `${m.id}:-1`; save(moveItem(rows, a, b)); } } : undefined,
+          name: rowName(r, i),
+          open: mine === key(i),
+          onToggle: (o) => {
+            if (o) this.markRow = key(i);
+            else if (this.markRow === key(i)) this.markRow = `${m.id}:-1`;
+          },
+          remove: rows.length > 1 && (i > 0 || !device) ? { label: t("heat.ed_remove"), onRemove: () => { this.markRow = `${m.id}:-1`; save(rows.filter((_, k) => k !== i)); } } : undefined,
+          body: this.markRowFields(r, (patch) => save(rows.map((x, k) => (k === i ? { ...x, ...patch } : x))), i > 0 || !device ? sums : undefined),
+        }),
+      )}
+      <div class="row-buttons"><button type="button" class="secondary" @click=${() => { this.markRow = key(rows.length); save([...rows, { own: true, show: row0.show, hide_icon: row0.hide_icon }]); }}>＋ ${t("heat.img_row_add")}</button></div>
+      <p class="group-title">${t("heat.img_pill_all")}</p>`;
+    return html`${only ? this.markRowFields(row0, (patch) => setM(patch as Partial<ImgMark>), device ? undefined : sums, true) : list}
       ${onlyField}
-      ${only ? nothing : switchField({ label: t("heat.tile_name"), checked: m.show !== "value", onChange: (v) => setM({ show: v ? undefined : "value" }) })}
-      ${m.show === "value" ? nothing : textField({ label: t("heat.img_name"), value: m.name, placeholder: p ? (p.name ?? t(`heat.type_${p.type}`)) : undefined, onChange: (v) => setM({ name: v || undefined }) })}
-      ${only ? nothing : switchField({ label: t("heat.img_icon_show"), checked: !m.hide_icon, onChange: (v) => setM({ hide_icon: v ? undefined : true }) })}
-      ${m.hide_icon && !only ? nothing : iconField({ hass: this.hass, label: t("heat.img_icon"), value: m.icon, placeholder: p ? p.icon || TYPE_ICON[p.type] : undefined, onChange: (v) => setM({ icon: v || undefined }) })}
-      ${m.hide_icon || (device && !m.icon_zero) ? nothing : iconField({ hass: this.hass, label: t("heat.img_icon_zero"), value: m.icon_zero, onChange: (v) => setM({ icon_zero: v || undefined }) })}
-      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: 200, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
-      ${powerMark ? segmentedField<string>({ label: t("heat.img_unit"), value: m.unit ?? "auto", options: ["auto", "W", "kW"].map((x) => ({ value: x, label: x === "auto" ? t("heat.img_unit_auto") : x })), onChange: (v) => setM({ unit: v === "auto" ? undefined : (v as ImgMark["unit"]) }) }) : nothing}
-      ${numberField({ label: t("heat.img_decimals"), value: m.decimals, min: 0, max: 3, step: 1, placeholder: t("heat.img_unit_auto"), onChange: (v) => setM({ decimals: v === undefined || v === null || Number.isNaN(v) ? undefined : v }) })}
+      ${numberField({ label: t("heat.img_mark_size"), value: m.size !== undefined && m.size >= 20 ? m.size : undefined, min: 20, max: MARK_SIZE_MAX, step: 5, placeholder: 100, onChange: (v) => setM({ size: v && v !== 100 ? v : undefined }) })}
       ${sub(t("heat.img_mark_colors"), html`
         ${switchField({ label: t("heat.img_mark_border"), checked: m.border !== false, onChange: (v) => setM({ border: v ? undefined : false }) })}
         ${switchField({ label: t("heat.img_mark_glow"), checked: m.glow !== false, onChange: (v) => setM({ glow: v ? undefined : false }) })}
         ${m.border === false && m.glow === false ? nothing : colorField({ label: t("heat.img_mark_color"), value: m.color, inherited: markAuto, preview: markAuto, clearLabel: t("editor.use_default"), onChange: (v) => setM({ color: v }) })}
         ${colorField({ label: t("heat.img_mark_bg"), value: m.bg, inherited: t("editor.use_default"), preview: String(tv("color-surface-base")), clearLabel: t("editor.use_default"), onChange: (v) => setM({ bg: v }) })}`)}
-      ${sub(t("heat.img_th_title"), this.markThresholds(m, powerMark, (th) => setM({ thresholds: th })))}
-      ${sub(t("editor.gestures"), html`${this.actionRow(t("heat.ed_tap"), m.tap_action, p ? t("heat.ed_tap_like_part") : t("tap.more-info"), (v) => setM({ tap_action: v }))}
-        ${this.actionRow(t("heat.ed_hold"), m.hold_action, p ? t("heat.ed_tap_like_part") : t("tap.none"), (v) => setM({ hold_action: v }))}`)}
-      ${renderTextStyle({ t, label: t("heat.img_mark_value_font"), value: m.value_font, sizeToken: "font-size-body", weightToken: "font-weight-title", onChange: (v) => setM({ value_font: v }) })}
-      ${renderTextStyle({ t, label: t("heat.img_mark_name_font"), value: m.name_font, sizeToken: "font-size-small", weightToken: "font-weight-label", onChange: (v) => setM({ name_font: v }) })}
       ${this.visibleFields(m, setM)}
-      ${sub(t("looks.rules_title"), this.rulesFor(`mk${m.id}`, m.entity ?? p?.power?.entity ?? p?.value?.entity ?? p?.run?.entity))}`;
+      ${sub(t("looks.rules_title"), this.rulesFor(`mk${m.id}`, m.entity ?? p?.power?.entity ?? p?.value?.entity ?? runEntity(p?.run)))}`;
+  }
+
+  /** Otevřený řádek pilulky („id:pořadí“; -1 = žádný). */
+  @state() private markRow?: string;
+
+  /** Jeden řádek pilulky (koment O167): zdroj, název, ikona, jednotka, barva podle hodnoty, gesta a písmo. */
+  private markRowFields(r: MarkRow, put: (patch: MarkRow) => void, sums: { value: string; label: string }[] | undefined, only = false): TemplateResult {
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const sub = (title: string, body: unknown) => html`<details class="subsec"><summary><span>${title}</span></summary>${body}</details>`;
+    const p = r.part ? this.parts().find((q) => q.id === r.part) : undefined;
+    const power = !!r.part?.startsWith("type:") || (!!p && !p.value?.entity);
+    return html`${sums ? this.sourceFields(t("heat.img_value_from"), r, sums, undefined, (patch) => put({ ...(patch as MarkRow), battery: undefined }), true) : nothing}
+      ${p?.type === "battery" ? this.batteryPill(r, p, put) : nothing}
+      ${only ? nothing : switchField({ label: t("heat.tile_name"), checked: r.show !== "value", onChange: (v) => put({ show: v ? undefined : "value" }) })}
+      ${r.show === "value" ? nothing : textField({ label: t("heat.img_name"), value: r.name, placeholder: p ? (p.name ?? t(`heat.type_${p.type}`)) : undefined, onChange: (v) => put({ name: v || undefined }) })}
+      ${only ? nothing : switchField({ label: t("heat.img_icon_show"), checked: !r.hide_icon, onChange: (v) => put({ hide_icon: v ? undefined : true }) })}
+      ${r.hide_icon && !only ? nothing : iconField({ hass: this.hass, label: t("heat.img_icon"), value: r.icon, placeholder: p ? p.icon || TYPE_ICON[p.type] : undefined, onChange: (v) => put({ icon: v || undefined }) })}
+      ${r.hide_icon || (!sums && !r.icon_zero) ? nothing : iconField({ hass: this.hass, label: t("heat.img_icon_zero"), value: r.icon_zero, onChange: (v) => put({ icon_zero: v || undefined }) })}
+      ${power ? segmentedField<string>({ label: t("heat.img_unit"), value: r.unit ?? "auto", options: ["auto", "W", "kW"].map((x) => ({ value: x, label: x === "auto" ? t("heat.img_unit_auto") : x })), onChange: (v) => put({ unit: v === "auto" ? undefined : (v as ImgMark["unit"]) }) }) : nothing}
+      ${numberField({ label: t("heat.img_decimals"), value: r.decimals, min: 0, max: 3, step: 1, placeholder: t("heat.img_unit_auto"), onChange: (v) => put({ decimals: v === undefined || v === null || Number.isNaN(v) ? undefined : v }) })}
+      ${sub(t("heat.img_th_title"), this.markThresholds(r, power, (th) => put({ thresholds: th })))}
+      ${sub(t("editor.gestures"), html`${this.actionRow(t("heat.ed_tap"), r.tap_action, p ? t("heat.ed_tap_like_part") : t("tap.more-info"), (v) => put({ tap_action: v }))}
+        ${this.actionRow(t("heat.ed_hold"), r.hold_action, p ? t("heat.ed_tap_like_part") : t("tap.none"), (v) => put({ hold_action: v }))}`)}
+      ${renderTextStyle({ t, label: t("heat.img_mark_value_font"), value: r.value_font, sizeToken: "font-size-body", weightToken: "font-weight-title", onChange: (v) => put({ value_font: v }) })}
+      ${renderTextStyle({ t, label: t("heat.img_mark_name_font"), value: r.name_font, sizeToken: "font-size-small", weightToken: "font-weight-label", onChange: (v) => put({ name_font: v }) })}`;
+  }
+
+  /** Pilulka baterie (koment O246): stav nabití, nebo čas nabití a vybití; k času kapacita a rezerva. */
+  private batteryPill(r: MarkRow, p: HeatPartConfig, put: (patch: MarkRow) => void): TemplateResult {
+    const t = (k: string) => this.t(k);
+    const i = this.parts().findIndex((q) => q.id === p.id);
+    return html`${segmentedField<"soc" | "time">({ label: t("energy.ed_pill_show"), value: r.battery ?? "soc", options: [{ value: "soc", label: t("storage.soc") }, { value: "time", label: t("energy.ed_pill_time") }], onChange: (v) => put({ battery: v === "time" ? "time" : undefined }) })}
+      ${r.battery === "time"
+        ? html`<span class="hint">${t("energy.ed_pill_time_hint")}</span>
+            ${p.power?.entity ? nothing : html`<span class="hint">${t("energy.ed_pill_no_power")}</span>`}
+            ${numberOrEntityField({ hass: this.hass, label: t("energy.ed_capacity"), value: p.capacity, onChange: (v) => this.patchPart(i, { capacity: v }) })}
+            ${numberOrEntityField({ hass: this.hass, label: t("energy.ed_reserve"), value: this.hc.battery_reserve, onChange: (v) => this.set("battery_reserve", v) })}`
+        : nothing}`;
   }
 
   /** Pilulka patří zařízení (ne vlastní entita ani součet druhu). */
@@ -2421,16 +2471,15 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
       <span class="hint">${t("heat.ed_icon_hint")}</span>
       ${sub(
         t("heat.ed_show"),
-        html`${this.fieldRow(t("heat.ed_run"), p.run, (f) => set({ run: f ? { ...p.run, entity: f.entity } : undefined }), false,
-            p.run?.entity ? textField({ label: t("heat.ed_run_state"), value: Array.isArray(p.run.state) ? p.run.state.join(", ") : p.run.state, placeholder: "on / > 0", hint: t("heat.ed_run_hint"), onChange: (v) => set({ run: { ...p.run, state: v ? (v.includes(",") ? v.split(",").map((x) => x.trim()) : v) : undefined } }) }) : undefined)}
-          ${p.run?.entity || p.switch?.entity || p.pump?.entity ? switchField({ label: t("heat.ed_since"), checked: p.since === true, hint: t("heat.ed_since_hint"), onChange: (v) => set({ since: v || undefined }) }) : nothing}
-          ${p.type !== "valve" ? this.fieldRow(t("heat.ed_value"), p.value, (f) => set({ value: f })) : nothing}
+        html`${this.runFields({ title: t("heat.ed_run"), run: p.run, mode: p.run_mode, stateLabel: t("heat.ed_run_state"), stateHint: t("heat.ed_run_hint"), modeLabel: t("heat.run_mode"), save: (run, run_mode) => set({ run, run_mode }) })}
+          ${runEntity(p.run) || p.switch?.entity || p.pump?.entity ? switchField({ label: t("heat.ed_since"), checked: p.since === true, hint: t("heat.ed_since_hint"), onChange: (v) => set({ since: v || undefined }) }) : nothing}
+          ${p.type !== "valve" ? this.fieldRow(t("heat.ed_value"), p.value, (f) => set({ value: f }), false, undefined, img ? undefined : 22) : nothing}
           ${[0, 1].map((k) => this.fieldRow(t("heat.ed_line", { n: String(k + 1) }), lines[k], (f) => {
             const next = [...lines];
             if (f) next[k] = f;
             else next.splice(k, 1);
             set({ lines: next.filter(Boolean).length ? next.filter(Boolean) : undefined });
-          }, true))}`,
+          }, true, undefined, img ? undefined : 10.5))}`,
       )}
       ${sub(
         t("heat.ed_control"),
@@ -2711,10 +2760,15 @@ export class ViHeatingCardEditor extends ViModeCardEditor {
         <button type="button" class="secondary" @click=${() => { this.remember(); const ps = { ...(c.pipe_settings ?? {}) }; for (const k of Object.keys(ps)) { const rest = { ...(ps[k] ?? {}) }; delete rest.via; delete rest.path; if (Object.keys(rest).length) ps[k] = rest; else delete ps[k]; } this.set("pipe_settings", Object.keys(ps).length ? ps : undefined); }}>↺ ${t("heat.ed_reset_pipes")}</button>
         <button type="button" class="secondary" @click=${() => this.set("edit_lock", c.edit_lock ? undefined : true)}>${c.edit_lock ? "🔒 " + t("heat.ed_locked") : "🔓 " + t("heat.ed_unlocked")}</button>
       </div>` : html`<span class="hint">${t("heat.ed_parts_hint")}</span>`}`;
+    // Energie má bez volby šipky, Topení čárky (stejně jako karta).
+    const animDef = energy && full ? "arrows" : "dash";
     const pipesBox = html`      ${!img && (full || this.variant === "flow") ? html`<details class="subsec">
         <summary><span>${t("heat.ed_pipes")}</span></summary>
-        ${selectField({ label: t("heat.ed_pipe_anim"), value: pipes.animation ?? "dash", options: PIPE_ANIMS.map((a) => ({ value: a, label: t(`heat.panim_${a}`) })), onChange: (v) => setPipes({ animation: v === "dash" ? undefined : v }) })}
-        ${(pipes.animation ?? "dash") !== "none" ? numberField({ label: t("heat.ed_pipe_speed"), value: pipes.speed, min: 0.25, max: 4, step: 0.25, placeholder: 1, hint: t("heat.ed_pipe_speed_hint"), onChange: (v) => setPipes({ speed: v === 1 ? undefined : v }) }) : nothing}
+        ${selectField({ label: t("heat.ed_pipe_anim"), value: pipes.animation ?? animDef, options: PIPE_ANIMS.map((a) => ({ value: a, label: t(`heat.panim_${a}`) })), onChange: (v) => setPipes({ animation: v === animDef ? undefined : v }) })}
+        ${energy && full && (pipes.animation ?? animDef) !== "none"
+          ? html`${segmentedField<string>({ label: t("heat.img_speed_mode"), value: pipes.speed_mode ?? "power", options: ["power", "fixed"].map((x) => ({ value: x, label: t(`heat.img_speed_${x}`) })), onChange: (v) => setPipes({ speed_mode: v === "fixed" ? "fixed" : undefined }) })}<span class="hint">${t(pipes.speed_mode === "fixed" ? "heat.img_speed_fixed_hint" : "heat.flow_speed_sum_hint")}</span>`
+          : nothing}
+        ${(pipes.animation ?? animDef) !== "none" ? numberField({ label: t(energy && full ? "heat.img_speed" : "heat.ed_pipe_speed"), value: pipes.speed, min: 0.25, max: 4, step: 0.25, placeholder: 1, hint: t("heat.ed_pipe_speed_hint"), onChange: (v) => setPipes({ speed: v === 1 ? undefined : v }) }) : nothing}
         ${numberField({ label: t("heat.ed_pipe_width"), value: pipes.width, min: 2, max: 12, step: 1, placeholder: 6, hint: t("heat.ed_pipe_width_hint"), onChange: (v) => setPipes({ width: v === 6 ? undefined : v }) })}
         ${full ? nothing : colorField({ label: t("heat.ed_flow_pipe_color"), value: pipes.supply, inherited: t("editor.use_default"), preview: String(tv("color-heat")), clearLabel: t("editor.use_default"), onChange: (v) => setPipes({ supply: v || undefined }) })}
         ${!c.cooling?.entity ? nothing : entityField({ hass: this.hass, label: t("heat.ed_cooling"), value: c.cooling?.entity, onChange: (v) => this.set("cooling", v ? { entity: v } : undefined) })}
@@ -2859,6 +2913,7 @@ ${pipesBox}
       }
       ${segmentedField<string>({ label: t("heat.ed_button_color_target"), value: b.color_target === "bg" ? "bg" : "icon", options: (["icon", "bg"] as const).map((x) => ({ value: x, label: t(`heat.bcolor_${x}`) })), onChange: (v) => upd(k, { color_target: v === "bg" ? "bg" : undefined }) })}
       ${colorField({ label: t("heat.ed_button_color"), value: b.color, inherited: t("heat.ed_button_color_auto"), preview: String(tv("color-selected")), clearLabel: t("editor.use_default"), hint: t(b.color_target === "bg" ? "heat.ed_button_color_hint" : "heat.ed_button_color_icon_hint"), onChange: (v) => upd(k, { color: v }) })}
+      ${b.place === "schema" && this.hc.part_background !== "glass" ? switchField({ label: t("heat.ed_button_ring"), checked: b.ring !== false, hint: t("heat.ed_button_ring_hint"), onChange: (v) => upd(k, { ring: v ? undefined : false }) }) : nothing}
       ${this.actionRow(t("heat.ed_tap"), b.tap_action, b.entity ? t("heat.ed_tap_toggle") : t("tap.none"), (v) => upd(k, { tap_action: v }))}
       ${this.actionRow(t("heat.ed_hold"), b.hold_action, t("tap.more-info"), (v) => upd(k, { hold_action: v, hold_window: undefined }))}
       ${b.entity && !b.tap_action ? this.confirmRow(confirmOf(b), b.name ?? "", (c) => upd(k, { confirm: c, confirm_text: undefined })) : nothing}
@@ -2945,7 +3000,7 @@ ${pipesBox}
 
   /** Animace podle stavu jedné části (místo pevných Záře / Pulz / Jen svítí, připomínka 76). */
   private partRules(p: HeatPartConfig): TemplateResult {
-    return this.rulesFor(p.id, p.run?.entity ?? p.value?.entity ?? p.switch?.entity);
+    return this.rulesFor(p.id, runEntity(p.run) ?? p.value?.entity ?? p.switch?.entity);
   }
 
   /** Animace podle stavu jednoho cíle (část, tlačítko ve schématu „btn<číslo>“). */
@@ -3055,33 +3110,52 @@ ${pipesBox}
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const id = linkId(l);
     const ps = this.hc.pipe_settings?.[id] ?? {};
-    const runs = (Array.isArray(ps.run) ? ps.run : ps.run ? [ps.run] : []).filter((r) => r?.entity);
-    const save = (list: HeatRun[]) => this.setPipe(id, { run: list.length ? list : undefined, ...(list.length > 1 ? {} : { run_mode: undefined }) });
+    const runs = runList(ps.run);
     const w = l.when;
     const auto = w.type === "source" ? w.source : "part" in w ? w.part : undefined;
     const p = this.parts().find((x) => x.id === auto);
+    return this.runFields({
+      title: t("heat.pipe_run"),
+      entityLabel: t("heat.img_run"),
+      run: ps.run,
+      mode: ps.run_mode,
+      stateLabel: t("heat.img_run_state"),
+      stateHint: t("heat.pipe_run_hint"),
+      modeLabel: t("heat.pipe_run_mode"),
+      save: (run, run_mode) => this.setPipe(id, { run: run && !Array.isArray(run) ? [run] : run, run_mode }),
+      hint: html`<span class="hint">${runs.length || !p ? nothing : t("heat.pipe_run_auto", { name: p.name ?? t(`heat.type_${p.type}`) })} ${t("heat.pipe_run_shared")}</span>`,
+    });
+  }
+
+  /** Sdílené pole podmínek běhu (potrubí O16, dlaždice O196): víc entit se stavem, platí kterákoli, nebo všechny. */
+  private runFields(o: { title: string; entityLabel?: string; run?: HeatRun | HeatRun[]; mode?: "any" | "all"; stateLabel: string; stateHint: string; modeLabel: string; save: (run: HeatRun | HeatRun[] | undefined, mode: "any" | "all" | undefined) => void; hint?: unknown }): TemplateResult {
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const runs = runList(o.run);
+    const label = o.entityLabel ?? t("editor.entity");
+    // Jedna podmínka se uloží jako dřív (objekt), víc jako seznam.
+    const save = (list: HeatRun[], mode = o.mode) => o.save(list.length > 1 ? list : list[0], list.length > 1 ? mode : undefined);
     return html`<div class="group">
-      <p class="group-head">${t("heat.pipe_run")}</p>
+      <p class="group-head">${o.title}</p>
       ${runs.map(
-        (r, i) => html`<div class=${runs.length > 1 ? "group cond" : "cond"} data-cond=${i}>${runs.length > 1 ? html`<p class="group-head">${t("heat.pipe_run_n", { n: String(i + 1) })}</p>` : nothing}${entityField({ hass: this.hass, label: t("heat.img_run"), value: r.entity, onChange: (v) => save(v ? runs.map((x, j) => (j === i ? { entity: v } : x)) : runs.filter((_, j) => j !== i)) })}
+        (r, i) => html`<div class=${runs.length > 1 ? "group cond" : "cond"} data-cond=${i}>${runs.length > 1 ? html`<p class="group-head">${t("heat.pipe_run_n", { n: String(i + 1) })}</p>` : nothing}${entityField({ hass: this.hass, label, value: r.entity, onChange: (v) => save(v ? runs.map((x, j) => (j === i ? { entity: v } : x)) : runs.filter((_, j) => j !== i)) })}
         ${textField({
-          label: t("heat.img_run_state"),
+          label: o.stateLabel,
           value: Array.isArray(r.state) ? r.state.join(", ") : r.state,
           placeholder: "on / > 0",
-          hint: i === runs.length - 1 ? t("heat.pipe_run_hint") : undefined,
+          hint: i === runs.length - 1 ? o.stateHint : undefined,
           onChange: (v) => save(runs.map((x, j) => (j === i ? { ...x, state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()).filter(Boolean) : v) : undefined } : x))),
         })}</div>`,
       )}
-      ${entityField({ hass: this.hass, label: runs.length ? t("heat.pipe_run_more") : t("heat.img_run"), value: "", onChange: (v) => v && save([...runs, { entity: v }]) })}
+      ${entityField({ hass: this.hass, label: runs.length ? t("heat.pipe_run_more") : label, value: "", onChange: (v) => v && save([...runs, { entity: v }]) })}
       ${runs.length > 1
         ? segmentedField<"any" | "all">({
-            label: t("heat.pipe_run_mode"),
-            value: ps.run_mode === "all" ? "all" : "any",
+            label: o.modeLabel,
+            value: o.mode === "all" ? "all" : "any",
             options: (["any", "all"] as const).map((v) => ({ value: v, label: t(`heat.pipe_run_${v}`) })),
-            onChange: (v) => this.setPipe(id, { run_mode: v === "all" ? v : undefined }),
+            onChange: (v) => o.save(runs, v === "all" ? v : undefined),
           })
         : nothing}
-      <span class="hint">${runs.length || !p ? nothing : t("heat.pipe_run_auto", { name: p.name ?? t(`heat.type_${p.type}`) })} ${t("heat.pipe_run_shared")}</span>
+      ${o.hint ?? nothing}
     </div>`;
   }
 
@@ -3169,7 +3243,7 @@ ${pipesBox}
     const named = typeof c.name === "string" && c.name !== "";
     const defName = t(this.imageAllowed() ? "energy.name" : "heat.name");
     const name = html`<div class="text-item">
-      ${switchField({ label: t("editor.text_name"), checked: named, hint: t("heat.ed_name_hint"), onChange: (v) => this.set("name", v ? c.name || defName : undefined) })}
+      ${switchField({ label: t("editor.text_name"), checked: named, hint: t("heat.ed_name_hint"), onChange: (v) => this.keepSwitch("name", v, () => defName) })}
       ${named ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: defName, onChange: (v) => this.set("name", v || defName) }) : nothing}
     </div>`;
     const header = sub(t("heat.ed_header"), this.renderSection("entity"), this.view === "schema");
@@ -3196,7 +3270,7 @@ ${pipesBox}
       default:
         // Řádky: pořadí a výběr řádků jako Dlaždice v řadě (připomínky 162, 163).
         // Energie má seznam řádků přímo u volby Řádky v Rozložení (komentář 263).
-        return html`${name}${header}${this.view === "list" && !this.imageAllowed() ? sub(t("heat.ed_tiles_list"), this.tilesEditor(true), true) : nothing}${tags}${this.view === "schema" ? sub(t("heat.ed_replay"), this.replayEditor()) : nothing}${buttons}${this.imageAllowed() ? nothing : sub(t("robot.ed_parts"), this.wearEditor())}`;
+        return html`${name}${this.imageAllowed() ? html`<div class="card-parts">${sub(t("editor.elements"), this.cardPartsEditor())}</div>` : nothing}${header}${this.view === "list" && !this.imageAllowed() ? sub(t("heat.ed_tiles_list"), this.tilesEditor(true), true) : nothing}${tags}${this.view === "schema" ? sub(t("heat.ed_replay"), this.replayEditor()) : nothing}${buttons}${this.imageAllowed() ? nothing : sub(t("robot.ed_parts"), this.wearEditor())}`;
     }
   }
 
@@ -3480,7 +3554,7 @@ ${pipesBox}
             ${this.actionRow(t("heat.ed_tap"), d.tap_action, p ? t("heat.ed_tap_like_part") : t("tap.more-info"), (v) => upd(k, { tap_action: v }))}
             ${this.actionRow(t("heat.ed_hold"), d.hold_action, p ? t("heat.ed_tap_like_part") : t("tap.none"), (v) => upd(k, { hold_action: v }))}
           </details>
-          <details class="subsec"><summary><span>${t("looks.rules_title")}</span></summary>${this.rulesFor(`dev${k}`, d.run?.entity ?? p?.run?.entity ?? p?.value?.entity)}</details>
+          <details class="subsec"><summary><span>${t("looks.rules_title")}</span></summary>${this.rulesFor(`dev${k}`, d.run?.entity ?? runEntity(p?.run) ?? p?.value?.entity)}</details>
         </div>`
       : nothing;
     const used = new Set(list.map((x) => x.part).filter(Boolean));
@@ -3702,6 +3776,8 @@ ${pipesBox}
         return this.schemaSection();
       case "content":
         return this.contentSection();
+      case "parts":
+        return undefined;
       case "layout":
         return html`${this.widthField()}
           ${segmentedField<string>({ ess: true, label: t("editor.layout"), value: c.view ?? "schema", options: (["schema", "list", "compact", "minimal"] as const).map((v) => ({ value: v, label: t(`heat.view_${v}`) })), onChange: (v) => this.set("view", v === "schema" ? undefined : v) })}
@@ -3711,7 +3787,7 @@ ${pipesBox}
             : nothing}
           ${this.view === "compact" && this.imageAllowed()
             ? html`${switchField({ label: t("energy.ed_battery_bar"), checked: c.battery_bar === true, hint: t("energy.ed_battery_bar_hint"), onChange: (v) => this.set("battery_bar", v ? true : undefined) })}
-                ${c.battery_bar ? textField({ label: t("energy.ed_reserve"), value: c.battery_reserve === undefined ? undefined : String(c.battery_reserve), onChange: (v) => this.set("battery_reserve", !v ? undefined : Number.isFinite(Number(v)) ? Number(v) : v) }) : nothing}`
+                ${c.battery_bar ? numberOrEntityField({ hass: this.hass, label: t("energy.ed_reserve"), value: c.battery_reserve, onChange: (v) => this.set("battery_reserve", v) }) : nothing}`
             : nothing}
           ${this.view === "minimal"
             ? html`${segmentedField<string>({ label: t("heat.ed_variant"), value: c.minimal_style ?? "pill", options: (["pill", "ring", "temps"] as const).map((v) => ({ value: v, label: t(`heat.var_${v}`) })), onChange: (v) => this.set("minimal_style", v === "pill" ? undefined : v) })}
@@ -3722,7 +3798,7 @@ ${pipesBox}
             : nothing}
           ${this.variant === "temps" ? switchField({ label: t("heat.ed_values_dividers"), checked: c.values_dividers === true, onChange: (v) => this.set("values_dividers", v || undefined) }) : nothing}
           ${this.variant === "temps" && this.imageAllowed() ? switchField({ label: t("heat.ed_values_names"), checked: c.values_names !== false, onChange: (v) => this.set("values_names", v ? undefined : false) }) : nothing}
-          ${this.imageAllowed() && (c.view ?? "schema") !== "compact" && c.view !== "minimal" ? this.cardPartsEditor() : nothing}`;
+          `;
       case "advanced":
         return this.renderAdvanced(["parts"]);
       default:

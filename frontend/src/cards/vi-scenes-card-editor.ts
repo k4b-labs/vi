@@ -35,6 +35,14 @@ export function formatVars(d: Record<string, unknown> | undefined): string {
 }
 
 export class ViScenesCardEditor extends ViModeCardEditor {
+  protected blocksOrdered(): boolean {
+    return false;
+  }
+
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   @state() private openItem?: number;
   @state() private gesturePart: CardPart = "name";
 
@@ -175,6 +183,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
         ${actionField({ t, hass: this.hass, label: t("editor.hold_action"), value: r.hold_action, defaultLabel: t("tap.more-info"), onChange: (v) => set({ hold_action: v }) })}
         ${confirmField({
           t,
+          id: `scene|${r.entity}`,
           value: r.confirm,
           keys: ["change"],
           defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },
@@ -313,7 +322,16 @@ export class ViScenesCardEditor extends ViModeCardEditor {
       case "scenes":
         return this.renderItems();
       case "values":
-        return this.valuesBlock();
+        return this.blocksBlock();
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
+        if (c.layout === "minimal") return undefined;
+        return html`
+                ${switchField({ label: t("scenes.el_header"), checked: c.elements?.header === true || (c.elements?.header !== false && !!c.name), hint: t("scenes.el_header_hint"), onChange: (v) => this.set("elements.header", v) })}
+                ${switchField({ label: t("scenes.el_brightness"), checked: c.elements?.brightness === true, hint: t("scenes.el_brightness_hint"), onChange: (v) => this.set("elements.brightness", v ? true : undefined) })}
+                ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: c.elements?.values !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+        `;
+      }
       case "layout": {
         const mode = c.layout === "compact" || c.layout === "minimal" ? c.layout : "normal";
         const wheel = c.arrange === "wheel" || (mode === "compact" && c.chips_scroll === true);
@@ -373,12 +391,6 @@ export class ViScenesCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("group_by", v === "none" ? undefined : v),
           })}
           ${c.group_by ? html`<span class="hint">${t(c.group_by === "area" ? "scenes.group_area_hint" : "scenes.group_custom_hint")}</span>` : nothing}
-          ${mode === "minimal"
-            ? nothing
-            : html`<p class="group-title">${t("editor.elements")}</p>
-                ${switchField({ label: t("scenes.el_header"), checked: c.elements?.header === true || (c.elements?.header !== false && !!c.name), hint: t("scenes.el_header_hint"), onChange: (v) => this.set("elements.header", v) })}
-                ${switchField({ label: t("scenes.el_brightness"), checked: c.elements?.brightness === true, hint: t("scenes.el_brightness_hint"), onChange: (v) => this.set("elements.brightness", v ? true : undefined) })}
-                ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: c.elements?.values !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}`}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

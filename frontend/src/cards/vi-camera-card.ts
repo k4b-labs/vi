@@ -552,11 +552,6 @@ export class ViCameraCard extends ViModeCard {
     return this.cc.state_text ? this.cc.state_text.replace(/\{state\}/g, text) : text;
   }
 
-  /** Přepínače pod obrazem: bílé pozadí jen u zapnutého (koment 574). */
-  protected presetsOnBg(): boolean {
-    return true;
-  }
-
   protected headerIcon(icon: string): string {
     const c = this.cc;
     if (c.icon || typeof this.stateOf(c.entity)?.attributes?.icon === "string") return icon;
@@ -581,27 +576,17 @@ export class ViCameraCard extends ViModeCard {
     return x.name || String(this.stateOf(x.entity)?.attributes?.friendly_name ?? x.entity.replace(/^camera\./, ""));
   }
 
-  /** Bod 1: mřížka kamer; zvětšená kamera živě přes celou kartu (✕ nebo ťuknutí vrátí mřížku). */
+  /** Bod 1: mřížka kamer; zvětšená kamera živě přes celou kartu (✕ nebo ťuknutí vrátí mřížku, táž buňka – koment O181). */
   private renderGrid(items: CameraItem[]): TemplateResult {
     const c = this.cc;
     const cams = placedCameras(items, c.grid);
     const texts = { live: this.t("camera.live"), off: this.t("camera.off"), failed: this.t("camera.no_image"), at: (time: string) => this.t("camera.at", { time }) };
-    if (this.zoomed >= 0 && cams[this.zoomed]) {
-      const it = cams[this.zoomed];
-      const back = () => {
-        this.zoomed = -1;
-        this.requestUpdate();
-      };
-      const p = press(back, () => this.openMoreInfo(it.entity));
-      return html`<div class="cam zoom cbar-host ${this.barPinned() ? "pinned" : ""}" role="button" tabindex="0" aria-label=${this.t("camera.grid_back")} @pointerdown=${p.down} @pointermove=${p.move} @pointerup=${p.up} @pointercancel=${p.up} @click=${p.click} @contextmenu=${p.contextmenu} @keydown=${p.keydown}>
-        <div class="zimg"><vi-camera-view .hass=${this.hass} .entity=${it.entity} .live=${true} .stream=${c.stream ?? "auto"} .fit=${c.fit === "contain" ? "contain" : "cover"} .ratio=${c.aspect_ratio ?? "16:9"} .badge=${c.texts?.badge !== false} .sound=${this.barOn() && c.sound !== false} .soundTexts=${{ on: this.t("camera.sound_on"), off: this.t("camera.sound_off") }} .texts=${texts}></vi-camera-view>
-        <span class="zname ovcap">${this.camName(it)}</span>${this.camBar(it.entity, this.camName(it), () => this.renderRoot.querySelector(`.cam.zoom ${CAMERA_VIEW}`))}</div>
-        ${this.zoomPtz(it)}
-        <button type="button" class="zclose ovb" aria-label=${this.t("camera.grid_back")} title=${this.t("camera.grid_back")} @click=${(e: Event) => (e.stopPropagation(), back())} @pointerdown=${(e: Event) => e.stopPropagation()}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
-        </button>
-      </div>`;
-    }
+    const big = this.zoomed >= 0 && !!cams[this.zoomed];
+    const back = () => {
+      this.zoomed = -1;
+      this.requestUpdate();
+    };
+    const soundTexts = { on: this.t("camera.sound_on"), off: this.t("camera.sound_off") };
     return renderCameraGrid({
       hass: this.hass,
       items: cams,
@@ -616,7 +601,20 @@ export class ViCameraCard extends ViModeCard {
       label: this.cardTitle(),
       texts,
       name: (x) => this.camName(x),
+      ...(big
+        ? {
+            zoom: {
+              index: this.zoomed,
+              label: this.t("camera.grid_back"),
+              ...(this.barOn() && c.sound !== false ? { sound: soundTexts } : {}),
+              extra: (x: CameraItem) => html`${this.zoomPtz(x)}<button type="button" class="zclose ovb" aria-label=${this.t("camera.grid_back")} title=${this.t("camera.grid_back")} @click=${(e: Event) => (e.stopPropagation(), back())} @pointerdown=${(e: Event) => e.stopPropagation()} @pointerup=${(e: Event) => e.stopPropagation()} @keydown=${(e: Event) => e.stopPropagation()}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+              </button>`,
+            },
+          }
+        : {}),
       onTap: (x, i) => {
+        if (big) return back();
         const how = c.grid_tap ?? "expand";
         if (this.hasAttribute("data-in-editor") && how !== "expand") return;
         if (how === "popup") this.openLive(x.entity);
@@ -630,7 +628,7 @@ export class ViCameraCard extends ViModeCard {
       ...(this.barOn()
         ? {
             bar: (x: CameraItem, i: number) => this.camBar(x.entity, this.camName(x), () => this.renderRoot.querySelectorAll(`.ccell ${CAMERA_VIEW}`)[i]),
-            ...(c.camera_view === "live" && c.sound !== false ? { sound: { on: this.t("camera.sound_on"), off: this.t("camera.sound_off") } } : {}),
+            ...(c.camera_view === "live" && c.sound !== false ? { sound: soundTexts } : {}),
           }
         : {}),
     });
@@ -948,15 +946,11 @@ export class ViCameraCard extends ViModeCard {
         box-shadow: 0 0 0 2px ${tv("status-warn")};
       }
       /* Zvětšená kamera z mřížky: název vlevo dole, ✕ vpravo nahoře (sklo jako šipky PTZ). */
-      .zname,
       .ocap {
         position: absolute;
         left: ${tv("space-gap-small")};
         bottom: ${tv("space-gap-small")};
         max-width: calc(100% - 2 * ${tv("space-gap-small")});
-      }
-      .zimg {
-        position: relative;
       }
       .zclose {
         position: absolute;
@@ -1094,8 +1088,7 @@ export class ViCameraCard extends ViModeCard {
       }
       /* Kamera nedostupná nebo obraz nejde: šipky nemají smysl a zakryly by hlášení. */
       vi-camera-view[data-off] + .ptz,
-      vi-camera-view[data-off] + .hit .ptz,
-      .zimg:has(vi-camera-view[data-off]) + .ptz {
+      vi-camera-view[data-off] + .hit .ptz {
         display: none;
       }
       .ptz {

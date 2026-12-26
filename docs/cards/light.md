@@ -40,7 +40,8 @@ The pencil on the card → the section → the field:
 - **Behaviour:** Transition (s), Minimum brightness (%), Hide controls when the light is off, ↶ Undo previous setting.
 - **Presets and values:** Show presets, + Add preset, Button width.
 - **Dial:** − / + buttons below the dial, Slider, Wheel in a window, Wheel on the card, Wheel below.
-- **Layout:** Round slider, Classic slider, Vertical slider, Show the effect picker on the card.
+- **Content → Card elements:** Vertical slider, Show the effect picker on the card.
+- **Layout:** Round slider, Classic slider.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -146,7 +147,8 @@ Tužka na kartě → sekce → pole:
 - **Chování:** Přechod (s), Nejnižší jas (%), Skrýt ovládání, když je světlo vypnuté, ↶ Vrátit předchozí nastavení.
 - **Předvolby a hodnoty:** Zobrazit předvolby, + Přidat předvolbu, Šířka tlačítek.
 - **Ovladač:** Tlačítka − / + pod ovladačem, Posuvník, Kolo v okně, Kolo na kartě, Kolo pod kartou.
-- **Rozložení:** Kruhový posuvník, Klasický posuvník, Posuvník svisle, Ukázat výběr efektu na kartě.
+- **Obsah → Prvky karty:** Posuvník svisle, Ukázat výběr efektu na kartě.
+- **Rozložení:** Kruhový posuvník, Klasický posuvník.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

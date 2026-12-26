@@ -78,19 +78,19 @@ describe("editor karty Režim", () => {
   it("předvolby: přidání převede výchozí tři na seznam a přidá čtvrtou", async () => {
     const { el, changes, root } = await mount({});
     await openSection(el, "Předvolby");
-    root.querySelector<HTMLButtonElement>(".add")!.click();
+    root.querySelector<HTMLButtonElement>("#sec-values .add")!.click();
     await el.updateComplete;
     const presets = changes.at(-1)!.presets as { name: string; value: number }[];
     expect(presets.map((p) => p.name)).toEqual(["Pomalu", "Středně", "Rychle", "Nová"]);
   });
 
-  it("zjednodušená podoba a skrytí posuvníku v Rozložení", async () => {
+  it("zjednodušená podoba v Rozložení a skrytí posuvníku v Obsah › Prvky karty", async () => {
     const { el, changes, root } = await mount({});
     await openSection(el, "Rozložení");
     [...root.querySelectorAll<HTMLButtonElement>(".seg button")].find((b) => b.textContent?.includes("Zjednodušená"))!.click();
     await el.updateComplete;
     expect(changes.at(-1)).toMatchObject({ layout: "compact" });
-    const sw = [...root.querySelectorAll("#sec-layout .field.row")].find((f) => f.textContent?.includes("Posuvník"))!.querySelector("button")!;
+    const sw = [...root.querySelectorAll("#sec-content .card-parts .field.row")].find((f) => f.textContent?.includes("Posuvník"))!.querySelector("button")!;
     sw.click();
     await el.updateComplete;
     expect(changes.at(-1)).toMatchObject({ elements: { slider: false } });

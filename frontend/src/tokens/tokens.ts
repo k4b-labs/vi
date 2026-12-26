@@ -46,6 +46,8 @@ export const TOKEN_DEFAULTS = {
   /** Text v barvě stavu (Zapnuto, hodnota): podíl barvy stavu, zbytek je barva textu. Dopočítá
    *  tokens/readable.ts, aby byl čitelný; 100 % = čistá barva stavu. */
   "state-text-mix": "100%",
+  /** Krytí doplňkové hodnoty (číslo u předvolby). Dopočítá tokens/readable.ts, na tmavém stylu 0.55. */
+  "text-dim": "0.55",
   "status-off": "rgba(255, 255, 255, 0.4)",
   "status-warn": "#ffb43a",
   "status-crit": "#ff6b6b",
@@ -58,6 +60,10 @@ export const TOKEN_DEFAULTS = {
   // url("/local/…")) a ztmavení 0–0.8. "none" = pozadí z motivu HA.
   "page-bg": "none",
   "page-bg-dim": "0",
+
+  // Přebarvení celého HA podle Vi (tokens/ha-theme.ts): off = HA beze změny, on = menu, horní lišta,
+  // dialogy a vestavěné karty v barvách zvolené palety.
+  "ha-theme": "off",
 
   // Sklo. Povrch karty: solid (plný, vypadá stejně na každém pozadí) nebo glass (sklo, prosvítá
   // pozadí dashboardu). Výchozí plný (22. 11. 2026).
@@ -164,6 +170,9 @@ export const TOKEN_DEFAULTS = {
   "size-preset-row": "36px",
   // Tloušťka posuvníku světla v minimalistické podobě v seznamu světel (karta Světlo).
   "size-member-slider": "28px",
+  /** Náhled LED pásku (parts/strip.ts): výška pásku a mezery mezi jednotlivými LED. */
+  "size-strip": "22px",
+  "color-strip-gap": "rgba(10, 12, 18, 0.72)",
   "size-tick": "5px",
   "size-dot-glow": "9px",
   "radius-tile-small": "15px",

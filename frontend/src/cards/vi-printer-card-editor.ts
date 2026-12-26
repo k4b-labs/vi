@@ -20,7 +20,7 @@ export class ViPrinterCardEditor extends ViApplianceCardEditor {
     const c = this.pc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     if (id === "advanced") return this.renderAdvanced(["entity", "status_entity", "view"]);
-    if (id === "layout")
+    if (id === "parts")
       return html`${super.renderSection(id)}${(c.view ?? "auto") !== "none" ? switchField({ label: t("printer.ed_image"), checked: c.elements?.image !== false, onChange: (v) => this.set("elements.image", v ? undefined : false) }) : nothing}`;
     if (id !== "entity") return super.renderSection(id);
     const f: PrinterFound = c.auto_find === false ? { buttons: [] } : printerFind(this.hass, c.entity);

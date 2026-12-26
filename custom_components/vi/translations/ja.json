@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Kodi のエンティティを作成（画像、番組名、チャンネル、時刻、次の番組など）",
           "support_reminder": "プロジェクトへの支援を通知する（月に1回）"
         },
         "data_description": {
+          "kodi_entities": "Home Assistant の各 Kodi に画像とセンサーを追加します。メディアカードはこれらがなくても画像を表示します。",
           "support_reminder": "GitHub Sponsors へのリンク付きの通知。最大で30日に1回。"
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "番組の画像"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "再生中"
+      },
+      "kodi_channel": {
+        "name": "チャンネル"
+      },
+      "kodi_source": {
+        "name": "再生元"
+      },
+      "kodi_episode": {
+        "name": "エピソード"
+      },
+      "kodi_plot": {
+        "name": "説明"
+      },
+      "kodi_genre": {
+        "name": "ジャンル"
+      },
+      "kodi_year": {
+        "name": "年"
+      },
+      "kodi_start": {
+        "name": "番組開始"
+      },
+      "kodi_end": {
+        "name": "番組終了"
+      },
+      "kodi_next_title": {
+        "name": "次の番組"
+      },
+      "kodi_next_start": {
+        "name": "次の番組の開始"
+      },
+      "kodi_video": {
+        "name": "解像度"
+      },
+      "kodi_audio": {
+        "name": "音声トラック"
+      },
+      "kodi_subtitle": {
+        "name": "字幕"
       }
     }
   }

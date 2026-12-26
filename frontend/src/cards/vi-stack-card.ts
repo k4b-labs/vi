@@ -8,7 +8,7 @@ import type { HomeAssistant } from "../core/types";
 import { tv } from "../tokens/tokens";
 import { localize } from "../core/localize";
 import { TOKENS_EVENT } from "../tokens/engine";
-import { withWidth } from "../core/card-base";
+import { STACK_EVENT, withWidth } from "../core/card-base";
 import { viEditorClosed, viEditorOpened } from "../core/custom-cards";
 import { createCards, type CardEl, type CardHelpers } from "../core/create-card";
 import { CARD_WIDTHS, widthsFrom, type CardWidth } from "../core/card-base";
@@ -49,6 +49,8 @@ export class ViStackCard extends LitElement {
   @state() private config?: StackConfig;
   @state() private cards: CardEl[] = [];
   protected horizontal = false;
+  /** Barva záře podle první zapnuté vnořené karty; undefined = nic nesvítí (koment O311). */
+  @state() private glow?: string;
   private build = 0;
 
   /** Editor: volby Vi a pod nimi vestavěný editor skupin karet HA (karty se záložkami, výběr, YAML). */
@@ -100,6 +102,7 @@ export class ViStackCard extends LitElement {
         el.style.setProperty("--ha-card-border-width", "0");
         el.style.setProperty("--ha-card-box-shadow", "none");
       }
+      el.addEventListener(STACK_EVENT, this.readGlow);
       if (this.hass) el.hass = this.hass;
     }
     this.cards = els;
@@ -107,8 +110,18 @@ export class ViStackCard extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     if (changed.has("hass")) for (const el of this.cards) el.hass = this.hass;
-    if (changed.has("cards") || changed.has("config")) this.observe();
+    if (changed.has("cards") || changed.has("config")) {
+      this.observe();
+      this.readGlow();
+    }
+    if (this.hasAttribute("data-in-stack")) this.dispatchEvent(new CustomEvent(STACK_EVENT));
   }
+
+  /** Vnořené karty vlastní záři nemají, svítí za ně skupina: barva stavu první zapnuté karty. */
+  private readGlow = (): void => {
+    const on = this.cards.map((el) => el.shadowRoot?.querySelector<HTMLElement>(".card.on")).find((x) => !!x);
+    this.glow = on ? on.style.getPropertyValue("--vi-state-color").trim() || on.style.getPropertyValue("--_state").trim() : undefined;
+  };
 
   // ---------- Horizontal: karty v normální šířce, zmenšené, aby se vešly ----------
   private ro?: ResizeObserver;
@@ -184,7 +197,7 @@ export class ViStackCard extends LitElement {
   }
 
   render(): TemplateResult {
-    return html`<div class="card ${this.horizontal ? "h" : "v"}" part="card">
+    return html`<div class="card ${this.horizontal ? "h" : "v"} ${this.glow !== undefined ? "on" : ""}" part="card" style=${this.glow ? `--_state:${this.glow}` : nothing}>
       ${this.config?.fonts?.name ? html`<style>${textStylesCss([{ selector: ".title .tt", style: this.config.fonts.name }])}</style>` : nothing}
       ${this.config?.title || this.config?.icon
         ? html`<div class="title">${this.config.icon ? html`<vi-icon class="ti" .icon=${this.config.icon}></vi-icon>` : nothing}<span class="tt">${this.config.title ?? ""}</span></div>`
@@ -205,6 +218,8 @@ export class ViStackCard extends LitElement {
       display: block;
     }
     .card {
+      --_state: ${tv("color-accent-2")};
+      position: relative;
       padding: ${tv("space-panel")};
       border-radius: ${tv("radius-card")};
       border: ${tv("border-width")} solid ${tv("color-border")};
@@ -216,6 +231,32 @@ export class ViStackCard extends LitElement {
         inset 0 1px 0 ${tv("color-highlight")};
       color: ${tv("color-text")};
       font-family: ${tv("font-body")};
+    }
+    .card > * {
+      position: relative;
+    }
+    /* Záře v rohu jako u karet, jen když svítí některá vnořená karta. Ohraničené karty mají svou. */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity ${tv("motion-slow")} ${tv("motion-ease")};
+      background: radial-gradient(
+        160% 115% at 0% 0%,
+        color-mix(in srgb, var(--_state) min(100%, calc(${tv("glow-corner-opacity")} * 180%)), transparent),
+        transparent 68%
+      );
+    }
+    .card.on::before {
+      opacity: var(--vi-glow-level, 1);
+    }
+    :host([data-borders]) .card::before,
+    :host([data-noframe]) .card::before,
+    :host([data-in-stack]) .card::before {
+      display: none;
     }
     /* Povrch Sklo (Nastavení Vi → Povrch). */
     :host([data-glass]) .card {
@@ -249,8 +290,17 @@ export class ViStackCard extends LitElement {
       box-shadow: none;
       backdrop-filter: none;
     }
+    /* Text vnořené skupiny bez rámečku na tmavém povrchu skupiny (dědí se dovnitř). */
+    :host(:not([data-noframe])) .stack {
+      --_on-surface: ${tv("color-text")};
+    }
+    /* Skupina bez rámečku: nadpis leží na pozadí stránky, barvu má podle motivu HA (koment O193). */
     :host([data-noframe]) .title {
       padding-inline: ${tv("space-panel")};
+      color: var(--_on-surface, var(--primary-text-color, ${tv("color-text")}));
+    }
+    :host([data-noframe]) .title .ti {
+      color: inherit;
     }
     .stack {
       --gap: ${tv("space-panel")};

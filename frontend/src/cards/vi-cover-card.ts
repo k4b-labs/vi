@@ -562,6 +562,17 @@ export class ViCoverCard extends ViModeCard {
     return this.press(this.mainStatus() === "on" ? "close" : "open");
   }
 
+  /** Příkaz teď nesmí odejít (Zámek a vrata: jedno relé; koment O306). */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected moveBlocked(_cmd: CoverCmd): boolean {
+    return false;
+  }
+
+  /** Zvýrazněné tlačítko: směr jízdy. */
+  protected activeCmd(): CoverCmd | undefined {
+    return this.moving();
+  }
+
   protected moving(): "open" | "close" | undefined {
     const s = this.stateOf(this.cc.entity)?.state;
     return s === "opening" ? "open" : s === "closing" ? "close" : undefined;
@@ -586,7 +597,7 @@ export class ViCoverCard extends ViModeCard {
   protected async press(cmd: CoverCmd): Promise<void> {
     if (cmd === "stop") this.cancelUndo();   // Otevřít a Zavřít ruší Vrátit až po potvrzení a kontrole zámku (snapshot)
     const c = this.cc;
-    if (!c.entity) return;
+    if (!c.entity || this.moveBlocked(cmd)) return;
     const mv0 = this.moving();
     if (cmd === "stop" && mv0) {
       this.stopHeld = { dir: mv0, until: Date.now() + 1600 };
@@ -597,7 +608,8 @@ export class ViCoverCard extends ViModeCard {
     if (cmd !== "stop") {
       if (!(await this.confirmMove([c.entity, ...this.targets()], cmd, this.cardTitle(), this.stateText(this.mainStatus())))) return;
     }
-    if (cmd !== "stop" && this.locked(cmd)) return;
+    // Znovu po dotazu: stav se mezitím mohl změnit.
+    if ((cmd !== "stop" && this.locked(cmd)) || this.moveBlocked(cmd)) return;
     const targets = this.targets();
     const entity_id = targets.length === 1 ? targets[0] : targets;
     if (cmd !== "stop") this.snapshot(targets);
@@ -625,9 +637,13 @@ export class ViCoverCard extends ViModeCard {
     const off = !st || st.state === "unavailable" || st.state === "unknown";
     const anim = (cmd: CoverCmd) => {
       const r = ruleStyle(pickRule(c.button_rules?.[cmd], this.hass, c.entity));
-      return { cls: `${r.cls}${cmd !== "stop" && this.locked(cmd) ? " locked" : ""}`, style: r.style };
+      return { cls: `${r.cls}${cmd !== "stop" && this.locked(cmd) || (this.moveBlocked(cmd) && this.activeCmd() !== cmd) ? " locked" : ""}`, style: r.style };
     };
-    const item = (cmd: CoverCmd) => ({ id: cmd, label: this.t(`cover.${cmd}`), icon: this.cmdIcon(cmd), show, ...anim(cmd) });
+    // Co už platí, říká tlačítko stavem („Otevřeno“, „Zavřeno“; koment O321); napůl otevřená roleta jde dál otevřít.
+    const pos = st?.attributes?.current_position;
+    const done = show === "icon" || (small && c.layout === "minimal") ? undefined : st?.state === "closed" ? "close" : st?.state === "open" && (typeof pos !== "number" || pos >= 100) ? "open" : undefined;
+    const text = (cmd: CoverCmd) => this.t(cmd !== done ? `cover.${cmd}` : cmd === "open" ? "cover.state_open" : "cover.state_closed");
+    const item = (cmd: CoverCmd) => ({ id: cmd, label: text(cmd), icon: this.cmdIcon(cmd), show, ...anim(cmd), disabled: this.moveBlocked(cmd) });
     const items = [f.open ? item("open") : undefined, f.stop ? item("stop") : undefined, f.close ? item("close") : undefined].filter(
       (x): x is ReturnType<typeof item> => !!x,
     );
@@ -636,7 +652,7 @@ export class ViCoverCard extends ViModeCard {
     const mv = this.moving() ?? held;
     return html`<div class="cbar ${small ? "small" : ""} ${mv ? `mv-${mv}` : ""} ${st?.state === "closed" ? "st-closed" : "st-open"}">${renderModes({
       items,
-      active: this.moving(),
+      active: this.activeCmd(),
       label: this.t("cover.buttons"),
       width: small ? "inline" : c.buttons?.width,
       animate: c.buttons?.animate,
@@ -958,6 +974,8 @@ export class ViCoverCard extends ViModeCard {
       /* Úzká karta: menší odsazení, aby se tučný nápis vybraného tlačítka („Otevřít“) nedělil uprostřed slova. */
       @container (max-width: 300px) {
         .cbar .modes.fill .mode {
+          /* Delší slovo („Otevřeno“) dostane víc místa než Stop. */
+          flex: 1 1 auto;
           gap: 3px;
           padding: 0 3px;
         }

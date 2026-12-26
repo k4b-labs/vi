@@ -60,10 +60,17 @@ describe("Návrh 39 – Kamera", () => {
     expect(r.textContent).toContain("3 kamery");
     expect(r.textContent).toContain("pohyb: Zahrada");
     expect(r.querySelector(".ccell.motion")).not.toBeNull();
+    const views = [...r.querySelectorAll("vi-camera-view")];
     (r.querySelectorAll(".ccell")[1] as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await el.updateComplete;
-    expect(r.querySelector(".cam.zoom")).not.toBeNull();
-    expect(r.querySelector(".zname")?.textContent).toBe("Zahrada");
+    // Koment O181: zvětší se táž buňka a ostatní zůstanou, obraz se nenačítá znovu.
+    expect(r.querySelector(".ccell.zoom .cname")?.textContent).toBe("Zahrada");
+    expect([...r.querySelectorAll("vi-camera-view")]).toEqual(views);
+    expect(r.querySelectorAll(".ccell").length).toBe(3);
+    (r.querySelector(".zclose") as HTMLElement).click();
+    await el.updateComplete;
+    expect(r.querySelector(".ccell.zoom")).toBeNull();
+    expect([...r.querySelectorAll("vi-camera-view")]).toEqual(views);
   });
 
   it("bod 2: detekce z historie (začátky zapnutí, nejnovější první) a druh", () => {
@@ -192,5 +199,34 @@ describe("Návrh 39 – ostatní karty", () => {
     expect(el.shadowRoot!.querySelector<HTMLImageElement>(".tile-image")?.getAttribute("src")).toContain("camera_proxy");
     const off = await mount<ViLockCard>("vi-lock-card", { entity: "lock.vchod", texts: { by: false } });
     expect(off.shadowRoot!.textContent).not.toContain("otisk");
+  });
+});
+
+describe("O181: živé video se při překreslení nerestartuje", () => {
+  it("tentýž proud se videu nepřiřadí znovu", async () => {
+    const v = document.createElement("vi-camera-view") as HTMLElement & Record<string, unknown> & { updateComplete: Promise<unknown>; requestUpdate(): void };
+    v.hass = { states: { "camera.x": { entity_id: "camera.x", state: "idle", attributes: {} } } };
+    v.entity = "camera.x";
+    v.live = true;
+    document.body.appendChild(v);
+    await v.updateComplete;
+    const stream = { id: "s" };
+    let sets = 0;
+    let cur: unknown = null;
+    const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "srcObject");
+    Object.defineProperty(HTMLMediaElement.prototype, "srcObject", { configurable: true, get: () => cur, set: (x) => ((cur = x), sets++) });
+    try {
+      v.rtc = stream;
+      await v.updateComplete;
+      expect(v.shadowRoot!.querySelector("video")).toBeTruthy();
+      v.requestUpdate();
+      await v.updateComplete;
+      v.badge = false;
+      await v.updateComplete;
+      expect(sets).toBe(1);
+    } finally {
+      if (d) Object.defineProperty(HTMLMediaElement.prototype, "srcObject", d);
+      else delete (HTMLMediaElement.prototype as unknown as Record<string, unknown>).srcObject;
+    }
   });
 });

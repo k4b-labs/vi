@@ -3,6 +3,7 @@
 // seznam s přetahováním, řádek / nadpis / oddělovač; u řádku entita, název, druhý řádek, ovládání,
 // skrytí podle stavu, Další hodnoty v řádku, ťuknutí, podržení, potvrzení a písmo. Ikony a animace
 // řádků jsou ve Vzhledu (jako u předvoleb).
+import { attributeOptions } from "../editor/attributes";
 import { graphHoursField } from "../editor/graph-fields";
 import { modeEntityField } from "../editor/mode-entity-field";
 import { sideTapField } from "../editor/side-tap-field";
@@ -28,6 +29,14 @@ import type { StatusKind } from "../parts/status-chips";
 import { thresholdsField } from "../editor/thresholds-field";
 
 export class ViEntitiesCardEditor extends ViModeCardEditor {
+  protected blocksOrdered(): boolean {
+    return false;
+  }
+
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   /** Přepínač všeho na kartě (Baterie ho nemá: karta si ho vypne sama). */
   protected hasSwitchAll(): boolean {
     return true;
@@ -165,7 +174,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
     if (type === "section") return html`<div class="submenu">${head}${textField({ label: t("entities.section_title"), value: r.title, onChange: (v) => set({ title: v || undefined }) })}</div>`;
     if (type === "divider") return html`<div class="submenu">${head}<p class="hint">${t("entities.divider_hint")}</p></div>`;
     const st = r.entity ? this.hass?.states?.[r.entity] : undefined;
-    const attrs = Object.keys(st?.attributes ?? {}).filter((k) => !["friendly_name", "icon", "entity_picture", "supported_features"].includes(k));
+    const attrs = attributeOptions(this.hass, r.entity, r.secondary_attribute);
     const vals: ValueItem[] = Array.isArray(r.values) ? r.values : [];
     const putVal = (k: number, patch: Partial<ValueItem>) => set({ values: vals.map((x, j) => (j === k ? { ...x, ...patch } : x)) });
     const setF = (k: "name" | "secondary" | "value", v: TextStyle | undefined) => set({ fonts: { ...(r.fonts ?? {}), [k]: v } });
@@ -194,7 +203,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
         onChange: (v) => set({ secondary: v === "auto" ? undefined : (v as RowItem["secondary"]) }),
       })}
       ${r.secondary === "attribute"
-        ? selectField({ label: t("entities.sec_attribute"), value: r.secondary_attribute, options: attrs.map((a) => ({ value: a, label: a })), onChange: (v) => set({ secondary_attribute: v || undefined }) })
+        ? selectField({ label: t("entities.sec_attribute"), value: r.secondary_attribute, options: attrs, onChange: (v) => set({ secondary_attribute: v || undefined }) })
         : nothing}
       ${r.secondary === "entity" ? entityField({ hass: this.hass, label: t("entities.sec_entity"), value: r.secondary_entity, onChange: (v) => set({ secondary_entity: v || undefined }) }) : nothing}
       ${r.mode_entity || rowControl(r, this.hass) === "toggle"
@@ -279,6 +288,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
       ${actionField({ t, hass: this.hass, label: t("editor.hold_action"), value: r.hold_action, defaultLabel: t("tap.none"), onChange: (v) => set({ hold_action: v }) })}
       ${confirmField({
         t,
+        id: `row|${r.entity}`,
         value: r.confirm,
         keys: rowControl(r, this.hass) === "run" ? ["change"] : ["turn_on", "turn_off"],
         // Zámek: odemknutí = turn_on, zamknutí = turn_off (jako karta Zámek).
@@ -361,6 +371,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
         : nothing}
       ${this.hasSwitchAll() ? confirmField({
         t,
+        id: `all|${c.name ?? ""}`,
         value: c.confirm,
         keys: ["turn_on", "turn_off"],
         defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },
@@ -410,9 +421,17 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
       case "rows":
         return this.renderRows();
       case "values":
-        return this.valuesBlock();
-      case "layout": {
+        return this.blocksBlock();
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("entities.el_header"), checked: el("header") !== false, onChange: (v) => this.set("elements.header", v ? undefined : false) })}
+          ${this.hasSwitchAll() ? switchField({ label: t("entities.switch_all"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) }) : nothing}
+          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "chips">({
@@ -464,10 +483,6 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
                 ],
                 onChange: (v) => this.set("columns", v === "2" ? 2 : undefined),
               })}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("entities.el_header"), checked: el("header") !== false, onChange: (v) => this.set("elements.header", v ? undefined : false) })}
-          ${this.hasSwitchAll() ? switchField({ label: t("entities.switch_all"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) }) : nothing}
-          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

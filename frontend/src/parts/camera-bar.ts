@@ -129,6 +129,13 @@ export const cameraBarStyles = css`
   .ccell.snd .cbar {
     right: calc(2 * ${tv("space-gap-small")} + ${tv("size-touch")});
   }
+  /* Zvětšená kamera z mřížky: vpravo nahoře je ✕ (a zvuk vedle něj). */
+  .ccell.zoom .cbar {
+    right: calc(2 * ${tv("space-gap-small")} + ${tv("size-touch")});
+  }
+  .ccell.zoom.snd .cbar {
+    right: calc(3 * ${tv("space-gap-small")} + 2 * ${tv("size-touch")});
+  }
   /* Lišta po najetí sahá v buňce až ke štítku Živě: ten po tu dobu zmizí (koment O116). */
   .ccell.cbar-host vi-camera-view::part(camera-badge) {
     transition: opacity ${tv("motion-fast")} ${tv("motion-ease")};

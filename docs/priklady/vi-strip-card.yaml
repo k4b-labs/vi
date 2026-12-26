@@ -1,0 +1,38 @@
+# Karta LED pásek. U WLED stačí kterékoli světlo pásku: segmenty, hlavní světlo, rychlost, intenzita, paleta,
+# předvolby, playlisty, noční světlo, zvuk a odběr se najdou samy.
+type: custom:vi-strip-card
+entity: light.tv_strip
+---
+# Pásek složený z více světel (ESPHome, Hue…): segmenty ručně, přechod barev jde od prvního k poslednímu.
+type: custom:vi-strip-card
+entity: light.kitchen_left
+name: Kuchyňská linka
+segments:
+  - light.kitchen_left
+  - { entity: light.kitchen_middle, name: Střed }
+  - light.kitchen_right
+master_entity: light.kitchen_all
+---
+# Jen náhled, jas a barvy; souvislý vyšší náhled bez pohybu.
+type: custom:vi-strip-card
+entity: light.tv_strip
+strip_look: smooth
+strip_size: 40
+strip_motion: false
+elements: { segs: false, effects: false, fx: false, saved: false }
+---
+# Vlastní entity rychlosti, intenzity a palety (např. ESPHome).
+type: custom:vi-strip-card
+entity: light.shelf_strip
+fx_speed_entity: number.shelf_strip_speed
+fx_intensity_entity: number.shelf_strip_intensity
+palette_entity: select.shelf_strip_palette
+---
+# Zjednodušená a minimalistická podoba.
+type: custom:vi-strip-card
+entity: light.tv_strip
+layout: compact
+---
+type: custom:vi-strip-card
+entity: light.tv_strip
+layout: minimal

@@ -1,6 +1,7 @@
 // Sdílený díl: šablony HA (Jinja) vykreslené serverem přes odběr render_template (Univerzální karta, „Vi final“ 14. 12.).
 // Nový díl (CLAUDE.md bod 9): žádný hotový díl šablony nevykresluje. Text bez {{ / {% se použije rovnou; šablona se
 // odebírá jednou, výsledek se uloží a při změně se karta překreslí. Chyba šablony = prázdný text, nikdy výjimka.
+import { recall, remember } from "./last-data";
 import type { HomeAssistant } from "./types";
 
 export const isTemplate = (s: unknown): s is string => typeof s === "string" && /\{\{|\{%/.test(s);
@@ -29,7 +30,7 @@ export class TemplateWatch {
     const key = `${tpl}\u0000${JSON.stringify(variables)}`;
     const hit = this.subs.get(key);
     if (hit) return hit.result;
-    const sub: Sub = { result: "" };
+    const sub: Sub = { result: recall<string>(`tpl|${key}`) ?? "" };
     this.subs.set(key, sub);
     try {
       sub.unsub = conn
@@ -39,6 +40,7 @@ export class TemplateWatch {
             const text = r === null || r === undefined ? "" : typeof r === "object" ? JSON.stringify(r) : String(r);
             if (text !== sub.result) {
               sub.result = text;
+              remember(`tpl|${key}`, text);
               this.redraw();
             }
           },
@@ -48,7 +50,7 @@ export class TemplateWatch {
     } catch {
       sub.unsub = undefined;
     }
-    return "";
+    return sub.result;
   }
 
   /** Zruší odběry, které už karta nepoužívá (klíče z posledního vykreslení). */

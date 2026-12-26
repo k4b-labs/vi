@@ -35,7 +35,7 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Printer, Picture, Find the device's entities, Print status, Time left / finish time, Nozzle, Bed, Chamber, Camera, Door.
 - **Presets and values:** Device buttons.
-- **Layout:** Time left and progress, Picture on the card.
+- **Content → Card elements:** Time left and progress, Picture on the card.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -118,7 +118,7 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Tiskárna, Obrázek, Najít entity zařízení, Stav tisku, Zbývá / hotovo v, Tryska, Podložka, Komora, Kamera, Dveře.
 - **Předvolby a hodnoty:** Tlačítka zařízení.
-- **Rozložení:** Zbývá a průběh, Obrázek na kartě.
+- **Obsah → Prvky karty:** Zbývá a průběh, Obrázek na kartě.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

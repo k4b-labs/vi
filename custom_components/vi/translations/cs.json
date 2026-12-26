@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Vytvořit entity pro Kodi (obrázek, pořad, kanál, časy, další pořad…)",
           "support_reminder": "Připomínat podporu projektu (jednou za měsíc)"
         },
         "data_description": {
+          "kodi_entities": "Ke každému Kodi v Home Assistantu přidá Vi obrázek a senzory. Karta Média ukáže obrázek i bez nich.",
           "support_reminder": "Upozornění s odkazem na GitHub Sponsors, nejvýše jednou za 30 dní."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Obrázek pořadu"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Právě hraje"
+      },
+      "kodi_channel": {
+        "name": "Kanál"
+      },
+      "kodi_source": {
+        "name": "Odkud hraje"
+      },
+      "kodi_episode": {
+        "name": "Díl"
+      },
+      "kodi_plot": {
+        "name": "Popis"
+      },
+      "kodi_genre": {
+        "name": "Žánr"
+      },
+      "kodi_year": {
+        "name": "Rok"
+      },
+      "kodi_start": {
+        "name": "Začátek pořadu"
+      },
+      "kodi_end": {
+        "name": "Konec pořadu"
+      },
+      "kodi_next_title": {
+        "name": "Další pořad"
+      },
+      "kodi_next_start": {
+        "name": "Začátek dalšího pořadu"
+      },
+      "kodi_video": {
+        "name": "Rozlišení"
+      },
+      "kodi_audio": {
+        "name": "Zvuková stopa"
+      },
+      "kodi_subtitle": {
+        "name": "Titulky"
       }
     }
   }

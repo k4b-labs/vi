@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Створити сутності для Kodi (зображення, назва, канал, час, наступна програма…)",
           "support_reminder": "Нагадувати про підтримку проєкту (раз на місяць)"
         },
         "data_description": {
+          "kodi_entities": "Vi додасть зображення та датчики до кожного Kodi в Home Assistant. Картка Медіа показує зображення й без них.",
           "support_reminder": "Сповіщення з посиланням на GitHub Sponsors, не частіше ніж раз на 30 днів."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Зображення програми"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Зараз відтворюється"
+      },
+      "kodi_channel": {
+        "name": "Канал"
+      },
+      "kodi_source": {
+        "name": "Джерело"
+      },
+      "kodi_episode": {
+        "name": "Серія"
+      },
+      "kodi_plot": {
+        "name": "Опис"
+      },
+      "kodi_genre": {
+        "name": "Жанр"
+      },
+      "kodi_year": {
+        "name": "Рік"
+      },
+      "kodi_start": {
+        "name": "Початок програми"
+      },
+      "kodi_end": {
+        "name": "Кінець програми"
+      },
+      "kodi_next_title": {
+        "name": "Наступна програма"
+      },
+      "kodi_next_start": {
+        "name": "Початок наступної програми"
+      },
+      "kodi_video": {
+        "name": "Роздільна здатність"
+      },
+      "kodi_audio": {
+        "name": "Звукова доріжка"
+      },
+      "kodi_subtitle": {
+        "name": "Субтитри"
       }
     }
   }

@@ -12,7 +12,8 @@ import { press } from "../parts/press";
 import { renderPresets } from "../parts/presets";
 import { renderSlider } from "../parts/slider";
 import { lightHs, renderColorWheel, wheelButton } from "../parts/color-wheel";
-import { closeFloat, floatSupported, renderFloat, toggleFloat } from "../parts/floating";
+import { floatSupported } from "../parts/floating";
+import { renderPickMenu, type PickMenuOptions } from "../parts/pick-menu";
 import type { ActionItem } from "../core/entity-actions";
 import type { TextStyle } from "../core/text-styles";
 import { pickRule, ruleStyle, type AnimRule } from "../core/anim-rules";
@@ -171,11 +172,11 @@ export class ViLightCard extends ViModeCard {
   private colorMode?: "color_temp" | "hue";
   /** Které světlo ovládá ovladač a posuvník u dvou světel: horní, dolní, obě. */
   /** Pořadí části, nebo -1 = všechny (výchozí). */
-  private target = -1;
+  protected target = -1;
   /** Barevné kolo rozbalené pod posuvníkem (podoba „below“). */
   private wheelOpen = false;
   /** Rozbalené menu efektů (podoba „menu“). */
-  private effectsOpen = false;
+  protected effectsOpen = false;
   /** Jas světla v seznamu během tažení posuvníku (minimalistická podoba). */
   private memberPreview = new Map<string, number>();
 
@@ -212,7 +213,7 @@ export class ViLightCard extends ViModeCard {
     return {
       ...c,
       entity: ids[0],
-      dial_entity: c.dial_entity ?? id,
+      dial_entity: c.dial_entity ?? this.dialEntity(id),
       dial_attribute: c.dial_attribute ?? "brightness",
       slider_entity: c.slider_entity ?? (slider ? id : undefined),
       slider_attribute: c.slider_attribute ?? slider,
@@ -234,9 +235,25 @@ export class ViLightCard extends ViModeCard {
     return ct ? "color_temp" : hue ? "hue" : undefined;
   }
 
-  private remap(): void {
+  protected remap(): void {
     super.setConfig(this.mapped());
     this.requestUpdate();
+  }
+
+  /** Světlo, jehož jas ovládá kruhový ovladač (LED pásek: hlavní světlo celého pásku). */
+  protected dialEntity(id: string | undefined): string | undefined {
+    return id;
+  }
+
+  /** Hledání v seznamu efektů (LED pásek: 190 a víc efektů); Světlo ho nemá. */
+  protected effectSearch(count: number): PickMenuOptions["search"] {
+    void count;
+    return undefined;
+  }
+
+  /** Ovládaná světla mají různé efekty (LED pásek jako celek); Světlo ukazuje efekt prvního. */
+  protected effectsMixed(): boolean {
+    return false;
   }
 
   protected updated(changed: PropertyValues): void {
@@ -351,18 +368,18 @@ export class ViLightCard extends ViModeCard {
   }
 
   /** Světla všech částí. */
-  private partIds(): string[] {
+  protected partIds(): string[] {
     return this.parts().map((x) => x.entity);
   }
 
   /** Světlo, které ovládá ovladač a posuvník: vybraná část, jinak hlavní (u „Vše“ jde změna na všechny). */
-  private targetId(): string | undefined {
+  protected targetId(): string | undefined {
     const ids = this.partIds();
     return this.target >= 0 && ids[this.target] ? ids[this.target] : this.lc?.entity;
   }
 
   /** Svítí jen některá z dalších částí (ne první): barva karty podle první svítící. */
-  private firstOn(): string | undefined {
+  protected firstOn(): string | undefined {
     return this.partIds().find((id) => this.statusOf(id) === "on");
   }
 
@@ -441,11 +458,16 @@ export class ViLightCard extends ViModeCard {
     return { tap: popup(own?.tap_action) ? () => this.controlPopup() : g.tap, hold: popup(own?.hold_action) ? () => this.controlPopup() : g.hold };
   }
 
+  /** Karta do okna ovládání (LED pásek otevře svou normální podobu). */
+  protected controlConfig(c: LightCardConfig): Record<string, unknown> & { type: string } {
+    return lightControlConfig(c, Array.isArray(this.stateOf(c.entity)?.attributes?.entity_id)) as unknown as Record<string, unknown> & { type: string };
+  }
+
   private controlPopup(): void {
     const c = this.lc;
     if (!c?.entity) return;
     const title = this.cardTitle();
-    openPopup({ id: `light-control:${c.entity}`, title, cards: [lightControlConfig(c, Array.isArray(this.stateOf(c.entity)?.attributes?.entity_id))], hass: this.hass, history: true });
+    openPopup({ id: `light-control:${c.entity}`, title, cards: [this.controlConfig(c)], hass: this.hass, history: true });
   }
 
   /** Svítidlo ze dvou částí: každá část svůj posuvník jasu s názvem. */
@@ -622,49 +644,29 @@ export class ViLightCard extends ViModeCard {
         void this.callService("light", "turn_on", { entity_id: id, effect: v });
       };
       const style = c.effect_style ?? "menu";
-      // Vi styl: seznam efektů vypadá jako předvolby (bílý zvýrazněný řádek), menu se rozbalí pod tlačítkem.
       const list = () =>
         renderPresets({
           items: effects.map((x) => ({ name: x, value: 0, valueText: "" })),
           activeIndex: effects.indexOf(cur),
           label: this.t("light.effect"),
-          onSelect: (_it, i) => {
-            if (floatSupported) closeFloat(this, "lt-fx");
-            else this.effectsOpen = false;
-            pick(effects[i]);
-          },
+          onSelect: (_it, i) => pick(effects[i]),
         });
       if (style === "menu")
-        // Seznam efektů plove nad kartou u šipky (parts/floating.ts); starší prohlížeč ho
-        // ukáže postaru v kartě.
-        return html`<button
-            type="button"
-            class="lt-menu ${this.effectsOpen ? "open" : ""}"
-            aria-expanded=${this.effectsOpen ? "true" : "false"}
-            aria-haspopup=${floatSupported ? "dialog" : nothing}
-            @click=${(e: Event) => {
-              if (floatSupported) return toggleFloat(e.currentTarget as HTMLElement, "lt-fx");
-              this.effectsOpen = !this.effectsOpen;
-              this.requestUpdate();
-            }}
-          >
-            <span>${this.t("light.effect")}</span>
-            <b>${cur || this.t("light.effect_none")}</b>
-            <span class="lt-chev" aria-hidden="true">›</span>
-          </button>
-          ${floatSupported
-            ? renderFloat({
-                id: "lt-fx",
-                label: this.t("light.effect"),
-                content: list(),
-                onToggle: (open) => {
-                  this.effectsOpen = open;
-                  this.requestUpdate();
-                },
-              })
-            : this.effectsOpen
-              ? html`<div class="lt-menu-list">${list()}</div>`
-              : nothing}`;
+        return renderPickMenu({
+          host: this,
+          id: "lt-fx",
+          label: this.t("light.effect"),
+          current: this.effectsMixed() ? "" : cur,
+          emptyText: this.t(this.effectsMixed() ? "strip.mixed" : "light.effect_none"),
+          options: effects,
+          open: this.effectsOpen,
+          onOpen: (open) => {
+            this.effectsOpen = open;
+            this.requestUpdate();
+          },
+          onPick: (v) => pick(v),
+          search: this.effectSearch(effects.length),
+        });
       if (style === "list") return html`<span class="lt-etitle">${this.t("light.effect")}</span>${list()}`;
       return html`<div class="lt-effects ${style}" role="radiogroup" aria-label=${this.t("light.effect")}>
         ${effects.map(

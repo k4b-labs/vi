@@ -321,7 +321,8 @@ export const cardBaseStyles = css`
     border-radius: ${tv("radius-row")};
     font-size: ${tv("font-size-small")};
     background: ${tv("status-error-bg")};
-    color: ${tv("status-error-text")};
+    /* Na světlých paletách je text karty tmavý: hláška se k němu přikloní, na tmavých zůstane růžová. */
+    color: color-mix(in srgb, ${tv("status-error-text")} 25%, ${tv("color-text")});
   }
   .card > .err:first-child {
     margin-top: 0;

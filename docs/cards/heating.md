@@ -27,7 +27,7 @@ Put together exactly the system you have: heat pump, electric or gas boiler, hot
 - **Pipes route themselves** and merge shared sections; you can drag tiles, nodes and pipes by hand.
 - **Water temperature as a colour,** also relative to the target temperature.
 - **COP** from an entity or computed from output and input.
-- **Temperature graph** under the diagram and a **replay of the day** with adjustable speed.
+- **Temperature graph** under the diagram and a **replay of the day** with adjustable speed; in full screen on a phone its controls sit beside the diagram, with a vertical timeline.
 - **Windows** for settings and the heating curve on hold, night mode buttons, status chips.
 
 ## Layouts
@@ -41,7 +41,7 @@ Put together exactly the system you have: heat pump, electric or gas boiler, hot
 
 The pencil on the card → the section → the field:
 
-- **Diagram:** ✎ Edit schema, ↺ Straighten pipes, 🔓 Layout unlocked, Show graph, + Add node. In the full-screen editor, **Snap** aligns tiles and buttons with each other; turn it off to place them freely.
+- **Diagram:** ✎ Edit schema, ↺ Straighten pipes, 🔓 Layout unlocked, Show graph, + Add node. In the full-screen editor, **Snap** aligns tiles and buttons with each other; turn it off to place them freely. A button in the diagram gets a coloured border when on; turn it off in Content → Buttons → Coloured border when on (`ring: false`).
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -64,6 +64,8 @@ mobile: fit         # fit (shrink) / scroll (scroll with a finger) / landscape (
 ```
 
 A temperature graph can be turned on below the diagram (`temp_graph: { show: true, series: [outdoor, dhw], period: today }`, series are part ids (the default DHW tank is `dhw`); by default all tiles with a value and the outdoor temperature). Windows: on a part or button, `hold_window: comfort` opens a window from `windows` (the Settings window card in a Vi popup), `hold_window: curve` opens the heating curve from `curve`. In the editor preview, a part, a node and a pipe can be dragged after holding for 0.4 s (layout lock, Undo, Straighten pipes); a short tap on a part opens its settings.
+
+A tile can run by several entities too (tile editor → What to show → Runs when): `run: [{ entity: sensor.mode, state: heating }, { entity: binary_sensor.pump }]`, `run_mode: any` or `all`. Extra text rows and the value have their own **text size**.
 
 When a pipe flows: by default by the part it serves. Your own condition: tap the pipe in the diagram editor → When the pipe flows, or `pipe_settings: { "dhw.cout>hp.ret": { run: [{ entity: binary_sensor.dhw_heating }, { entity: sensor.mode, state: dhw }], run_mode: any } }` (`any` or `all`). It applies to the whole route; a section shared with other pipes moves when any of them flows. Dragged tiles and nodes snap to other tiles and nodes.
 
@@ -114,7 +116,7 @@ Poskládejte přesně tu soustavu, kterou máte: tepelné čerpadlo, elektrokote
 - **Potrubí se vede samo** a společné úseky spojí; dlaždice, uzly i trubky jde přetáhnout ručně.
 - **Teplota vody jako barva,** i podle požadované teploty.
 - **COP** z entity nebo spočítané z výkonu a příkonu.
-- **Graf teplot** pod schématem a **přehrání dne** s volitelnou rychlostí.
+- **Graf teplot** pod schématem a **přehrání dne** s volitelnou rychlostí; na telefonu přes celou obrazovku je ovládání po stranách schématu a časová osa je svislá.
 - **Okna** s nastavením a ekvitermní křivkou po podržení, tlačítka jako Noční režim, stavové štítky.
 
 ## Podoby
@@ -128,7 +130,7 @@ Poskládejte přesně tu soustavu, kterou máte: tepelné čerpadlo, elektrokote
 
 Tužka na kartě → sekce → pole:
 
-- **Schéma:** ✎ Upravit schéma, ↺ Srovnat potrubí, 🔓 Rozložení odemčené, Zobrazit graf, + Přidat uzel. V úpravě přes celou obrazovku zarovnává **Přichytávat** dlaždice a tlačítka k sobě; vypni ho a umístíš je volně.
+- **Schéma:** ✎ Upravit schéma, ↺ Srovnat potrubí, 🔓 Rozložení odemčené, Zobrazit graf, + Přidat uzel. V úpravě přes celou obrazovku zarovnává **Přichytávat** dlaždice a tlačítka k sobě; vypni ho a umístíš je volně. Zapnuté tlačítko ve schématu má barevný rámeček; vypneš ho v Obsah → Tlačítka → Barevný rámeček zapnutého (`ring: false`).
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -151,6 +153,8 @@ mobile: fit         # fit (zmenšit) / scroll (posouvat prstem) / landscape (na 
 ```
 
 Pod schéma jde zapnout graf teplot (`temp_graph: { show: true, series: [outdoor, tuv], period: today }`, výchozí všechny dlaždice s hodnotou a venkovní teplota). Okna: u části nebo tlačítka `hold_window: komfort` otevře okno z `windows` (karta Okno nastavení v popupu Vi), `hold_window: curve` otevře ekvitermní křivku z `curve`. V náhledu editoru jde část, uzel i potrubí po podržení 0,4 s táhnout (zámek rozložení, Zpět, Srovnat potrubí); krátké ťuknutí na část otevře její nastavení.
+
+I dlaždice může běžet podle více entit (editor dlaždice → Co zobrazit → Běží, když): `run: [{ entity: sensor.rezim, state: topi }, { entity: binary_sensor.cerpadlo }]`, `run_mode: any` nebo `all`. Řádky s textem i hodnota mají vlastní **velikost textu**.
 
 Kdy potrubí teče: samo podle části, které veze teplo. Vlastní podmínka: ťukni na potrubí v editoru schématu → Kdy potrubí teče, nebo `pipe_settings: { "tuv.cout>hp.ret": { run: [{ entity: binary_sensor.ohrev_tuv }, { entity: sensor.rezim, state: tuv }], run_mode: any } }` (`any` kterákoli, `all` všechny). Platí pro celou trasu; úsek společný s jiným potrubím se hýbe, když teče kterékoli z nich. Tažené dlaždice a uzly se přichytávají k ostatním.
 

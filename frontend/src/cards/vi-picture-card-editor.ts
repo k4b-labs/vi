@@ -13,6 +13,10 @@ import { entityField, numberField, segmentedField, switchField, textField } from
 import { listRow, moveItem } from "../editor/row-drag";
 
 export class ViPictureCardEditor extends ViHeatingCardEditor {
+  protected hasBlocks(): boolean {
+    return false;
+  }
+
   protected ductHintKey(): string {
     return "heat.img_duct_hint";
   }
@@ -278,7 +282,7 @@ export class ViPictureCardEditor extends ViHeatingCardEditor {
       case "content": {
         const named = typeof c.name === "string" && c.name !== "";
         return html`<div class="text-item">
-            ${switchField({ label: t("editor.text_name"), checked: named || this.small(), onChange: (v) => this.set("name", v ? t("picture.title") : undefined) })}
+            ${switchField({ label: t("editor.text_name"), checked: named || this.small(), onChange: (v) => this.keepSwitch("name", v, () => t("picture.title")) })}
             ${named || this.small() ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: t("picture.title"), onChange: (v) => this.set("name", v || undefined) }) : nothing}
           </div>
           ${sub(t("heat.ed_status"), this.statusEditor())}
@@ -292,6 +296,8 @@ export class ViPictureCardEditor extends ViHeatingCardEditor {
           : html`<span class="hint">${t("picture.ed_marks_hint")}</span>
               <div class="row-buttons"><button type="button" class="secondary" ?disabled=${!c.image && !(this.config as PictureCardConfig).image && !c.image_entity} @click=${() => imgOpenFs()}>✎ ${t("heat.img_edit")}</button></div>
               ${this.imgLists()}`;
+      case "parts":
+        return undefined;
       case "layout":
         return html`${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({

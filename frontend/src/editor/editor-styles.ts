@@ -556,6 +556,15 @@ export const editorStyles = css`
       padding: 0 ${tv("space-gap-small")};
     }
   }
+  /* Přetahování položky mezi bloky (koment O226): cíl s rámečkem, zdroj nad ostatními. */
+  details.subsec.drop-zone {
+    outline: 2px solid var(--_accent);
+    outline-offset: 2px;
+  }
+  details.subsec.drag-from {
+    position: relative;
+    z-index: 3;
+  }
   details.subsec[open],
   details.part-item[open] {
     border-left: 4px solid var(--_accent);
@@ -755,6 +764,7 @@ export const editorStyles = css`
     margin-top: ${tv("space-section")};
   }
   .drow.gi > details.part-item[open] > .part-body {
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
   }
   /* Vnořené bloky v rozbaleném řádku: o odstín světlejší (vzor Graf). */
@@ -1058,6 +1068,57 @@ export const editorStyles = css`
   .add {
     justify-self: start;
   }
+  /* Barvy podle rozsahů (editor/color-ranges-field.ts): pruh s posuvnými hranicemi. */
+  .crs {
+    position: relative;
+    height: ${tv("size-touch")};
+  }
+  .crs-bar {
+    position: absolute;
+    inset: calc(50% - 8px) 0;
+    border-radius: 8px;
+  }
+  .crs-h {
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 28px;
+    margin: -14px 0 0 -4px;
+    box-sizing: border-box;
+    border: 2px solid var(--_field);
+    border-radius: 4px;
+    background: var(--_text);
+    pointer-events: none;
+  }
+  .crs-h:focus-visible {
+    outline: 2px solid var(--_accent);
+    outline-offset: 2px;
+  }
+  .crs-hit {
+    position: absolute;
+    inset: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .crs-lim {
+    display: flex;
+    justify-content: space-between;
+    font-size: ${tv("font-size-small")};
+    color: var(--_muted);
+  }
+  .crs-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: ${tv("space-row")};
+  }
+  .crs-sw {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 10px;
+    border-radius: 5px;
+    vertical-align: -4px;
+  }
   /* Pravidla animace podle stavu (editor/anim-rules-editor.ts). */
   .rules {
     display: grid;
@@ -1099,6 +1160,8 @@ export const editorStyles = css`
   }
   /* Úzký vnořený blok (telefon, komentář 328): dvojice polí pod sebe, ať se texty nezkracují. */
   .rules {
+    /* Dlouhý název entity v řádku nesmí roztáhnout sloupec přes blok. */
+    grid-template-columns: minmax(0, 1fr);
     container-type: inline-size;
   }
   @container (max-width: 280px) {

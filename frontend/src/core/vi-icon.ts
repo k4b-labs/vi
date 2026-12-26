@@ -116,6 +116,8 @@ export class ViIcon extends LitElement {
       --_heat: color-mix(in srgb, var(--vi-status-warn, #ffb43a) 70%, var(--vi-color-lamp, #ffd9a6));
       /* Chlad a voda (klimatizace, bazén, zavlažování, sníh): vždy studená barva, ne akcent palety (koment O38). */
       --_cold: var(--vi-color-cool, #35c6ff);
+      /* Elektřina (blesk v domě, náplň baterie): vždy žlutá, ne akcent palety (komenty O254, O255). */
+      --_power: var(--vi-icon-power-color, var(--vi-color-power, #ffcb2e));
       /* Tmavé linky a symboly na bílém povrchu (dělení tlačítek, značky): šedá z tmavé barvy. */
       --_ink: color-mix(in srgb, var(--_dark) 65%, transparent);
       /* Dřevo (trojnožka, lišta): teplý tón světla ztlumený do hněda. */
@@ -494,6 +496,21 @@ export class ViIcon extends LitElement {
       }
       to {
         transform: translateX(1.5px);
+      }
+    }
+    /* Baterie: náplň podle nabití (--vi-icon-fill 0–1, koment O231), při nabíjení se od něj doplňuje. */
+    .bfill {
+      width: calc(26px * var(--vi-icon-fill, 0.77));
+      transition: width var(--vi-motion-slow, 400ms) var(--vi-motion-ease, ease);
+    }
+    :host(:not([still])) .bfill {
+      animation: var(--vi-icon-fill-anim, none) 2.4s ease-in-out infinite;
+      animation-play-state: var(--vi-anim-play, var(--vi-icon-animation, running));
+    }
+    @keyframes vi-icon-charge {
+      70%,
+      100% {
+        width: 26px;
       }
     }
     @keyframes vi-icon-pulse {

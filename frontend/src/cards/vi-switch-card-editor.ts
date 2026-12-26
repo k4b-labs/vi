@@ -91,8 +91,19 @@ export class ViSwitchCardEditor extends ViModeCardEditor {
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("switch.el_switch"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${this.miniGraphField(t("switch.el_graph"))}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
@@ -109,13 +120,6 @@ export class ViSwitchCardEditor extends ViModeCardEditor {
           <span class="hint">${t("switch.ed_layout_hint")}</span>
           ${c.layout === "picture" ? switchField({ label: t("editor.picture_name"), checked: (c.texts as { name?: unknown } | undefined)?.name === true, hint: t("editor.picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
           ${c.layout === "picture" ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("switch.el_switch"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
-          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
-          ${this.miniGraphField(t("switch.el_graph"))}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

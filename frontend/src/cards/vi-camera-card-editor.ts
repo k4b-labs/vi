@@ -431,8 +431,21 @@ export class ViCameraCardEditor extends ViModeCardEditor {
               })
             : nothing}
           ${this.ptzBlock()}${this.detectPopupBlock()}`;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t(small ? "camera.el_thumb" : "camera.el_image"), checked: el("image") !== false, onChange: (v) => this.set("elements.image", v ? undefined : false) })}
+          ${switchField({ label: t("camera.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${!small && detectionIds(c).length ? switchField({ label: t("camera.detections"), checked: el("detections") !== false, onChange: (v) => this.set("elements.detections", v ? undefined : false) }) : nothing}
+          ${!small ? switchField({ label: t("camera.ed_hover_bar"), checked: el("hover_bar") !== false, hint: t("camera.ed_hover_bar_hint"), onChange: (v) => this.set("elements.hover_bar", v ? undefined : false) }) : nothing}
+          ${(Number(st?.attributes?.supported_features) & 1) === 1 ? switchField({ label: t("camera.ed_power"), checked: el("camera_power") === true, hint: t("camera.ed_power_hint"), onChange: (v) => this.set("elements.camera_power", v ? true : undefined) }) : nothing}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -472,15 +485,6 @@ export class ViCameraCardEditor extends ViModeCardEditor {
               ${Array.isArray(c.presets) && c.presets.length ? segmentedField<"below" | "overlay">({ label: t("camera.ed_presets_place"), value: c.presets_place === "overlay" ? "overlay" : "below", options: [{ value: "below", label: t("camera.place_below") }, { value: "overlay", label: t("camera.place_overlay") }], onChange: (v) => this.set("presets_place", v === "below" ? undefined : v) }) : nothing}
               ${c.presets_place === "overlay" ? html`<span class="hint">${t("camera.ed_presets_place_hint")}</span>` : nothing}`
             : nothing}
-          ${small ? nothing : this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t(small ? "camera.el_thumb" : "camera.el_image"), checked: el("image") !== false, onChange: (v) => this.set("elements.image", v ? undefined : false) })}
-          ${switchField({ label: t("camera.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
-          ${!small && detectionIds(c).length ? switchField({ label: t("camera.detections"), checked: el("detections") !== false, onChange: (v) => this.set("elements.detections", v ? undefined : false) }) : nothing}
-          ${!small ? switchField({ label: t("camera.ed_hover_bar"), checked: el("hover_bar") !== false, hint: t("camera.ed_hover_bar_hint"), onChange: (v) => this.set("elements.hover_bar", v ? undefined : false) }) : nothing}
-          ${(Number(st?.attributes?.supported_features) & 1) === 1 ? switchField({ label: t("camera.ed_power"), checked: el("camera_power") === true, hint: t("camera.ed_power_hint"), onChange: (v) => this.set("elements.camera_power", v ? true : undefined) }) : nothing}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

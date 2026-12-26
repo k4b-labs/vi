@@ -64,6 +64,15 @@ export function lockCanOpen(attrs: Record<string, unknown> | undefined): boolean
   return typeof f === "number" && (f & LOCK_FEATURE_OPEN) !== 0;
 }
 
+/** Pořadí tlačítek zámku: nejdřív odemknout, pak zamknout, stejně jako Otevřít a Zavřít u rolet a vrat (koment O322). */
+export const LOCK_BUTTONS: readonly LockCmd[] = ["unlock", "lock"];
+
+/** Nápis tlačítka: co udělá, a když už to platí, stav („Zamknout“ / „Zamknuto“, koment O321). */
+export function lockButtonText(t: (k: string) => string, cmd: LockCmd, state: string | undefined): string {
+  const done = { lock: "locked", unlock: "unlocked", open: "open" }[cmd];
+  return t(state === done ? `lock.state_${done}` : `lock.${cmd}`);
+}
+
 /** Která položka řady svítí podle stavu zámku. */
 export function lockActive(state: string | undefined): LockCmd | undefined {
   if (state === "locked" || state === "locking") return "lock";
@@ -92,12 +101,13 @@ export interface LockDeps {
   confirm: ConfirmController;
 }
 
-/** Slovo stavu zámku: překlad HA, jinak Vi; nedostupný = „Nedostupné“. */
+/** Slovo stavu zámku: překlad Vi, jinak HA; nedostupný = „Nedostupné“. */
 export function lockWord(t: LockDeps["t"], hass: HomeAssistant | undefined, id: string | undefined): string {
   const raw = (id ? hass?.states?.[id]?.state : undefined) ?? "";
   if (!raw || raw === "unavailable" || raw === "unknown") return t("card.unavailable");
+  // Slovo Vi má přednost, ať je v záhlaví stejné jako na tlačítku (O321); překlad HA jen pro neznámý stav.
   const own = t(`lock.state_${raw}`);
-  return hass?.localize?.(`component.lock.entity_component._.state.${raw}`) || (own === `lock.state_${raw}` ? raw : own);
+  return own !== `lock.state_${raw}` ? own : hass?.localize?.(`component.lock.entity_component._.state.${raw}`) || raw;
 }
 
 /** Ovládání zámků jedné karty: potvrzení, kód a služba; okno s kódem patří do renderu karty (render()). */

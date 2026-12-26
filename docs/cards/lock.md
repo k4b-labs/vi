@@ -18,7 +18,7 @@ Door locks (`lock`), garage doors and gates (`cover`). Unlocking asks first, a j
 
 ## What it can do
 
-- **Lock / Unlock / Open;** Open only for locks with a latch.
+- **Unlock / Lock / Open;** Open only for locks with a latch. A button whose state already applies shows the state (*Locked*).
 - **Code entry** for locks that need it; the code is not stored anywhere.
 - **Door sensor,** battery and problem chips, who unlocked it and how.
 - **List of locks:** the main buttons then lock or unlock all of them.
@@ -37,7 +37,8 @@ Door locks (`lock`), garage doors and gates (`cover`). Unlocking asks first, a j
 The pencil on the card → the section → the field:
 
 - **Entities:** Lock (lock), garage door or gate (cover), Door or garage sensor (optional).
-- **Layout:** Controls, Buttons show, Button width.
+- **Content → Card elements:** Buttons show, Button width.
+- **Layout:** Controls.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -54,6 +55,15 @@ buttons_show: icon                       # both / icon / text
 elements: { open_button: false }
 lock_rules: { unlock: [{ value: unlocked, animation: pulse }] }  # button animations by state
 layout: compact                          # compact = a row with buttons, minimal = a tile with one button
+```
+
+Garage door with one relay (the same pulse opens and closes): the button is active only in the state where the pulse does what it says, and nothing can be pressed while the door moves or the sensor is offline.
+
+```yaml
+type: custom:vi-lock-card
+entity: cover.garage
+state_entity: input_select.garage_state   # closed / open / opening / closing, anything else = sensor offline
+single_button: true
 ```
 
 Examples: [vi-lock-card.yaml](../priklady/vi-lock-card.yaml).
@@ -93,7 +103,7 @@ Dveřní zámky (`lock`), garážová vrata a brány (`cover`). Odemknutí se ne
 
 ## Co umí
 
-- **Zamknout / Odemknout / Otevřít;** Otevřít jen u zámků se střelkou.
+- **Odemknout / Zamknout / Otevřít;** Otevřít jen u zámků se střelkou. Tlačítko, jehož stav už platí, ukazuje stav (*Zamknuto*).
 - **Zadání kódu** u zámků, které ho chtějí; kód se nikam neukládá.
 - **Čidlo dveří,** štítky baterie a poruchy, kdo a jak odemkl.
 - **Seznam zámků:** hlavní tlačítka pak zamknou nebo odemknou všechny.
@@ -112,7 +122,8 @@ Dveřní zámky (`lock`), garážová vrata a brány (`cover`). Odemknutí se ne
 Tužka na kartě → sekce → pole:
 
 - **Entity:** Zámek (lock), vrata nebo brána (cover), Čidlo dveří nebo vrat (nepovinné).
-- **Rozložení:** Ovládání, Tlačítka ukazují, Šířka tlačítek.
+- **Obsah → Prvky karty:** Tlačítka ukazují, Šířka tlačítek.
+- **Rozložení:** Ovládání.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -129,6 +140,15 @@ buttons_show: icon                       # both / icon / text
 elements: { open_button: false }
 lock_rules: { unlock: [{ value: unlocked, animation: pulse }] }  # animace tlačítek podle stavu
 layout: compact                          # compact = řádek s tlačítky, minimal = dlaždice s jedním tlačítkem
+```
+
+Garážová vrata na jedno relé (stejný impulz otevírá i zavírá): jde stisknout jen tlačítko, které v daném stavu udělá, co má v názvu; při jízdě vrat a výpadku senzoru nejde stisknout nic.
+
+```yaml
+type: custom:vi-lock-card
+entity: cover.garaz
+state_entity: input_select.garaz_stav     # closed / open / opening / closing, cokoli jiného = senzor offline
+single_button: true
 ```
 
 Příklady: [vi-lock-card.yaml](../priklady/vi-lock-card.yaml).

@@ -20,12 +20,14 @@ add("sensor.jana_telefon_baterie", "76", { device_class: "battery", unit_of_meas
 add("person.petr", "not_home", { friendly_name: "Petr Nový", source: "device_tracker.petr_telefon" }, 48);
 add("device_tracker.petr_telefon", "not_home", {}, 48, "tp");
 add("sensor.petr_telefon_baterie", "14", { device_class: "battery", unit_of_measurement: "%" }, 5, "tp");
+add("sensor.petr_adresa", "Dlouhá 12\n110 00 Praha\nČesko", {});
 add("person.ema", "Škola", { friendly_name: "Ema" }, 210);
 add("zone.skola", "0", { friendly_name: "Škola" });
 const hass = { language: q.get("lang") ?? "cs", states, entities, devices: {}, themes: { darkMode: true }, callService: async () => undefined, callWS: async () => ({}) };
 const all = ["person.jana", "person.petr", "person.ema"];
 const cases: [string, Record<string, unknown>][] = [
   ["Domácnost", { entities: all }],
+  ["Velké fotky (O300)", { entities: ["person.jana", { entity: "person.petr", place_entity: "sensor.petr_adresa" }, "person.ema"], look: "large" }],
   ["Jedna osoba", { entities: ["person.petr"] }],
   ["Zjednodušená", { entities: all, layout: "compact" }],
   ["Minimalistická", { entities: all, layout: "minimal" }],

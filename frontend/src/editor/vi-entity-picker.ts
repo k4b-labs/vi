@@ -12,8 +12,11 @@ export class ViEntityPicker extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @property() value = "";
   @property() label = "";
+  @property() placeholder = "";
   /** Povolené domény, např. ["light", "switch"]. Prázdné = všechny. */
   @property({ attribute: false }) domains: string[] = [];
+  /** Pole bere i číslo (rezerva, kapacita, cena; koment O250): napsané číslo platí hned, jinak se hledá entita. */
+  @property({ type: Boolean }) number = false;
   @state() private query = "";
   @state() private open = false;
   @state() private active = 0;
@@ -22,12 +25,19 @@ export class ViEntityPicker extends LitElement {
   private readonly listId = `vi-entity-list-${++uid}`;
 
   private get options(): EntityOption[] {
+    if (this.numeric(this.query) !== undefined) return [];
     const list = filterEntities(this.hass, this.query, this.domains);
     // Ručně napsaná entita, kterou HA zatím nezná (připomínky 132–138): jde ji použít i tak.
     const q = this.query.trim().toLowerCase();
     if (/^[a-z_]+\.[a-z0-9_]+$/.test(q) && !this.hass?.states?.[q] && !list.some((o) => o.entityId === q))
       return [{ entityId: q, name: localize(this.hass, "editor.entity_use", { entity: q }), domain: q.split(".")[0], area: "" }, ...list];
     return list;
+  }
+
+  /** Napsané číslo (i s čárkou) jako text s tečkou. */
+  private numeric(q: string): string | undefined {
+    const v = q.trim().replace(",", ".");
+    return this.number && v !== "" && Number.isFinite(Number(v)) ? String(Number(v)) : undefined;
   }
 
   private choose(entityId: string): void {
@@ -61,7 +71,18 @@ export class ViEntityPicker extends LitElement {
     this.query = (e.target as HTMLInputElement).value;
     this.open = true;
     this.active = 0;
+    const n = this.numeric(this.query);
+    if (n !== undefined && n !== this.value) {
+      this.value = n;
+      this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: n }, bubbles: true, composed: true }));
+    }
   }
+
+  private onBlur = (): void => {
+    this.open = false;
+    this.keep = false;
+    if (this.numeric(this.query) !== undefined) this.query = "";
+  };
 
   private onKeyDown(e: KeyboardEvent): void {
     const count = this.options.length;
@@ -99,18 +120,18 @@ export class ViEntityPicker extends LitElement {
           aria-expanded=${this.open ? "true" : "false"}
           aria-controls=${this.listId}
           aria-activedescendant=${options.length ? `${this.listId}-${this.active}` : ""}
-          placeholder=${t("editor.entity_search")}
+          placeholder=${this.placeholder || t("editor.entity_search")}
           .value=${display}
           @focus=${this.onFocus}
           @click=${this.onClick}
-          @blur=${() => ((this.open = false), (this.keep = false))}
+          @blur=${this.onBlur}
           @input=${this.onInput}
           @keydown=${this.onKeyDown}
         />
         <button type="button" class="clear" aria-label=${t("editor.clear")} ?disabled=${!this.value} @click=${() => this.choose("")}>×</button>
       </div>
       <div class="meta">
-        ${this.value
+        ${this.value && this.numeric(this.value) === undefined
           ? current
             ? this.value
             : html`<span class="warn">${localize(this.hass, "probe_card.missing_entity", { entity: this.value })}</span>`

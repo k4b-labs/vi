@@ -39,7 +39,7 @@ The unit diagram shows the ducts to the rooms – and can use **a picture of you
 The pencil on the card → the section → the field:
 
 - **Diagram:** Ducts, Picture, House in the diagram, Own house picture, ✎ Edit schema.
-- **Layout:** Unit diagram, Temperatures, Slider, Air temperature graph.
+- **Content → Card elements:** Unit diagram, Temperatures, Slider, Air temperature graph.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -110,7 +110,7 @@ Schéma jednotky ukazuje rozvody vzduchu do místností – a může použít **
 Tužka na kartě → sekce → pole:
 
 - **Schéma:** Potrubí, Obrázek, Dům ve schématu, Vlastní obrázek domu, ✎ Upravit schéma.
-- **Rozložení:** Schéma jednotky, Teploty, Posuvník, Graf teplot vzduchu.
+- **Obsah → Prvky karty:** Schéma jednotky, Teploty, Posuvník, Graf teplot vzduchu.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

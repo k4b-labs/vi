@@ -1,6 +1,7 @@
 // Sdílený díl: hlavička karty (dlaždice se září, název, stavový řádek, kulatá tlačítka).
 // Části pro vlastní CSS: head, tile, tile-glow, tile-icon, titles, title, status, dot, state,
 // subtitle, buttons, button-more, button-power.
+import { noteTileIcon } from "../core/shown-icon";
 import { html, nothing, type TemplateResult } from "lit";
 import { viIconFor } from "../icons/catalog";
 import { press } from "./press";
@@ -53,6 +54,8 @@ export interface HeaderOptions {
   stateText: string;
   /** Skrýt stav a tečku stavu (Obsah). */
   hideState?: boolean;
+  /** Logo za stavem (karta Televize: aplikace, ze které se hraje). */
+  stateLogo?: TemplateResult;
   subtitle?: string;
   buttons: HeaderButton[];
   /** Klepnutí na ikonu nebo název (výchozí: podrobnosti entity). */
@@ -69,6 +72,7 @@ export interface HeaderOptions {
 
 /** Dlaždice s ikonou (záhlaví karty a minimalistická podoba): záře, světlo, ťuknutí a podržení. */
 export function renderTile(o: HeaderOptions, iconTap?: () => void, iconHold?: () => void): TemplateResult {
+  noteTileIcon(o.icon);
   const drawn = !o.image && !o.classicIcons && viIconFor(o.icon) !== undefined;
   const ip = press(iconTap, iconHold);
   const active = (tap?: () => void, hold?: () => void) => !!(tap || hold);
@@ -133,7 +137,7 @@ export function renderHeader(o: HeaderOptions): TemplateResult {
         ${o.hideState && !o.subtitle
           ? nothing
           : html`<div class="status" part="status">
-              ${o.hideState ? nothing : html`<span class="stg"><span class="dot" part="dot"></span><span class="state" part="state">${o.stateText}</span></span>`}
+              ${o.hideState ? nothing : html`<span class="stg"><span class="dot" part="dot"></span><span class="state" part="state">${o.stateText}</span>${o.stateLogo ?? nothing}</span>`}
               ${o.subtitle ? html`<span class="sub ${o.hideState ? "alone" : ""}" part="subtitle">${o.subtitle}</span>` : nothing}
             </div>`}
       </div>

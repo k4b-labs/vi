@@ -60,6 +60,12 @@ function valueRange(hass: HomeAssistant | undefined, entity: string): { min: num
   }
 }
 
+/** Položky „Ovládat entitu“ před přepnutím na „Zobrazit stav“ (jen po dobu otevřené stránky). */
+const entityItems = new Map<string, ActionItem>();
+
+/** Vypnuté „Podle stavu jiné entity“: volby se po zapnutí vrátí (jen po dobu otevřené stránky). */
+const keptState = new Map<string, Partial<ActionItem>>();
+
 export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResult {
   const { t, item, hass } = o;
   const kind = itemKind(item, o.sliderEntity, o.dialEntity);
@@ -79,14 +85,21 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
     // Vzhled (ikona, názvy, písma) patří položce, ne jejímu druhu.
     // Potvrzení se nemaže ani přes druh „Stav“ (cesta Stav → Ovládat entitu by ochranu tiše ztratila).
     const keep = ["confirm", "tap_action", "hold_action"] as const;
-    const look = ["icon", "show_name", "show_icon", "fonts", "hide_icon", "main_icon"] as const;
+    const look = ["icon", "name_off", "icon_off", "state_entity", "entity_off", "confirm_off", "show_name", "show_icon", "fonts", "hide_icon", "main_icon"] as const;
     const common = Object.fromEntries([...keep, ...look].filter((x) => (item as Record<string, unknown>)[x] !== undefined).map((x) => [x, (item as Record<string, unknown>)[x]])) as Partial<ActionItem>;
     // Typ se zapíše do položky, aby „Ovládat entitu“ zůstal vybraný i bez entity.
     if (k === "slider") o.onChange({ ...common, type: "slider", name: item.name, value: item.value ?? o.slider?.min ?? 0 });
     else if (k === "dial") o.onChange({ ...common, type: "dial", name: item.name, entity: o.dialEntity, value: item.value ?? o.dial?.min ?? 0 });
     else if (k === "light") o.onChange({ ...common, type: "light", name: item.name, brightness: 50 });
-    else if (k === "entity") o.onChange({ ...common, type: "entity", name: item.name });
-    else o.onChange({ ...common, type: "state", name: item.name, display: "state" });
+    else if (k === "entity") {
+      // Zpět ze „Zobrazit stav“: entita zůstane a vrátí se i dřívější akce (koment O216).
+      const own = !item.entity || ACTION_DOMAINS.includes(item.entity.split(".")[0]);
+      const old = item.entity ? entityItems.get(`${item.entity}|${item.name ?? ""}`) : undefined;
+      o.onChange({ ...(old ?? {}), ...common, type: "entity", name: item.name, ...(item.entity && own ? { entity: item.entity } : {}) });
+    } else {
+      if (kind === "entity" && item.entity) entityItems.set(`${item.entity}|${item.name ?? ""}`, item);
+      o.onChange({ ...common, type: "state", name: item.name, display: "state", ...(item.entity ? { entity: item.entity } : {}) });
+    }
   };
 
   let body: TemplateResult;
@@ -176,12 +189,55 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
     `;
   }
 
+  // Entita zapnuto / vypnuto: vlastní název a ikona pro vypnutý stav (koment O232).
+  const byState = kind === "entity" && item.state_entity !== undefined;
+  const onOff = byState || ((kind === "entity" || kind === "state") && ["on", "off"].includes(st?.state ?? ""));
+  const offLook = onOff
+    ? html`${item.show_name === false ? nothing : textField({ label: t("editor.item_name_off"), value: item.name_off, placeholder: item.name || r.name, hint: t("editor.item_name_off_hint"), onChange: (v) => set({ name_off: v || undefined }) })}
+      ${iconField({ hass, label: t("editor.item_icon_off"), value: item.icon_off, placeholder: item.icon || r.icon, onChange: (v) => set({ icon_off: v || undefined }) })}`
+    : nothing;
+
+  // Tlačítko podle stavu jiné entity (koment O317): zapnutá = svítí a dělá akci výše, vypnutá = jiný název a jiná akce.
+  const keyS = `${item.entity ?? ""}|${item.name ?? ""}`;
+  const offRes = item.entity_off ? resolveItem({ entity: item.entity_off }, hass) : undefined;
+  const stateBlock =
+    kind === "entity" && item.entity
+      ? html`${switchField({
+          label: t("editor.item_by_state"),
+          checked: byState,
+          hint: t("editor.item_by_state_hint"),
+          onChange: (v) => {
+            if (v) return set(keptState.get(keyS) ?? { state_entity: "" });
+            keptState.set(keyS, { state_entity: item.state_entity, entity_off: item.entity_off, confirm_off: item.confirm_off });
+            set({ state_entity: undefined, entity_off: undefined, confirm_off: undefined });
+          },
+        })}
+        ${byState
+          ? html`${entityField({ hass, label: t("editor.item_state_entity"), value: item.state_entity || undefined, onChange: (v) => set({ state_entity: v || "" }) })}
+              ${offLook}
+              ${entityField({ hass, label: t("editor.item_entity_off"), value: item.entity_off, domains: ACTION_DOMAINS, onChange: (v) => set({ entity_off: v || undefined }) })}
+              <span class="hint">${t("editor.item_entity_off_hint")}</span>
+              ${offRes
+                ? confirmField({
+                    t,
+                    id: `off|${item.entity_off}`,
+                    label: t("editor.item_confirm_off"),
+                    value: item.confirm_off,
+                    keys: ["change"],
+                    defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },
+                    onChange: (v) => set({ confirm_off: v }),
+                  })
+                : nothing}`
+          : nothing}`
+      : nothing;
+
   // Potvrzení před provedením (posuvník, ovladač a ovládání entity; stav se jen zobrazuje).
   const keys = kind === "state" ? [] : confirmKeysFor(r.action);
   const confirm =
     keys.length && (kind !== "entity" || item.entity)
       ? html`${confirmField({
             t,
+            id: `${kind}|${item.entity ?? ""}|${item.name ?? ""}|${r.action}`,
             value: item.confirm,
             keys,
             defaults: { turn_on: t("confirm.turn_on"), turn_off: t("confirm.turn_off"), change: t("confirm.change") },
@@ -203,7 +259,9 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
       ${item.show_icon === true ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) }) : nothing}
       ${segmentedField<ItemKind>({ label: t("editor.item_kind"), value: kind, options: kinds, onChange: changeKind })}
       ${body}
+      ${byState ? nothing : offLook}
       ${confirm}
+      ${stateBlock}
       ${actionField({
         t,
         hass,

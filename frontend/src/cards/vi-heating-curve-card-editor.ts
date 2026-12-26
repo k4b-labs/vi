@@ -113,6 +113,8 @@ export class ViHeatingCurveCardEditor extends ViModeCardEditor {
               : nothing}
             <span class="hint">${c.outdoor_entity ? t("curve.ed_measured_hint") : t("curve.ed_outdoor_need")}</span>
           </div>`;
+      case "parts":
+        return undefined;
       case "layout":
         return html`${this.widthField()}
           ${segmentedField<"normal" | "compact">({

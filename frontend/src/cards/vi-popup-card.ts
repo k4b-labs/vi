@@ -17,6 +17,7 @@ import { createCards, type CardEl } from "../core/create-card";
 import { ViStackCard } from "./vi-stack-card";
 import { editorStyles } from "../editor/editor-styles";
 import { SECTION_ICONS, renderSections } from "../editor/editor-base";
+import { autosizeAreas } from "../editor/autosize";
 import { clearButton, entityField, iconField, numberField, switchField, textField } from "../editor/fields";
 import { inheritedValue, renderAppearance } from "../editor/appearance";
 import { renderIconSettings } from "../editor/icon-settings";
@@ -235,7 +236,8 @@ export class ViPopupCardEditor extends LitElement {
   }
 
   private haPart(): Record<string, unknown> {
-    return { type: "vertical-stack", cards: Array.isArray(this.config?.cards) ? this.config.cards : [] };
+    // Pole Název v editoru HA je název popupu (O261): bez předání by se psaný text hned smazal.
+    return { type: "vertical-stack", ...(this.config?.name ? { title: this.config.name } : {}), cards: Array.isArray(this.config?.cards) ? this.config.cards : [] };
   }
 
   private emit(config: PopupCardConfig): void {
@@ -248,6 +250,7 @@ export class ViPopupCardEditor extends LitElement {
     if (value === undefined || value === "") delete next[key];
     else next[key] = value;
     this.emit(next as unknown as PopupCardConfig);
+    if (key === "name") this.inner?.setConfig?.(this.haPart());
   }
 
   protected async firstUpdated(): Promise<void> {
@@ -258,14 +261,19 @@ export class ViPopupCardEditor extends LitElement {
     ed.setConfig?.(this.haPart());
     ed.addEventListener("config-changed", (e) => {
       e.stopPropagation();
-      const cards = (e as CustomEvent<{ config: { cards?: Record<string, unknown>[] } }>).detail.config.cards ?? [];
-      this.emit({ ...(this.config ?? ({ type: "" } as PopupCardConfig)), cards });
+      const inner = (e as CustomEvent<{ config: { title?: string; cards?: Record<string, unknown>[] } }>).detail.config;
+      const next: PopupCardConfig = { ...(this.config ?? ({ type: "" } as PopupCardConfig)), cards: inner.cards ?? [] };
+      if (inner.title) next.name = inner.title;
+      else delete next.name;
+      this.emit(next);
+      ed.setConfig?.(this.haPart());
     });
     this.inner = ed;
     this.renderRoot.querySelector(".ha")?.appendChild(ed);
   }
 
   protected updated(changed: PropertyValues): void {
+    autosizeAreas(this.renderRoot);
     if (changed.has("hass") && this.inner) this.inner.hass = this.hass;
     if (changed.has("lovelace") && this.inner) this.inner.lovelace = this.lovelace;
   }

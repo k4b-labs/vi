@@ -16,6 +16,8 @@ export interface ModeItem {
   style?: string;
   /** Ikona vždy zapnutá (true) nebo vždy vypnutá (false) bez ohledu na výběr (Zámek: Odemknout = otevřený třmen, Zamknout = zavřený). */
   iconOn?: boolean;
+  /** Jen toto tlačítko nejde zmáčknout (vrata na jedno relé). */
+  disabled?: boolean;
 }
 
 const px = (n: unknown, lo: number, hi: number): number | undefined => {
@@ -69,7 +71,7 @@ export function renderModes(o: {
         title=${text ? nothing : m.label}
         tabindex=${o.readonly ? "-1" : nothing}
         style=${st || nothing}
-        ?disabled=${o.disabled}
+        ?disabled=${o.disabled || m.disabled}
         @click=${(e: Event) => {
           if (o.readonly) return;
           if (o.flash) flashButton(e.currentTarget as HTMLElement);

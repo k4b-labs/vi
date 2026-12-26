@@ -3,6 +3,8 @@
 // název (klepnutí otevře podmenu) a odebrání ×. Přetahování přes pointer události, takže funguje
 // i na dotykovém Androidu s Chrome 119 (HTML5 drag & drop tam nefunguje).
 // Události: "item-move" { from, to }, "item-open" { index }, "item-remove" { index }.
+// Seznam uvnitř prvku s `data-zone="druh:id"` jde přetáhnout i do jiné zóny stejného druhu (koment O226):
+// událost "item-transfer" { from, to, source, target }. Sbalená nebo prázdná zóna = na konec.
 // Blok 3 (návrh 23): otevřená položka (`open`) se rozbalí pod řádkem – nastavení pošle editor jako
 // potomka se slot="open" (zůstává ve stínovém kořeni editoru, takže má jeho styly). Řádek i
 // nastavení obepne rámeček s pruhem vlevo jako Blok 2.
@@ -72,16 +74,57 @@ export class ViActionList extends LitElement {
   @state() private drag?: { index: number; dy: number; target: number };
   /** Po puštění: řádky se přeskládají bez animace (jinak by poskočily). */
   @state() private settle = false;
+  /** Místo, kam se sem pustí položka z jiného seznamu (index), -1 = nic. */
+  @property({ type: Number }) dropAt = -1;
+  private zone?: { el: HTMLElement; list?: ViActionList; to: number };
   private start = 0;
   private rects: DOMRect[] = [];
   private focusAfter?: number;
 
-  private emit(type: string, detail: Record<string, number>): void {
+  private emit(type: string, detail: Record<string, number | string>): void {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
   private rows(): HTMLElement[] {
     return [...(this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>(".row")];
+  }
+
+  /** Zóny stejného druhu včetně vlastní, v pořadí na stránce. */
+  private zones(): { own?: HTMLElement; all: HTMLElement[] } {
+    const own = this.closest<HTMLElement>("[data-zone]") ?? undefined;
+    const kind = own?.dataset.zone?.split(":")[0];
+    const all = own ? [...(this.getRootNode() as ParentNode).querySelectorAll<HTMLElement>("[data-zone]")].filter((z) => z.dataset.zone?.split(":")[0] === kind) : [];
+    return { own, all };
+  }
+
+  /** Vypnutý blok (bez seznamu, ale rozbalený) položku nepřijme. */
+  private static listIn(z: HTMLElement): ViActionList | undefined {
+    return z.querySelector<ViActionList>("vi-action-list") ?? undefined;
+  }
+
+  private setZone(next?: { el: HTMLElement; list?: ViActionList; to: number }): void {
+    if (this.zone && this.zone.el !== next?.el) {
+      this.zone.el.classList.remove("drop-zone");
+      if (this.zone.list) this.zone.list.dropAt = -1;
+    }
+    this.zone = next;
+    if (!next) return;
+    next.el.classList.add("drop-zone");
+    if (next.list) next.list.dropAt = next.to;
+  }
+
+  private findZone(y: number): void {
+    const { own, all } = this.zones();
+    const el = all.find((z) => {
+      const r = z.getBoundingClientRect();
+      return y >= r.top && y <= r.bottom;
+    });
+    const list = el && el !== own ? ViActionList.listIn(el) : undefined;
+    if (!el || !list) return this.setZone();
+    const open = !(el instanceof HTMLDetailsElement) || el.open;
+    const mids = open ? list.rows().map((r) => r.getBoundingClientRect()) : [];
+    const at = mids.findIndex((r) => y < r.top + r.height / 2);
+    this.setZone({ el, list, to: at < 0 ? list.items.length : at });
   }
 
   private down(e: PointerEvent, index: number): void {
@@ -107,22 +150,45 @@ export class ViActionList extends LitElement {
       if (i < this.drag!.index && center < q.top + q.height / 2) target = Math.min(target, i);
       if (i > this.drag!.index && center > q.top + q.height / 2) target = Math.max(target, i);
     });
+    this.findZone(e.clientY);
+    if (this.zone) target = this.drag.index;
+    // Tažený řádek je nad ostatními bloky, ne pod nimi.
+    this.closest<HTMLElement>("[data-zone]")?.classList.add("drag-from");
     this.drag = { ...this.drag, dy, target };
   }
 
-  private up(): void {
+  private up(drop = true): void {
     if (!this.drag) return;
     const { index, target } = this.drag;
+    const zone = this.zone;
+    this.setZone();
+    const own = this.closest<HTMLElement>("[data-zone]");
+    own?.classList.remove("drag-from");
     this.settle = true;
     this.drag = undefined;
     this.folded = false;
     requestAnimationFrame(() => requestAnimationFrame(() => (this.settle = false)));
-    if (target !== index) this.emit("item-move", { from: index, to: target });
+    if (!drop) return;
+    if (zone && own) this.emit("item-transfer", { from: index, to: zone.to, source: own.dataset.zone!, target: zone.el.dataset.zone! });
+    else if (target !== index) this.emit("item-move", { from: index, to: target });
   }
 
   private key(e: KeyboardEvent, index: number): void {
     const to = e.key === "ArrowUp" ? index - 1 : e.key === "ArrowDown" ? index + 1 : -1;
-    if (to < 0 || to >= this.items.length) return;
+    if (to < 0 || to >= this.items.length) {
+      // Šipkou přes okraj seznamu do sousedního bloku.
+      const { own, all } = this.zones();
+      const step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+      const near = step && own ? all[all.indexOf(own) + step] : undefined;
+      const list = near && ViActionList.listIn(near);
+      if (!own || !near || !list) return;
+      e.preventDefault();
+      const at = step < 0 ? list.items.length : 0;
+      if (near instanceof HTMLDetailsElement) near.open = true;
+      list.focusAfter = at;
+      this.emit("item-transfer", { from: index, to: at, source: own.dataset.zone!, target: near.dataset.zone! });
+      return;
+    }
     e.preventDefault();
     this.focusAfter = to;
     this.emit("item-move", { from: index, to });
@@ -151,7 +217,7 @@ export class ViActionList extends LitElement {
     const fx = (it: ActionListItem) => it.fixed ?? this.fixed;
     return html`<div class="list ${this.settle ? "settle" : ""}" role="list">
       ${this.items.map(
-        (it, i) => html`<div class="item ${i === this.open && !this.folded ? "is-open" : ""}" role="listitem"><div class="row ${this.drag?.index === i ? "dragging" : ""} ${this.toggles && !it.on ? "hidden" : ""}" style=${this.shift(i)}>
+        (it, i) => html`<div class="item ${i === this.dropAt ? "drop-before" : this.dropAt >= this.items.length && i === this.items.length - 1 ? "drop-after" : ""} ${i === this.open && !this.folded ? "is-open" : ""}" role="listitem"><div class="row ${this.drag?.index === i ? "dragging" : ""} ${this.toggles && !it.on ? "hidden" : ""}" style=${this.shift(i)}>
           <button
             type="button"
             class="handle"
@@ -159,7 +225,7 @@ export class ViActionList extends LitElement {
             @pointerdown=${(e: PointerEvent) => this.down(e, i)}
             @pointermove=${(e: PointerEvent) => this.move(e)}
             @pointerup=${() => this.up()}
-            @pointercancel=${() => this.up()}
+            @pointercancel=${() => this.up(false)}
             @keydown=${(e: KeyboardEvent) => this.key(e, i)}
           >
             ⠿
@@ -225,6 +291,23 @@ export class ViActionList extends LitElement {
     }
     .item {
       min-width: 0;
+      position: relative;
+    }
+    /* Místo pro položku tažené z jiného bloku. */
+    .drop-before::before,
+    .drop-after::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      height: 3px;
+      border-radius: ${tv("radius-slider")};
+      background: var(--_accent);
+    }
+    .drop-before::before {
+      top: calc(${tv("space-panel")} / -2 - 1.5px);
+    }
+    .drop-after::after {
+      bottom: calc(${tv("space-panel")} / -2 - 1.5px);
     }
     /* Úzký seznam (vnořený blok na telefonu, komentář 328): menší odsazení rozbalené položky a mezery. */
     @container (max-width: 340px) {

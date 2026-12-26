@@ -3,6 +3,7 @@
 // Pro každý typ (doménu) entity je přednastavené: co se stane po klepnutí, jestli se vpravo
 // ukáže hodnota nebo ikona, jaká ikona a jaká animace hlavní ikony. Uživatel to v editoru
 // u každé položky může změnit (21. 11. 2026).
+import { fmtDecimals, noNegZero } from "./format-number";
 import type { AnimRule } from "./anim-rules";
 import type { HassEntity, HomeAssistant } from "./types";
 import type { ConfirmConfig } from "../parts/confirm";
@@ -105,6 +106,16 @@ export interface ActionItem {
   option?: string;
   display?: DisplayKind;
   icon?: string;
+  /** Název a ikona, když je entita vypnutá (Zimní / Letní režim, koment O232); bez nich platí name a icon. */
+  name_off?: string;
+  icon_off?: string;
+  /**
+   * Tlačítko podle stavu jiné entity (koment O317): když je zapnutá, svítí a dělá svou akci (Vypnout), když ne,
+   * platí name_off, icon_off, entity_off a confirm_off (Zapnout). Bez entity_off je pak tlačítko neaktivní.
+   */
+  state_entity?: string;
+  entity_off?: string;
+  confirm_off?: ConfirmConfig;
   /** Počet desetinných míst při zobrazení stavu (display: state). */
   decimals?: number;
   /** Písmo názvu a hodnoty předvolby (core/text-styles.ts). */
@@ -143,6 +154,9 @@ export interface ActionItem {
 }
 
 export interface ResolvedItem {
+  /** Tlačítko podle stavu jiné entity (state_entity): svítí / nesvítí, nebo teď nemá co dělat. */
+  lit?: boolean;
+  blocked?: boolean;
   tint?: boolean;
   name: string;
   entity?: string;
@@ -181,7 +195,10 @@ export function itemKind(item: ActionItem, sliderEntity?: string, dialEntity?: s
 }
 
 /** Doplní položku o výchozí hodnoty podle typu entity. */
-export function resolveItem(item: ActionItem, hass: HomeAssistant | undefined, fallbackEntity?: string): ResolvedItem {
+export function resolveItem(raw: ActionItem, hass: HomeAssistant | undefined, fallbackEntity?: string): ResolvedItem {
+  if (raw.state_entity) return resolveByState(raw, hass, fallbackEntity);
+  const off = (raw.name_off || raw.icon_off) && raw.entity && hass?.states?.[raw.entity]?.state === "off";
+  const item: ActionItem = off ? { ...raw, name: raw.name_off || raw.name, icon: raw.icon_off || raw.icon } : raw;
   // Hodnota posuvníku / ovladače patří vždy k entitě, kterou má karta teď (i po její změně)
   // a vždy nastavuje hodnotu – i u světla, ventilátoru, rolety nebo přehrávače (22. 11. 2026).
   const valueKind = item.type === "slider" || item.type === "dial";
@@ -227,6 +244,20 @@ export function resolveItem(item: ActionItem, hass: HomeAssistant | undefined, f
   };
 }
 
+/** Předvolba řízená stavem jiné entity: vypnutá entita vymění název, ikonu, akci i potvrzení (nikdy nespustí akci zapnutého stavu). */
+function resolveByState(raw: ActionItem, hass: HomeAssistant | undefined, fallbackEntity?: string): ResolvedItem {
+  const { state_entity, entity_off, confirm_off, name_off, icon_off, ...on } = raw;
+  const s = hass?.states?.[state_entity ?? ""]?.state;
+  // Neznámý stav: tlačítko nesvítí a nic nespustí, protože není jasné, co má udělat.
+  if (s === undefined || s === "unknown" || s === "unavailable") return { ...resolveItem(on, hass, fallbackEntity), lit: false, blocked: true };
+  if (isOnState(s)) return { ...resolveItem(on, hass, fallbackEntity), lit: true };
+  const look: ActionItem = { ...on, name: name_off || on.name, icon: icon_off || on.icon };
+  if (!entity_off) return { ...resolveItem(look, hass, fallbackEntity), lit: false, blocked: true };
+  const d = defaultsFor(entity_off);
+  for (const k of ["action", "value", "option", "tap_action", "confirm", "type"] as const) delete look[k];
+  return { ...resolveItem({ ...look, entity: entity_off, action: d.actions.includes("turn_on") ? "turn_on" : d.action, confirm: confirm_off }, hass), lit: false };
+}
+
 /** Předvolba světla: hodnoty a krátký text do řádku předvolby. */
 function lightPresetOf(item: ActionItem): Pick<ResolvedItem, "light" | "text"> {
   const light = { brightness: item.brightness, kelvin: item.kelvin, color: item.color, effect: item.effect, transition: item.transition };
@@ -264,6 +295,7 @@ function currentValue(domain: string, st: HassEntity): number {
 
 /** Je položka „aktivní“ (svítí jako vybraná)? */
 export function isItemActive(r: ResolvedItem, st: HassEntity | undefined, step = 1): boolean {
+  if (r.lit !== undefined) return r.lit;
   if (!st) return false;
   if (r.action === "set_value") {
     const v = domainOf(r.entity) === "light" ? brightnessPct(st) : currentValue(domainOf(r.entity), st);
@@ -415,7 +447,7 @@ export function stateText(st: HassEntity | undefined, hass: HomeAssistant | unde
   if (st.state !== "" && !isNaN(n)) {
     const lang = hass?.locale?.language ?? hass?.language;
     const text =
-      decimals === undefined ? n.toLocaleString(lang) : n.toLocaleString(lang, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      decimals === undefined ? noNegZero(n).toLocaleString(lang) : fmtDecimals(n, lang, decimals);
     return unit ? `${text} ${unit}` : text;
   }
   const fmt = (hass as unknown as { formatEntityState?: (s: HassEntity) => string } | undefined)?.formatEntityState;

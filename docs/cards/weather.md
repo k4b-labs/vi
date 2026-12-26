@@ -36,7 +36,7 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Weather, Own outdoor thermometer, Rain radar (image), Minute-by-minute rain (source).
 - **Content:** Hours and days, Number of hours, Show hours as, Number of days, Show days as, Rain as, Temperature decimals.
-- **Layout:** Chip with next rain, Precipitation in forecast, Details after tapping an hour, Sunrise and sunset in hours.
+- **Content → Card elements:** Chip with next rain, Precipitation in forecast, Details after tapping an hour, Sunrise and sunset in hours.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -48,6 +48,7 @@ entity: weather.home
 temperature_entity: sensor.outdoor_temperature   # your own thermometer (optional)
 radar_entity: camera.radar                 # radar as an image (optional)
 forecast_view: both                        # both | switch (a Hourly / Daily switch)
+forecast_first: hourly                     # hourly | daily: left in the switch and shown first
 hours: 12
 hours_style: columns                       # columns | rows | graph
 hours_carousel: true                       # false = columns wrap into rows (also days_carousel)
@@ -130,7 +131,7 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Počasí, Vlastní teploměr venku, Radar srážek (obrázek), Déšť po minutách (zdroj).
 - **Obsah:** Hodiny a dny, Počet hodin, Hodiny zobrazit, Počet dní, Dny zobrazit, Srážky jako, Desetinná místa teploty.
-- **Rozložení:** Štítek, kdy bude pršet, Srážky v předpovědi, Podrobnosti po ťuknutí na hodinu, Východ a západ slunce v hodinách.
+- **Obsah → Prvky karty:** Štítek, kdy bude pršet, Srážky v předpovědi, Podrobnosti po ťuknutí na hodinu, Východ a západ slunce v hodinách.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -142,6 +143,7 @@ entity: weather.domov
 temperature_entity: sensor.teplota_venku   # vlastní teploměr (volitelné)
 radar_entity: camera.radar                 # radar jako obrázek (volitelné)
 forecast_view: both                        # both | switch (přepínač Hodiny / Dny)
+forecast_first: hourly                     # hourly | daily: v přepínači vlevo a zobrazené první
 hours: 12
 hours_style: columns                       # columns | rows (po řádcích) | graph (graf)
 hours_carousel: true                       # false = sloupce se zalomí do řádků (i days_carousel)

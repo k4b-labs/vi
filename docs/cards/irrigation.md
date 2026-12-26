@@ -35,7 +35,7 @@ Irrigation zones: what is running and how much time is left, run duration, rain 
 The pencil on the card → the section → the field:
 
 - **Entities:** Controller or zone, Find the device's entities, + Add zone, Run duration, Rain delay, Next run, Weather forecast.
-- **Layout:** Stop all, Slider.
+- **Content → Card elements:** Stop all, Slider.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -129,7 +129,7 @@ Zóny zavlažování: co běží a kolik zbývá, délka zálivky, pauza kvůli 
 Tužka na kartě → sekce → pole:
 
 - **Entity:** Ovladač nebo zóna, Najít entity zařízení, + Přidat zónu, Délka zálivky, Pauza – déšť, Další zalévání, Předpověď počasí.
-- **Rozložení:** Zastavit vše, Posuvník.
+- **Obsah → Prvky karty:** Zastavit vše, Posuvník.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

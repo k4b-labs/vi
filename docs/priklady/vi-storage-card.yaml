@@ -33,3 +33,19 @@ presets:
 type: custom:vi-storage-card
 entity: sensor.battery_state_of_charge
 layout: compact
+---
+# Ruční nabíjení „nabít do“ hlídané Vi a dva bloky navíc.
+type: custom:vi-storage-card
+entity: sensor.battery_state_of_charge
+mode_entity: select.inverter_use_mode
+manual_charge:
+  start:
+    - { entity: select.inverter_use_mode, value: Manual Mode }
+    - { entity: select.inverter_manual_mode, value: Force Charge }
+  stop:
+    - { entity: select.inverter_manual_mode, value: Stop Charge and Discharge }
+    - { entity: select.inverter_use_mode, value: Self Use Mode }
+blocks:
+  - { id: b1, kind: values, items: [{ entity: sensor.battery_charged_today }, { entity: sensor.battery_discharged_today }] }
+  - { id: b2, kind: presets, width: fill, items: [{ entity: input_boolean.winter_mode, action: toggle }] }
+order: [charge, 'block:b1', graph, presets, 'block:b2']

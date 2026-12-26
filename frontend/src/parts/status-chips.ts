@@ -5,7 +5,7 @@
 import { html, nothing, type TemplateResult } from "lit";
 import type { HaAction } from "../core/actions";
 import type { HomeAssistant } from "../core/types";
-import type { AnimRule } from "../core/anim-rules";
+import { ruleMatches, type AnimRule, type RuleOp } from "../core/anim-rules";
 import { fitTextOn } from "../tokens/readable";
 
 export type StatusKind = "compressor" | "defrost" | "tariff" | "fault" | "custom" | "charging" | "export" | "outage" | "autarky" | "wind" | "rain";
@@ -77,6 +77,19 @@ export function statusList(c: StatusConfig | undefined): StatusChip[] {
   return (Array.isArray(c?.status) ? c!.status : []).filter((x) => x && typeof x === "object" && x.entity);
 }
 
+const CHIP_OPS: Record<string, RuleOp> = { "<": "lt", "<=": "le", ">": "gt", ">=": "ge", "!=": "ne" };
+
+/** Podmínka zapsaná v poli stavu štítku: „< 20“, „>= 5“, „!= ok“ (koment O305); jinak undefined. */
+export function chipCond(state: StatusChip["state"]): { op: RuleOp; value: string } | undefined {
+  const m = typeof state === "string" ? /^\s*(<=|>=|!=|<|>)\s*(.*?)\s*(?:%)?\s*$/.exec(state) : null;
+  return m ? { op: CHIP_OPS[m[1]], value: m[2].replace(/^(-?\d+),(\d+)$/, "$1.$2") } : undefined;
+}
+
+/** Zápis podmínky do pole stavu (opak chipCond). */
+export function chipCondText(op: RuleOp, value: string): string {
+  return `${Object.keys(CHIP_OPS).find((k) => CHIP_OPS[k] === op) ?? ""} ${value}`.trim();
+}
+
 /** Je štítek aktivní: vlastní stav, jinak zapnuto / číslo > 0; porucha z textu = cokoli kromě „bez poruchy“. */
 export function chipActive(hass: HomeAssistant | undefined, x: StatusChip): boolean {
   const on = chipActiveNow(hass, x);
@@ -95,6 +108,8 @@ function chipActiveNow(hass: HomeAssistant | undefined, x: StatusChip): boolean 
   const st = x.entity ? hass?.states?.[x.entity] : undefined;
   if (!st) return false;
   const s = String(st.state);
+  const cond = chipCond(x.state);
+  if (cond) return cond.value !== "" && s !== "unavailable" && s !== "unknown" && ruleMatches(cond, s);
   if (x.state !== undefined) return (Array.isArray(x.state) ? x.state : [x.state]).map((v) => String(v).toLowerCase()).includes(s.toLowerCase());
   if (s === "unavailable" || s === "unknown") return false;
   const dom = x.entity!.split(".")[0];

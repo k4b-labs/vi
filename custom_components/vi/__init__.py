@@ -17,8 +17,9 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from . import boost, support, timed_cover, tvguard, websocket
+from . import boost, charge, kodi, support, timed_cover, tvguard, websocket
 from .store import ViSettings
 from .websocket import DATA_SETTINGS
 from .const import (
@@ -35,7 +36,7 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = ["cover"]
+PLATFORMS = ["cover", "image", "sensor"]
 
 DATA_STATIC = f"{DOMAIN}_static_registered"
 DATA_JS_URL = f"{DOMAIN}_js_url"
@@ -48,9 +49,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DATA_SETTINGS] = settings
     websocket.async_register(hass)
     await boost.async_setup(hass)
+    await charge.async_setup(hass)
     await tvguard.async_setup(hass)
     # Rolety s polohou podle času (koment O86): entity platformy cover.
     await timed_cover.async_setup(hass)
+    # Co hraje Kodi (O315, O325): pro karty vždy, entity jen se zapnutou volbou.
+    kodi.async_setup(hass, entry.options.get(kodi.CONF_KODI_ENTITIES, False) is True)
+    entry.async_on_unload(entry.add_update_listener(_options_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await support.async_setup_support(hass, DOMAIN, "Vi")
 
@@ -96,12 +101,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
+async def _options_changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Zapnuté nebo vypnuté entity Kodi: načte jen dotčené platformy, zbytek Vi běží dál."""
+    manager = kodi.get(hass)
+    on = entry.options.get(kodi.CONF_KODI_ENTITIES, False) is True
+    if manager is None or manager.entities_on == on:
+        return
+    platforms = ["image", "sensor"]
+    await hass.config_entries.async_unload_platforms(entry, platforms)
+    manager.entities_on = on
+    if not on:
+        registry = er.async_get(hass)
+        for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if str(ent.unique_id).startswith("vi_kodi_"):
+                registry.async_remove(ent.entity_id)
+    await hass.config_entries.async_forward_entry_setups(entry, platforms)
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Uvolní integraci při odebrání nebo znovunačtení."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     if (mgr := hass.data.pop(timed_cover.DATA_TIMED, None)) is not None:
         mgr.unload()
+    if (watch := hass.data.pop(kodi.DATA_KODI, None)) is not None:
+        watch.unload()
     if js_url := hass.data.pop(DATA_JS_URL, None):
         frontend.remove_extra_js_url(hass, js_url)
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)

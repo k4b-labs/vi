@@ -4,8 +4,9 @@
 // ovládání podle druhu entity (přepínač, posuvník, hodnota, Spustit). Druhý řádek nikdy neschová
 // přepínač. Nadpisy a oddělovače, skrytí podle stavu, přepínač všeho v záhlaví (i řádky s posuvníkem).
 // Podoby: normální, zjednodušená (bez druhého řádku) a čipy. Na široké kartě dva sloupce.
+import { changedAt } from "../core/last-change";
 import { liveMs } from "../parts/live";
-import { graphHours, graphStyles, renderSpark } from "../parts/mini-graph";
+import { graphHours, graphStyles, renderSpark, sparkValue } from "../parts/mini-graph";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { RunFeedback, runIcon, scriptRunning } from "../parts/run-feedback";
 import { ViModeCard, type ModeCardConfig } from "./vi-mode-card";
@@ -34,7 +35,7 @@ import { HistoryLoader } from "../core/history";
 import { cleanThresholds, thresholdFor, type Threshold } from "../core/thresholds";
 import { WheelController } from "../parts/wheel";
 import { lightHs, renderColorWheel, wheelButton } from "../parts/color-wheel";
-import { LockRunner, lockActive, lockCmdIcon, lockIcon, lockStyles, type LockCmd } from "../parts/lock-control";
+import { LOCK_BUTTONS, LockRunner, lockActive, lockCmdIcon, lockIcon, lockStyles, type LockCmd } from "../parts/lock-control";
 import { AlarmRunner, alarmActive, alarmIcon, alarmModeIcon, alarmModes, type AlarmMode } from "../parts/alarm-control";
 
 export const ENTITIES_CARD_TYPE = "vi-entities-card";
@@ -273,7 +274,7 @@ export class ViEntitiesCard extends ViModeCard {
       .filter((x) => x.graph && x.entity && graphHours(x.graph_hours, [1, 6, 24]) === hours)
       .map((x) => ({ id: x.entity! }));
     h.update(this.hass, ids, hours);
-    return renderSpark({ cls: "egraph", tag: "span", id: `eg${r.entity.replace(/\W/g, "")}`, points: h.points(this.hass, r.entity, hours), hours, kind: "line", label: r.name || r.entity });
+    return renderSpark({ cls: "egraph", tag: "span", id: `eg${r.entity.replace(/\W/g, "")}`, points: h.points(this.hass, r.entity, hours), hours, kind: "line", label: r.name || r.entity, cursor: { c: this.sparkCursor, fmt: sparkValue(this.hass, r.entity), lang: this.hass?.language, small: true } });
   }
 
   static getConfigElement(): HTMLElement {
@@ -282,8 +283,13 @@ export class ViEntitiesCard extends ViModeCard {
 
   static getStubConfig(hass?: HomeAssistant): Record<string, unknown> {
     const ids = Object.keys(hass?.states ?? {});
-    const pick = ids.filter((id) => /^(light|switch|input_boolean|fan)\./.test(id)).slice(0, 3);
-    return { name: "", rows: pick.length ? pick : ids.slice(0, 3) };
+    const pick = ids.filter((id) => /^(light|switch|input_boolean|fan)\./.test(id)).slice(0, 1);
+    return { name: "", rows: pick.length ? pick : ids.slice(0, 1) };
+  }
+
+  /** Vybraná entita záhlaví nahradí ukázkový řádek (koment O257). */
+  static stubFor(entity = ""): Record<string, unknown> {
+    return { rows: [entity] };
   }
 
   setConfig(config: EntitiesCardConfig): void {
@@ -469,7 +475,7 @@ export class ViEntitiesCard extends ViModeCard {
       case "none":
         return "";
       case "changed":
-        return relTime(st.last_changed, this.hass);
+        return relTime(changedAt(st, this.hass), this.hass);
       case "attribute": {
         const a = r.secondary_attribute ? st.attributes?.[r.secondary_attribute] : undefined;
         return a === undefined || a === null ? "" : String(a);
@@ -558,7 +564,7 @@ export class ViEntitiesCard extends ViModeCard {
   private lockButtons(r: RowItem, i: number, name: string, unavailable: boolean): TemplateResult {
     const id = r.entity!;
     const st = this.hass?.states?.[id];
-    const items = (["lock", "unlock"] as LockCmd[]).map((k) => ({ id: k, label: `${this.t(`lock.${k}`)} – ${name}`, icon: lockCmdIcon(k), show: "icon" as const, iconOn: k === "unlock" }));
+    const items = LOCK_BUTTONS.map((k) => ({ id: k, label: `${this.t(`lock.${k}`)} – ${name}`, icon: lockCmdIcon(k), show: "icon" as const, iconOn: k === "unlock" }));
     return html`<div class="earr" @click=${(e: Event) => e.stopPropagation()}>
       ${renderModes({
         items,
@@ -901,7 +907,7 @@ export class ViEntitiesCard extends ViModeCard {
     return html`<div class="card ents ${on ? "on" : "off"} ${compact ? "compact" : ""} ${chips ? "chips" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
       ${head}
       ${this.statusAt("top")}
-      ${chips ? nothing : this.extraPart("values")}
+      ${chips ? nothing : html`${this.extraPart("values")}${this.blockRows()}`}
       ${rows.length
         ? chips
           ? c.chips_arrange === "wheel"

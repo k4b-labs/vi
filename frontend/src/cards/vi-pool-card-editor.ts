@@ -261,24 +261,11 @@ export class ViPoolCardEditor extends ViModeCardEditor {
           ${c.long_run_hours !== undefined ? numberField({ label: t("pool.ed_long_run"), value: c.long_run_hours, min: 1, max: 24, step: 1, hint: t("pool.ed_long_run_hint"), onChange: (v) => this.set("long_run_hours", v) }) : nothing}
           ${(c.consumables ?? []).length ? consumablesLowField(t, c, (p, v) => this.set(p, v)) : nothing}`;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const small = c.layout === "compact" || c.layout === "minimal";
         return html`
-          ${this.widthField()}
-          ${segmentedField<"normal" | "compact" | "minimal">({
-            ess: true, label: t("editor.layout"),
-            value: small ? (c.layout as "compact" | "minimal") : "normal",
-            options: [
-              { value: "normal", label: t("editor.layout_normal") },
-              { value: "compact", label: t("editor.layout_compact") },
-              { value: "minimal", label: t("editor.layout_minimal") },
-            ],
-            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
-          })}
-          <span class="hint">${t("pool.layout_hint")}</span>
-          ${small ? nothing : this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
           ${(c.consumables ?? []).length && !small ? consumablesShowField(t, c, (p, v) => this.set(p, v)) : nothing}
           ${c.entity ? switchField({ label: t("pool.ed_el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) }) : nothing}
           ${c.water_entity ? switchField({ label: t("pool.water"), checked: el("water") !== false, onChange: (v) => this.set("elements.water", v ? undefined : false) }) : nothing}
@@ -294,6 +281,24 @@ export class ViPoolCardEditor extends ViModeCardEditor {
               this.set("elements.presets", v ? undefined : false);
             } })}
           ${this.miniGraphField(t("pool.ed_graph"))}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const small = c.layout === "compact" || c.layout === "minimal";
+        return html`
+          ${this.widthField()}
+          ${segmentedField<"normal" | "compact" | "minimal">({
+            ess: true, label: t("editor.layout"),
+            value: small ? (c.layout as "compact" | "minimal") : "normal",
+            options: [
+              { value: "normal", label: t("editor.layout_normal") },
+              { value: "compact", label: t("editor.layout_compact") },
+              { value: "minimal", label: t("editor.layout_minimal") },
+            ],
+            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
+          })}
+          <span class="hint">${t("pool.layout_hint")}</span>
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

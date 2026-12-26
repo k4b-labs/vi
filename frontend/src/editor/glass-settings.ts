@@ -2,6 +2,7 @@
 // 27. 11. 2026: průhlednost, rozostření a sytost posuvníky; průhlednost Auto podle pozadí.
 // Průhlednost = 100 % − hustota spodní vrstvy skla (token glass-floor). Auto = Vi dopočítá jen
 // tolik vrstvy, kolik je potřeba ke čtení na pozadí, které zná (tokens/readable.ts).
+import { plainRange } from "../parts/slider";
 import { html, nothing, type TemplateResult } from "lit";
 import { segmentedField } from "./fields";
 
@@ -30,7 +31,7 @@ function range(o: { label: string; value: number; min: number; max: number; step
   return html`<div class="field">
     <label class="label" for=${id}>${o.label}: ${o.value} ${o.unit}</label>
     <div class="token-row">
-      <input id=${id} type="range" min=${o.min} max=${o.max} step=${o.step} .value=${String(o.value)} @input=${(e: Event) => o.onInput(Number((e.target as HTMLInputElement).value))} />
+      ${plainRange({ id, min: o.min, max: o.max, step: o.step, value: o.value, onInput: (v) => o.onInput(v), onCommit: (v) => o.onInput(v) })}
       <button type="button" class="icon-btn clear" aria-label=${o.t("editor.use_default")} ?disabled=${!o.custom} @click=${o.onReset}>×</button>
     </div>
     ${o.hint ?? nothing}

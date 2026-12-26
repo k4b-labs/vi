@@ -9,8 +9,8 @@ import { ViCoverCard, coverFeatures, type CoverCardConfig, type CoverCmd } from 
 import type { CardPart, CardSection } from "./vi-mode-card";
 import { openPopup } from "../parts/popup";
 import { snapshotUrl } from "../parts/camera-view";
-import type { HomeAssistant } from "../core/types";
-import type { EntityStatus } from "../core/card-base";
+import type { HassEntity, HomeAssistant } from "../core/types";
+import { entityStatus, type EntityStatus } from "../core/card-base";
 import type { ActionItem } from "../core/entity-actions";
 import type { StatusChip } from "../parts/status-chips";
 import { pickRule, ruleStyle, type AnimRule } from "../core/anim-rules";
@@ -18,7 +18,7 @@ import { renderModes } from "../parts/modes";
 import { press } from "../parts/press";
 import { sensitiveConfirm } from "../parts/confirm";
 export { lockBy, lockMethod } from "../parts/lock-control";
-import { LockRunner, lockByText, lockStyles, lockActive, lockCanOpen, lockCmdIcon, lockIcon, type LockCmd } from "../parts/lock-control";
+import { LOCK_BUTTONS, LockRunner, lockButtonText, lockByText, lockStyles, lockActive, lockCanOpen, lockCmdIcon, lockIcon, type LockCmd } from "../parts/lock-control";
 
 export const LOCK_CARD_TYPE = "vi-lock-card";
 export const LOCK_CARD_EDITOR = "vi-lock-card-editor";
@@ -35,6 +35,10 @@ export interface LockMember {
 export interface LockCardConfig extends CoverCardConfig {
   /** Čidlo dveří (binary_sensor, zapnuto = otevřeno): stav a štítek „Dveře otevřené“. */
   door_entity?: string;
+  /** Vrata: stav z jiné entity (otevřeno, zavřeno, otevírá se, zavírá se; cokoli jiného = nedostupné; koment O306). */
+  state_entity?: string;
+  /** Vrata na jedno tlačítko (relé): Otevřít jde jen u zavřených, Zavřít jen u otevřených, během jízdy nic. */
+  single_button?: boolean;
   /** Další zámky: řádky se stavem a tlačítky; hlavní tlačítka pak ovládají všechny zámky (Zamknout / Odemknout vše). */
   locks?: (string | LockMember)[];
   /** Animace tlačítek Zamknout / Odemknout / Otevřít podle stavu. */
@@ -56,6 +60,14 @@ export function lockMembers(c: Pick<LockCardConfig, "locks" | "entity"> | undefi
     out.push(m);
   }
   return out;
+}
+
+/** Stav vrat z jiné entity na stav vrat HA; neznámý = nedostupné. */
+export function gateState(raw: unknown): "open" | "closed" | "opening" | "closing" | "unavailable" {
+  const s = String(raw ?? "").toLowerCase();
+  if (s === "on" || s === "open") return "open";
+  if (s === "off" || s === "closed") return "closed";
+  return s === "opening" || s === "closing" ? s : "unavailable";
 }
 
 /** Výchozí předvolby vrat s polohou (skutečná poloha HA: 100 = otevřeno). */
@@ -90,6 +102,8 @@ export class ViLockCard extends ViCoverCard {
     const c = (config && typeof config === "object" ? config : {}) as LockCardConfig;
     const first = !c.entity ? lockMembers({ locks: c.locks })[0] : undefined;
     this.listOnly = !!first;
+    // Jedno relé: příkaz seznamu by šel i vratům v opačném stavu, seznam se proto nepoužije.
+    if (c.single_button === true && !first && c.entity?.startsWith("cover.")) return super.setConfig({ ...c, covers: undefined } as LockCardConfig);
     super.setConfig((first ? { ...c, entity: first.entity, name: c.name ?? (first.name || undefined) } : c) as LockCardConfig);
   }
 
@@ -100,6 +114,38 @@ export class ViLockCard extends ViCoverCard {
   /** Je hlavní entita zámek (jinak vrata / brána = chování karty Rolety)? */
   protected isLock(): boolean {
     return (this.lc.entity ?? "").startsWith("lock.");
+  }
+
+  /** Vrata se stavem z jiné entity: všude na kartě platí její stav (text, ikona, tlačítka). */
+  protected stateOf(id: string | undefined): HassEntity | undefined {
+    const st = super.stateOf(id);
+    const c = this.lc;
+    if (!st || id !== c.entity || !c.state_entity || this.isLock()) return st;
+    const src = super.stateOf(c.state_entity);
+    return { ...st, state: st.state === "unavailable" ? st.state : gateState(src?.state), last_changed: src?.last_changed ?? st.last_changed };
+  }
+
+  protected statusOf(id: string | undefined): EntityStatus {
+    const st = id && id === this.lc.entity ? this.stateOf(id) : undefined;
+    return st ? entityStatus({ states: { [id!]: st } } as unknown as HomeAssistant, id) : super.statusOf(id);
+  }
+
+  private oneButton(): boolean {
+    return this.lc.single_button === true && !this.isLock();
+  }
+
+  /** Jedno relé: povolený je jen směr, který ze současného stavu dává smysl. */
+  protected moveBlocked(cmd: CoverCmd): boolean {
+    if (!this.oneButton()) return false;
+    const s = this.stateOf(this.lc.entity)?.state;
+    return !((cmd === "open" && s === "closed") || (cmd === "close" && s === "open"));
+  }
+
+  /** Jedno relé: zvýrazněný je současný stav, jako u zámku. */
+  protected activeCmd(): CoverCmd | undefined {
+    if (!this.oneButton()) return super.activeCmd();
+    const s = this.stateOf(this.lc.entity)?.state;
+    return s === "closed" || s === "closing" ? "close" : s === "open" || s === "opening" ? "open" : undefined;
   }
 
   /** Potvrzení, kód a služba zámku (sdílený díl parts/lock-control.ts). */
@@ -118,11 +164,13 @@ export class ViLockCard extends ViCoverCard {
   protected watchedEntities() {
     const c = this.lc;
     const rules = Object.values(c.lock_rules ?? {}).flatMap((r) => (Array.isArray(r) ? r.map((x) => x?.entity) : []));
-    return [...super.watchedEntities(), c.door_entity, ...this.lockList().map((m) => m.entity), ...rules, c.camera_entity, c.by_entity];
+    return [...super.watchedEntities(), c.door_entity, ...this.lockList().map((m) => m.entity), ...rules, c.camera_entity, c.by_entity, c.state_entity];
   }
 
   /** Zámek nemá polohu ani lamely: žádný posuvník, žádné předvolby. */
   protected feats() {
+    // Jedno relé neumí polohu ani zastavit: jen Otevřít a Zavřít.
+    if (this.oneButton()) return { position: false, tilt: false, stop: false, open: true, close: true };
     if (!this.isLock()) return super.feats();
     return { position: false, tilt: false, stop: false, open: false, close: false };
   }
@@ -131,7 +179,7 @@ export class ViLockCard extends ViCoverCard {
     if (this.isLock()) return [];
     const st = this.stateOf(this.lc.entity);
     const f = coverFeatures(st?.attributes as Record<string, unknown> | undefined);
-    if (!f.position) return [];
+    if (!f.position || this.oneButton()) return [];
     const inv = this.lc.invert === true;
     return gatePresets(st?.attributes?.device_class as string | undefined).map(
       (p) => ({ type: "slider", name: this.t(p.key === "walk" || p.key === "vent" ? `lock.preset_${p.key}` : `cover.preset_${p.key}`), value: inv ? 100 - p.value : p.value }) as ActionItem,
@@ -181,6 +229,7 @@ export class ViLockCard extends ViCoverCard {
   /** Stav: Zamčeno / Odemčeno / Zaseknuto…, se seznamem „Zamčeno 3 ze 4“; s čidlem „· dveře otevřené“. */
   protected stateText(s: EntityStatus): string {
     if (!this.isLock()) {
+      if (s === "unavailable" && this.lc.state_entity && super.stateOf(this.lc.entity)?.state !== "unavailable") return this.t("lock.sensor_offline");
       const base = super.stateText(s);
       return this.lc.door_entity && this.doorOpen() && s !== "unavailable" && s !== "missing" ? `${base} · ${this.t("lock.door_open_short")}` : base;
     }
@@ -229,7 +278,7 @@ export class ViLockCard extends ViCoverCard {
       width: "min(960px, 96vw)",
       cards: [
         { type: "custom:vi-camera-card", entity: c.camera_entity, camera_view: "live", in_popup: true, aspect_ratio: "auto", texts: { name: false, subtitle: false } },
-        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), ...(c.confirm ? { confirm: c.confirm } : {}), ...(c.lock ? { lock: c.lock } : {}), ...(c.min_position !== undefined ? { min_position: c.min_position } : {}), ...(c.max_position !== undefined ? { max_position: c.max_position } : {}), ...(c.limit_buttons !== undefined ? { limit_buttons: c.limit_buttons } : {}), ...(c.invert !== undefined ? { invert: c.invert } : {}), ...(c.confirm_hours ? { confirm_hours: c.confirm_hours } : {}), ...(c.elements ? { elements: c.elements } : {}), ...((c as { style?: unknown }).style ? { style: (c as { style?: unknown }).style } : {}), layout: "compact" },
+        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), ...(c.confirm ? { confirm: c.confirm } : {}), ...(c.lock ? { lock: c.lock } : {}), ...(c.min_position !== undefined ? { min_position: c.min_position } : {}), ...(c.max_position !== undefined ? { max_position: c.max_position } : {}), ...(c.limit_buttons !== undefined ? { limit_buttons: c.limit_buttons } : {}), ...(c.invert !== undefined ? { invert: c.invert } : {}), ...(c.state_entity ? { state_entity: c.state_entity } : {}), ...(c.single_button ? { single_button: true } : {}), ...(c.confirm_hours ? { confirm_hours: c.confirm_hours } : {}), ...(c.elements ? { elements: c.elements } : {}), ...((c as { style?: unknown }).style ? { style: (c as { style?: unknown }).style } : {}), layout: "compact" },
       ],
     });
   }
@@ -241,8 +290,11 @@ export class ViLockCard extends ViCoverCard {
 
   /** Ikona zámku podle stavu (se seznamem: odemčený kterýkoli = odemčeno). */
   protected headerIcon(icon: string): string {
-    if (!this.isLock()) return super.headerIcon(icon);
     const c = this.lc;
+    if (!this.isLock()) {
+      const s = c.state_entity && !c.icon ? this.stateOf(c.entity)?.state : undefined;
+      return s === "opening" ? "mdi:arrow-up-box" : s === "closing" ? "mdi:arrow-down-box" : s === "unavailable" ? "mdi:garage-alert" : super.headerIcon(icon);
+    }
     const st = this.stateOf(c.entity);
     if (c.icon || typeof st?.attributes?.icon === "string") return icon;
     const anyOpen = this.locksShown() && this.lockList().some((m) => this.stateOf(m.entity)?.state !== "locked");
@@ -295,15 +347,15 @@ export class ViLockCard extends ViCoverCard {
     // Se seznamem ovládají hlavní tlačítka všechny zámky (koment 425): Zamknout vše / Odemknout vše, bez Otevřít.
     const many = this.locksShown();
     const canOpen = !many && lockCanOpen(st?.attributes as Record<string, unknown> | undefined) && c.elements?.open_button !== false;
-    let cmds: LockCmd[] = ["lock", "unlock", ...(canOpen ? (["open"] as LockCmd[]) : [])];
+    let cmds: LockCmd[] = [...LOCK_BUTTONS, ...(canOpen ? (["open"] as LockCmd[]) : [])];
     if (small && c.layout === "minimal") cmds = [st?.state === "locked" ? "unlock" : "lock"];
+    const states = many ? this.allLocks().map((id) => this.stateOf(id)?.state) : [st?.state];
+    const active = states.every((x) => x === "locked") ? "lock" : states.every((x) => x === "unlocked") ? "unlock" : many ? undefined : lockActive(st?.state);
     const items = cmds.map((k) => {
       const r = ruleStyle(pickRule(c.lock_rules?.[k], this.hass, c.entity));
       // Vi zámek: Zamknout = vždy zavřený třmen, Odemknout = vždy zvednutý (jinak by ikonu určil výběr).
-      return { id: k, label: this.t(many && k !== "open" ? `lock.${k}_all` : `lock.${k}`), icon: this.cmdIconL(k), show, cls: r.cls, style: r.style, iconOn: k === "lock" ? false : k === "unlock" ? true : undefined };
+      return { id: k, label: many && k !== "open" && k !== active ? this.t(`lock.${k}_all`) : lockButtonText((x) => this.t(x), k, show === "icon" ? undefined : many ? (active === "lock" ? "locked" : active === "unlock" ? "unlocked" : undefined) : st?.state), icon: this.cmdIconL(k), show, cls: r.cls, style: r.style, iconOn: k === "lock" ? false : k === "unlock" ? true : undefined };
     });
-    const states = many ? this.allLocks().map((id) => this.stateOf(id)?.state) : [st?.state];
-    const active = states.every((x) => x === "locked") ? "lock" : states.every((x) => x === "unlocked") ? "unlock" : many ? undefined : lockActive(st?.state);
     const busy = states.some((x) => ["locking", "unlocking", "opening"].includes(String(x)));
     return html`<div class="cbar ${small ? "small" : ""} ${busy ? "lk-busy" : ""} ${items.length > 2 && show === "both" ? "lk3" : ""}">${renderModes({
       items,
@@ -331,7 +383,7 @@ export class ViLockCard extends ViCoverCard {
       const name = m.name || (typeof st?.attributes?.friendly_name === "string" ? st.attributes.friendly_name : m.entity);
       const off = !st || st.state === "unavailable" || st.state === "unknown";
       const np = press(() => this.moreInfoOf(m.entity));
-      const items = (["lock", "unlock"] as LockCmd[]).map((k) => {
+      const items = LOCK_BUTTONS.map((k) => {
         const r = ruleStyle(pickRule(c.lock_rules?.[k], this.hass, m.entity));
         return { id: k, label: `${this.t(`lock.${k}`)} – ${name}`, icon: this.cmdIconL(k), show: "icon" as const, iconOn: k === "unlock", cls: r.cls, style: r.style };
       });

@@ -14,7 +14,8 @@ export const LAYOUT_HIDDEN: Record<string, Record<string, LayoutHidden>> = {
     minimal: { content: ["clock.ed_greeting", "clock.ed_greeting_name", "clock.ed_date", "clock.ed_seconds"], layout: ["clock.ed_clock", "clock.ed_temp"] },
   },
   "vi-calendar-card": {
-    compact: { layout: ["calendar.week", "calendar.add"] },
+    month: { content: ["calendar.ed_max"], layout: ["calendar.week"] },
+    compact: { layout: ["calendar.week", "calendar.add", "calendar.ed_delete"] },
     minimal: { content: ["editor.text_name", "editor.text_state", "editor.text_subtitle"], layout: ["calendar.week"] },
   },
   "vi-camera-card": {
@@ -25,6 +26,10 @@ export const LAYOUT_HIDDEN: Record<string, Record<string, LayoutHidden>> = {
     normal: { layout: ["room.ed_chip_lights"] },
     compact: { values: ["*"], layout: ["mode.presets", "editor.values_title"] },
     minimal: { content: ["editor.text_name", "editor.text_state", "editor.text_subtitle"], values: ["*"], layout: ["room.occupied", "room.ed_chip_windows", "room.playing", "room.ed_chip_lights", "mode.presets", "editor.values_title"] },
+  },
+  // Entity předvoleb a intenzity skryje editor pásku sám (vi-strip-card-editor.ts).
+  "vi-strip-card": {
+    compact: { layout: ["mode.presets"] },
   },
   "vi-charger-card": {
     compact: { values: ["*"], layout: ["mode.presets"] },
@@ -98,6 +103,10 @@ export const LAYOUT_HIDDEN: Record<string, Record<string, LayoutHidden>> = {
     player: { content: ["audio.text_sound_mode", "editor.text_subtitle"], values: ["*"], dial: ["audio.control"], modes: ["*"], layout: ["audio.cover_place", "editor.el_more", "editor.el_dial", "audio.el_buttons", "audio.mute", "audio.sources", "audio.sound_modes", "editor.section_playback"] },
     compact: { values: ["audio.sources_show", "audio.sources_arrange"], modes: ["audio.modes_show"], layout: ["audio.el_buttons", "audio.mute", "audio.sources", "audio.sound_modes"], playback: ["audio.pb_shuffle"] },
     minimal: { content: ["audio.text_state", "audio.text_source", "audio.text_sound_mode"], values: ["audio.sources_show", "audio.sources_arrange"], modes: ["audio.modes_show"], layout: ["editor.el_power", "editor.el_more", "editor.el_dial", "audio.el_buttons", "audio.sources", "audio.sound_modes"] },
+  },
+  "vi-tv-card": {
+    compact: { content: ["audio.text_source"], screen: ["tv.picture", "tv.picture_place", "audio.cover_size", "tv.progress", "tv.screen_volume", "audio.pb_kodi_next", "audio.pb_kodi_plot", "audio.pb_kodi_source"], remote: ["*"], channels: ["*"], guard: ["*"], values: ["audio.sources_show", "audio.sources_arrange"], layout: ["audio.el_buttons", "audio.mute", "editor.section_remote", "audio.channels", "audio.sources"] },
+    minimal: { content: ["editor.text_state", "audio.text_source", "editor.text_subtitle"], screen: ["tv.picture", "tv.picture_place", "audio.cover_size", "tv.progress", "tv.screen_volume", "audio.pb_kodi_next", "audio.pb_kodi_plot", "audio.pb_kodi_source"], remote: ["*"], channels: ["*"], guard: ["*"], values: ["*"], layout: ["editor.el_power", "editor.el_more", "editor.el_dial", "audio.el_buttons", "editor.section_remote", "audio.channels", "audio.sources", "editor.values_title"] },
   },
   "vi-car-card": {
     compact: { content: ["car.ed_show_location"], layout: ["editor.el_more"] },

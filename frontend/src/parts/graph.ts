@@ -33,6 +33,9 @@ export interface ValueGradient {
   /** Zlom před horní mezí (požadovaná teplota vody, koment O51): v něm barva at_color, dál přechod do hot. */
   at?: number;
   at_color?: string;
+  /** Kruh karty Graf: vlastní rozsahy barev a jejich prolínání (core/color-ranges.ts, komenty O159, O160). */
+  ranges?: { from?: number; color?: string }[];
+  blend?: boolean;
 }
 
 /** Barva přechodu pro jednu hodnotu (kapka a teplota vody v Topení; stejné volby jako barva čáry). */
@@ -77,6 +80,48 @@ export interface GraphOptions {
 export function graphTicks(lo: number, hi: number, n: number): number[] {
   if (n < 1) return [];
   return Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n);
+}
+
+/**
+ * Kulaté hodnoty osy Y (karta Graf, 23. 12. 2026): násobky 1, 2 nebo 5 × 10ⁿ uvnitř rozsahu. Vybere největší
+ * krok, který dá aspoň `min` popisků. `digits` = potřebná desetinná místa (krok 0,5 → 1).
+ */
+export function niceTicks(lo: number, hi: number, min: number): { values: number[]; step: number; digits: number } {
+  const none = { values: [], step: 0, digits: 0 };
+  if (!(hi > lo) || !Number.isFinite(hi - lo) || min < 1) return none;
+  const eps = (hi - lo) * 1e-9;
+  let exp = Math.floor(Math.log10(hi - lo));
+  for (const end = exp - 3; exp >= end; exp--) {
+    for (const m of [5, 2, 1]) {
+      const step = m * 10 ** exp;
+      const first = Math.ceil((lo - eps) / step);
+      const last = Math.floor((hi + eps) / step);
+      if (last - first + 1 < min) continue;
+      const digits = Math.min(12, Math.max(0, -exp));
+      // toFixed odstraní chyby zaokrouhlení (0,30000000000000004); + 0 odstraní zápornou nulu.
+      return { values: Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toFixed(digits)) + 0), step, digits };
+    }
+  }
+  return none;
+}
+
+/**
+ * Kulatá osa Y bez velké mezery nahoře (koment O185): když je nad poslední čárou víc než třetina kroku, osa se
+ * o kousek prodlouží na další čáru, a kdyby to graf moc zploštilo, zvolí se jemnější krok. `fixed` = pevné maximum.
+ */
+export function niceAxis(lo: number, hi: number, min: number, fixed = false): { hi: number; ticks: ReturnType<typeof niceTicks> } {
+  let ticks = niceTicks(lo, hi, min);
+  if (fixed || !ticks.step) return { hi, ticks };
+  for (let i = 0; i < 3; i++) {
+    const last = ticks.values[ticks.values.length - 1];
+    if (hi - last <= ticks.step * 0.35) break;
+    const top = Number((last + ticks.step).toFixed(ticks.digits));
+    if (top - hi <= (hi - lo) * 0.2) return { hi: top, ticks: { ...ticks, values: [...ticks.values, top] } };
+    const finer = niceTicks(lo, hi, ticks.values.length + 1);
+    if (!finer.step || finer.values.length > 8) break;
+    ticks = finer;
+  }
+  return { hi, ticks };
 }
 
 /** Svislá poloha hodnoty v procentech výšky (0 = nahoře), shodná s kresbou grafu. */
@@ -176,6 +221,14 @@ export function thresholdStops(th: Threshold[] | undefined, lo: number, hi: numb
   return stops;
 }
 
+/** Leží některá hodnota mimo rozsah osy (pevné minimum nebo maximum)? Pak se kresba ořízne (koment O170). */
+export function outOfRange(points: { v: number }[], [lo, hi]: [number, number]): boolean {
+  return points.some((p) => Number.isFinite(p.v) && (p.v < lo || p.v > hi));
+}
+
+/** Ořez kresby na výšku grafu; do stran volný, ať se neuřízne kulatý konec čáry. */
+export const rangeClip = (id: string, w: number, h: number) => svg`<clipPath id=${id}><rect x=${-w} y="0" width=${3 * w} height=${h}></rect></clipPath>`;
+
 export function renderGraph(o: GraphOptions): TemplateResult {
   const now = o.now ?? Date.now();
   const [lo, hi] = graphRange(o.series, o);
@@ -230,6 +283,7 @@ export function renderGraph(o: GraphOptions): TemplateResult {
     return svg`${kind === "area" && i === 0 ? svg`<path class="garea" d=${`${d} L${last} ${H} L${first} ${H} Z`} mask=${`url(#${o.id}-fade)`} style=${`fill: ${paint}`}></path>` : nothing}
       <path class="gline" d=${d} style=${`stroke: ${paint}`} vector-effect="non-scaling-stroke"></path>`;
   });
+  const cut = o.series.some((s) => outOfRange(s.points, [lo, hi]));
   const gridY = graphTicks(lo, hi, o.grid ?? 0).map((v) => H * (graphYPercent(v, lo, hi) / 100));
   const gridX = o.gridX ? Array.from({ length: o.gridX + 1 }, (_, i) => (W * i) / o.gridX!) : [];
   return html`<svg class="graph" part="graph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label=${o.label}>
@@ -238,10 +292,11 @@ export function renderGraph(o: GraphOptions): TemplateResult {
       <!-- Maska plochy: shora plná, dolů mizí (bílá = viditelné, není to barva vzhledu). -->
       <linearGradient id=${`${o.id}-fg`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
       <mask id=${`${o.id}-fade`} maskContentUnits="userSpaceOnUse"><rect x="0" y="0" width=${W} height=${H} fill=${`url(#${o.id}-fg)`}></rect></mask>
+      ${cut ? rangeClip(`${o.id}-clip`, W, H) : nothing}
     </defs>
     ${gridY.map((y) => svg`<line class="ggrid" x1="0" x2=${W} y1=${y} y2=${y} vector-effect="non-scaling-stroke"></line>`)}
     ${gridX.map((x) => svg`<line class="ggrid" x1=${x} x2=${x} y1="0" y2=${H} vector-effect="non-scaling-stroke"></line>`)}
-    ${body}
+    ${cut ? svg`<g clip-path=${`url(#${o.id}-clip)`}>${body}</g>` : body}
     ${o.nowMark !== undefined ? svg`<line class="gnow" x1=${graphXY([{ t: o.nowMark, v: lo, s: "" }], o.hours, now, lo, hi)[0][0]} x2=${graphXY([{ t: o.nowMark, v: lo, s: "" }], o.hours, now, lo, hi)[0][0]} y1="0" y2=${H} vector-effect="non-scaling-stroke"></line>` : nothing}
   </svg>`;
 }

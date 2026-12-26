@@ -38,7 +38,7 @@ slider_entity: input_number.bazen_pozadovana_teplota
 devices:
   - switch.bazen_cerpadlo
 ---
-# 4. Návrh 36: schéma s vestavěnou fotkou (hodnoty a plochy předem), světla se rozsvítí podle entity.
+# 4. Návrh 36: schéma s vestavěnou fotkou (hodnoty předem), světla se rozsvítí podle entity.
 type: custom:vi-pool-card
 name: Bazén
 schema: image

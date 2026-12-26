@@ -224,6 +224,11 @@ export class ViPrinterCard extends ViApplianceCard {
     return out;
   }
 
+  /** Pozastavit / Pokračovat se mění podle tisku: do editoru jako pevný seznam nepatří. */
+  editorPresets(): ActionItem[] {
+    return [];
+  }
+
   /** Obrázek: model (při tisku a po dokončení), nebo snímek z kamery (každých 10 s). */
   private picture(): { id: string; url: string; camera: boolean } | undefined {
     const c = this.pc;

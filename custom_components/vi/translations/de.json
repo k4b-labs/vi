@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Entitäten für Kodi anlegen (Bild, Titel, Kanal, Zeiten, nächste Sendung…)",
           "support_reminder": "An die Unterstützung des Projekts erinnern (einmal im Monat)"
         },
         "data_description": {
+          "kodi_entities": "Vi fügt jedem Kodi in Home Assistant ein Bild und Sensoren hinzu. Die Medienkarte zeigt das Bild auch ohne sie.",
           "support_reminder": "Eine Benachrichtigung mit einem Link zu GitHub Sponsors, höchstens alle 30 Tage."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Bild der Sendung"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Läuft gerade"
+      },
+      "kodi_channel": {
+        "name": "Kanal"
+      },
+      "kodi_source": {
+        "name": "Quelle"
+      },
+      "kodi_episode": {
+        "name": "Folge"
+      },
+      "kodi_plot": {
+        "name": "Beschreibung"
+      },
+      "kodi_genre": {
+        "name": "Genre"
+      },
+      "kodi_year": {
+        "name": "Jahr"
+      },
+      "kodi_start": {
+        "name": "Beginn der Sendung"
+      },
+      "kodi_end": {
+        "name": "Ende der Sendung"
+      },
+      "kodi_next_title": {
+        "name": "Nächste Sendung"
+      },
+      "kodi_next_start": {
+        "name": "Beginn der nächsten Sendung"
+      },
+      "kodi_video": {
+        "name": "Auflösung"
+      },
+      "kodi_audio": {
+        "name": "Tonspur"
+      },
+      "kodi_subtitle": {
+        "name": "Untertitel"
       }
     }
   }

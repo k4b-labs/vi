@@ -14,6 +14,7 @@ export const CHOOSER_CARD_EDITOR = "vi-card-editor";
 /** Karty Vi nabízené ve výběru (typ, klíč textů, ikona). */
 export const VI_CARDS: { type: string; key: string; icon: string }[] = [
   { type: "vi-light-card", key: "light", icon: "mdi:lightbulb-on-outline" },
+  { type: "vi-strip-card", key: "strip", icon: "mdi:led-strip-variant" },
   { type: "vi-mode-card", key: "mode", icon: "mdi:tune-variant" },
   { type: "vi-switch-card", key: "switch", icon: "mdi:toggle-switch-outline" },
   { type: "vi-sensor-card", key: "sensor", icon: "mdi:chart-areaspline" },
@@ -51,6 +52,7 @@ export const VI_CARDS: { type: string; key: string; icon: string }[] = [
   { type: "vi-energy-card", key: "energy", icon: "mdi:solar-power-variant" },
   { type: "vi-settings-card", key: "settings", icon: "mdi:tune-vertical-variant" },
   { type: "vi-media-card", key: "audio", icon: "mdi:speaker" },
+  { type: "vi-tv-card", key: "tv", icon: "mdi:television" },
   { type: "vi-button-card", key: "button", icon: "mdi:gesture-tap-button" },
   { type: "vi-vertical-stack-card", key: "vstack", icon: "mdi:view-agenda-outline" },
   { type: "vi-horizontal-stack-card", key: "hstack", icon: "mdi:view-column-outline" },

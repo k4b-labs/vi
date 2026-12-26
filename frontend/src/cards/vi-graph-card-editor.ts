@@ -7,8 +7,8 @@ import type { StatusKind } from "../parts/status-chips";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import { GRAPH_CHARTS, GRAPH_DOMAINS, GRAPH_TEXT_SPECS, MAX_SERIES, graphItems, graphPartOrder, type GraphPanel, type GraphPart, type GraphBand, type GraphCardConfig, type GraphChart, type GraphEvent, type GraphItem, type GraphValue } from "./vi-graph-card";
-import type { CardPart } from "./vi-mode-card";
+import { GRAPH_CHARTS, GRAPH_DOMAINS, GRAPH_TEXT_SPECS, MAX_SERIES, RING_SIZE, axisTitle, graphItemRange, graphItems, graphPartOrder, monthsOf, type GraphPanel, type GraphPart, type GraphBand, type GraphCardConfig, type GraphChart, type GraphEvent, type GraphItem, type GraphValue } from "./vi-graph-card";
+import { blockPart, cardBlocks, type CardPart } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
 import { entityField, iconField, numberField, segmentedField, selectField, switchField, textField, tokenField } from "../editor/fields";
@@ -17,15 +17,23 @@ import { entityArea, entityName } from "../core/entity-filter";
 import { RULE_ANIMATIONS } from "../core/anim-rules";
 import type { Threshold } from "../core/thresholds";
 import { gradientField } from "../editor/gradient-field";
+import { colorRangesField } from "../editor/color-ranges-field";
 import { forecastField } from "../editor/forecast-field";
+import { listAttributes } from "../core/list-attribute";
 import { dragHandle, moveItem } from "../editor/row-drag";
 import { GROUP_FUNCS, GROUP_UNITS, PERIODS, type PeriodId } from "../core/series";
 import type { TextSpec } from "../core/text-styles";
 import { tv, type TokenGroup } from "../tokens/tokens";
-import { CHART_COLORS } from "../parts/chart";
+import { CHART_COLORS, RING_ENDS, RING_WIDTH, type RingEnd } from "../parts/chart";
 import "../editor/vi-action-list";
 
 export class ViGraphCardEditor extends ViModeCardEditor {
+  /** Otevřená hodnota pod pruhem podle pořadí entity (koment O316). */
+  @state() private openRowValue: Record<number, number | undefined> = {};
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   static styles = [
     ...ViModeCardEditor.styles,
     css`
@@ -95,8 +103,19 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     return undefined;
   }
 
+  /** Jen texty, které zvolený druh grafu ukazuje; už nastavené zůstanou vidět, ať jdou smazat. */
   protected textSpecs(): TextSpec[] {
-    return GRAPH_TEXT_SPECS;
+    const c = this.gc;
+    const share = this.chart() === "share";
+    const lists = this.chart() === "progress" || this.chart() === "ring" || this.chart() === "rank";
+    const legend = share || (!lists && c.legend !== false && (c.legend === true || graphItems(c).length > 1));
+    const center = share && c.share_shape !== "pie" && c.share_center !== "none";
+    return GRAPH_TEXT_SPECS.filter((s) => {
+      if ((c.fonts as Record<string, unknown> | undefined)?.[s.id]) return true;
+      if (s.id === "legend_value" || s.id === "legend_name") return legend;
+      if (s.id === "center") return center;
+      return !share || s.id === "name" || s.id === "state";
+    });
   }
 
   protected appearanceGroups(): TokenGroup[] {
@@ -145,6 +164,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     const lists = chart === "progress" || chart === "ring";
     const st = this.hass?.states?.[x.entity];
     const attrs = x.entity ? this.numericAttrs(x.entity) : [];
+    const lists2 = x.entity ? listAttributes(st?.attributes) : [];
     const put = (patch: Partial<GraphItem>) => {
       const raw = this.rawItems();
       this.saveItems(raw.map((y, j) => (j === i ? ({ ...y, ...patch } as GraphItem) : y)));
@@ -169,14 +189,15 @@ export class ViGraphCardEditor extends ViModeCardEditor {
               onChange: (v) => put({ panel: Number(v) || undefined }),
             })
           : nothing}
-        ${attrs.length && !lists
+        ${(attrs.length || lists2.length) && !lists
           ? selectField({
               label: t("graph.ed_attribute"),
               value: x.attribute ?? "",
-              options: [{ value: "", label: t("graph.ed_attribute_state") }, ...attrs.map((a2) => ({ value: a2, label: a2 }))],
+              options: [{ value: "", label: t("graph.ed_attribute_state") }, ...attrs.map((a2) => ({ value: a2, label: a2 })), ...lists2.map((a2) => ({ value: a2, label: t("graph.ed_attribute_list", { name: a2 }) }))],
               onChange: (v) => put({ attribute: v || undefined }),
             })
           : nothing}
+        ${lists2.length && !lists ? html`<span class="hint">${t("graph.ed_attribute_list_hint")}</span>` : nothing}
         ${chart === "history" ? this.forecastFields(x, put) : nothing}
         ${tokenField({ name: "color-accent-1", label: t("sensor.ed_color"), value: x.color, inherited: count === 1 && !lists ? t("graph.color_gradient") : "", preview: count === 1 ? undefined : CHART_COLORS[i % CHART_COLORS.length], color: true, t, onChange: (v) => put({ color: v || undefined }) })}
         ${chart === "history"
@@ -193,6 +214,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
               onChange: (v) => put({ kind: (v || undefined) as GraphItem["kind"] }),
             })
           : nothing}
+        ${chart === "history" && x.kind === "step" ? switchField({ label: t("graph.ed_fill"), checked: x.fill === true, onChange: (v) => put({ fill: v || undefined }) }) : nothing}
         ${chart === "bars"
           ? segmentedField<string>({
               label: t("sensor.g_kind"),
@@ -247,6 +269,14 @@ export class ViGraphCardEditor extends ViModeCardEditor {
           : nothing}
         ${textField({ label: t("editor.value_unit"), value: x.unit, placeholder: typeof st?.attributes?.unit_of_measurement === "string" ? st.attributes.unit_of_measurement : "", onChange: (v) => put({ unit: v || undefined }) })}
         ${numberField({ label: t("editor.value_decimals"), value: x.decimals, min: 0, max: 4, step: 1, onChange: (v) => put({ decimals: v }) })}
+        ${chart === "progress"
+          ? html`<details class="subsec">
+              <summary><span>${t("graph.ed_row_values")}</span>${x.values?.length ? html`<span class="badge custom">${x.values.length}</span>` : nothing}</summary>
+              <span class="hint">${t("graph.ed_row_values_hint")}</span>
+              ${this.valueList(x.values ?? [], (l) => put({ values: l.length ? l : undefined }), this.openRowValue[i], (n) => (this.openRowValue = { ...this.openRowValue, [i]: n }), false)}
+              ${x.values?.length && !(this.gc.values?.length) ? this.valuesWidthOf(this.gc.values_width, (w) => this.set("values_width", w), this.gc.values_rows, (v) => this.set("values_rows", v), this.gc.values_edges === true, (v) => this.set("values_edges", v)) : nothing}
+            </details>`
+          : nothing}
         <div class="row-buttons">
           <button type="button" class="secondary danger" @click=${() => this.saveItems(this.rawItems().filter((_, j) => j !== i))}>${t("graph.ed_remove")}</button>
         </div>
@@ -273,10 +303,15 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             checked: this.panelsOn(),
             hint: t("graph.ed_panels_hint"),
             onChange: (v) => {
-              if (v) this.set("panels", [{}, {}]);
-              else {
+              const items = this.rawItems();
+              if (v) {
+                const old = this.takeKept<{ panels: unknown; items: Record<string, unknown> }>("panels");
+                this.set("panels", old?.panels ?? [{}, {}]);
+                if (old) this.saveItems(items.map((x) => ({ ...x, panel: old.items?.[x.entity] as typeof x.panel })));
+              } else {
+                this.keepValue("panels", { panels: this.gc.panels, items: Object.fromEntries(items.map((x) => [x.entity, x.panel])) });
                 this.set("panels", undefined);
-                this.saveItems(this.rawItems().map((x) => ({ ...x, panel: undefined })));
+                this.saveItems(items.map((x) => ({ ...x, panel: undefined })));
               }
             },
           })
@@ -294,6 +329,24 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   private forecastFields(x: GraphItem, put: (patch: Partial<GraphItem>) => void): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     return forecastField({ t, hass: this.hass, entity: x.forecast, attribute: x.forecast_attribute, onChange: put, hint: html`<span class="hint">${t(this.gc.future === undefined ? "graph.ed_forecast_future" : "graph.ed_forecast_hint")}</span>` });
+  }
+
+  /** Entity předpovědi hned pod „Do budoucna“ (koment O191); stejné pole je i u entity v sekci Entity. */
+  private futureEntities(): TemplateResult {
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const raw = this.rawItems();
+    return html`${raw.map((x, i) =>
+      x.attribute && listAttributes(this.hass?.states?.[x.entity]?.attributes).includes(x.attribute)
+        ? nothing
+        : forecastField({
+            t,
+            hass: this.hass,
+            label: `${t("graph.ed_forecast")}: ${x.name || String(this.hass?.states?.[x.entity]?.attributes?.friendly_name ?? x.entity)}`,
+            entity: x.forecast,
+            attribute: x.forecast_attribute,
+            onChange: (patch) => this.saveItems(raw.map((y, j) => (j === i ? { ...y, ...patch } : y))),
+          }),
+    )}`;
   }
 
   /** Pruhy událostí pod grafem (návrh 22, bod 4): každý pruh má vlastní nastavení. */
@@ -356,6 +409,39 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   }
 
   /** Grafy nad sebou (návrh 21, bod 1): blok pro každý graf s entitami a vlastním nastavením, pořadí ⠿. */
+  /** Délka vlastního období v hodinách, dnech (koment O183, ukládá se v hodinách) nebo měsících (koment O195, `months`). */
+  private lengthUnits = new Map<string, "h" | "d" | "m">();
+  private lengthFields(key: string, hours: number, months: number | undefined, set: (h: number | undefined, m: number | undefined) => void): TemplateResult {
+    const t = (k: string) => this.t(k);
+    const unit = months ? "m" : (this.lengthUnits.get(key) ?? (hours >= 24 && hours % 24 === 0 ? "d" : "h"));
+    return html`${numberField({
+        label: t("graph.ed_length"),
+        value: unit === "m" ? months : unit === "d" ? Math.round((hours / 24) * 100) / 100 : hours,
+        min: unit === "h" ? 0.05 : 1,
+        max: unit === "m" ? 60 : unit === "d" ? 365 : 8760,
+        step: unit === "h" ? 0.05 : 1,
+        hint: unit === "m" ? (this.chart() === "bars" ? t("graph.ed_months_hint") : undefined) : unit === "d" ? undefined : t("graph.ed_hours_hint"),
+        onChange: (v) => (unit === "m" ? set(undefined, v && v > 0 ? Math.round(v) : undefined) : set(v && v > 0 ? (unit === "d" ? v * 24 : v) : undefined, undefined)),
+      })}
+      ${segmentedField<"h" | "d" | "m">({
+        label: t("graph.ed_length_unit"),
+        value: unit,
+        options: [
+          { value: "h", label: t("graph.unit_hours") },
+          { value: "d", label: t("graph.unit_days") },
+          { value: "m", label: t("graph.unit_months") },
+        ],
+        onChange: (v) => {
+          if (v === unit) return;
+          this.lengthUnits.set(key, v);
+          const h = months ? months * 30 * 24 : hours;
+          if (v === "m") set(undefined, h >= 60 * 24 ? Math.min(60, Math.round(h / 24 / 30)) : 6);
+          else set(v === "d" ? Math.min(365, Math.max(1, Math.round(h / 24))) * 24 : Math.min(8760, h), undefined);
+          this.requestUpdate();
+        },
+      })}`;
+  }
+
   /** Období a body za hodinu jednoho grafu nad sebou (koment 322); prázdné = podle sekce Graf. */
   private panelPeriodFields(p: GraphPanel, put: (patch: Partial<GraphPanel>) => void): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
@@ -364,18 +450,18 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     const smoothOn = chart === "history" && (p.kind ?? c.kind) !== "step" && (p.kind ?? c.kind) !== "bars" && (p.smooth ?? c.smooth) !== false;
     return html`${selectField({
         label: t("graph.ed_period"),
-        value: Number(p.hours) > 0 ? "custom" : (p.period ?? ""),
+        value: Number(p.hours) > 0 || monthsOf(p.months) ? "custom" : (p.period ?? ""),
         options: [
           { value: "", label: t("graph.ed_panel_period_card") },
           ...PERIODS.map((q) => ({ value: q, label: t(`graph.p_${q}`) })),
-          ...(chart === "history" ? [{ value: "custom", label: t("graph.p_custom") }] : []),
+          { value: "custom", label: t("graph.p_custom") },
         ],
-        onChange: (v) => put(v === "custom" ? { period: undefined, hours: Number(p.hours) > 0 ? p.hours : 1 } : { hours: undefined, period: (v || undefined) as PeriodId | undefined }),
+        onChange: (v) => put(v === "custom" ? (monthsOf(p.months) ? { period: undefined } : { period: undefined, hours: Number(p.hours) > 0 ? p.hours : chart === "history" ? 1 : 72 }) : { hours: undefined, months: undefined, period: (v || undefined) as PeriodId | undefined }),
       })}
-      ${Number(p.hours) > 0
-        ? numberField({ label: t("graph.ed_hours"), value: p.hours, min: 0.05, max: 8760, step: 0.05, hint: t("graph.ed_hours_hint"), onChange: (v) => put({ hours: v && v > 0 ? v : undefined }) })
+      ${Number(p.hours) > 0 || monthsOf(p.months)
+        ? this.lengthFields(`p${this.gc.panels?.indexOf(p) ?? 0}`, Number(p.hours) || 0, monthsOf(p.months), (hours, months) => put({ hours, months }))
         : nothing}
-      ${p.period || Number(p.hours) > 0 ? html`<span class="hint">${t("graph.ed_panel_period_hint")}</span>` : nothing}
+      ${p.period || Number(p.hours) > 0 || monthsOf(p.months) ? html`<span class="hint">${t("graph.ed_panel_period_hint")}</span>` : nothing}
       ${smoothOn
         ? numberField({
             label: t("graph.ed_pph"),
@@ -414,7 +500,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
         // Ťuknutí a podržení přejdou do Chování → Graf (i výslovné „none“), název a výška patřily jen panelu.
         for (const key of ["name", "height", "tap_action", "hold_action"] as const) delete own[key];
         for (const key of ["tap_action", "hold_action"] as const) if (next[0]?.[key] !== undefined) this.set(`actions.graph.${key}`, next[0][key]);
-        if (k === 0) for (const key of ["min", "max", "bands", "y_title", "y2_title"] as const) if (c[key] !== undefined && own[key] === undefined) this.set(key, undefined);
+        if (k === 0) for (const key of ["min", "max", "bands", "y_title", "y2_title", "y2_min", "y2_max"] as const) if (c[key] !== undefined && own[key] === undefined) this.set(key, undefined);
         for (const [key, v] of Object.entries(own)) if (v !== undefined) this.set(key, v);
       }
       this.set("panels", next.length > 1 ? next : undefined);
@@ -473,6 +559,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                       onChange: (v) => putPanel(k, { kind: (v || undefined) as GraphPanel["kind"] }),
                     })
                   : nothing}
+                ${this.chart() === "history" && kind === "step" ? switchField({ label: t("graph.ed_fill"), checked: p.fill === true, onChange: (v) => putPanel(k, { fill: v || undefined }) }) : nothing}
                 ${this.stackField(p.stack, (v) => putPanel(k, { stack: v }))}
                 ${this.labelsField(p.labels, (v) => putPanel(k, { labels: v }))}
                 ${segmentedField<string>({
@@ -488,7 +575,11 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                 })}
                 ${numberField({ label: t("sensor.g_min"), value: p.min, onChange: (v) => putPanel(k, { min: v }) })}
                 ${numberField({ label: t("sensor.g_max"), value: p.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => putPanel(k, { max: v }) })}
-                ${c.axis_title ? textField({ label: t("graph.ed_y_title"), value: p.y_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => putPanel(k, { y_title: v || undefined }) }) : nothing}
+                ${graphItems(c).some((x) => x.axis === "right" && idx(x) === k)
+                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: p.y2_min, onChange: (v) => putPanel(k, { y2_min: v }) })}
+                    ${numberField({ label: t("graph.ed_y2_max"), value: p.y2_max, hint: t("graph.ed_y2_minmax_hint"), onChange: (v) => putPanel(k, { y2_max: v }) })}`
+                  : nothing}
+                ${axisTitle(c) ? textField({ label: t("graph.ed_y_title"), value: p.y_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => putPanel(k, { y_title: v || undefined }) }) : nothing}
                 ${this.bandsEditor(p.bands ?? [], (list) => putPanel(k, { bands: list.length ? list : undefined }))}
               </div>
             </details>
@@ -576,8 +667,8 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     const st = main ? this.hass?.states?.[main.entity] : undefined;
     const lists = this.chart() === "progress" || this.chart() === "ring";
     const noPlot = lists || this.cats();
-    const on = (k: "name" | "value" | "subtitle" | "stats") => c.texts?.[k] !== false;
-    const toggle = (k: "name" | "value" | "subtitle" | "stats", label: string, field?: TemplateResult, hint?: string) => html`<div class="text-item">
+    const on = (k: "name" | "value" | "subtitle" | "stats" | "ring") => c.texts?.[k] !== false;
+    const toggle = (k: "name" | "value" | "subtitle" | "stats" | "ring", label: string, field?: TemplateResult, hint?: string) => html`<div class="text-item">
       ${switchField({ label, checked: on(k), hint, onChange: (v) => this.set(`texts.${k}`, v ? undefined : false) })}
       ${on(k) && field ? field : nothing}
     </div>`;
@@ -586,6 +677,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
       ${toggle("name", t("editor.text_name"), textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: entityName(st, main?.entity ?? ""), onChange: (v) => this.set("name", v) }))}
       ${noPlot ? nothing : toggle("value", t("sensor.text_value"), this.valuesFields(), t("graph.ed_value_hint"))}
       ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: lists ? entityArea(this.hass, main?.entity ?? "") : t("graph.ed_subtitle_ph"), onChange: (v) => this.set("subtitle", v) }))}
+      ${this.chart() === "ring" ? toggle("ring", t("graph.ed_ring_name"), undefined, t("graph.ed_ring_name_hint")) : nothing}
       ${noPlot ? nothing : toggle("stats", t("graph.ed_stats"), undefined, t("graph.ed_stats_hint"))}
       ${this.chart() === "history" && on("value") ? this.trendFields() : nothing}
       ${noPlot
@@ -611,6 +703,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("legend_layout", v === "fill" ? v : undefined),
           })
         : nothing}
+      ${!noPlot && c.legend !== false && (c.legend === true || graphItems(c).length > 1) ? switchField({ label: t("graph.ed_legend_value_color"), checked: c.legend_value_color === true, onChange: (v) => this.set("legend_value_color", v || undefined) }) : nothing}
     `;
   }
 
@@ -689,6 +782,18 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     const cur: GraphValue[] = Array.isArray(c.head_values) ? c.head_values.filter((v) => items.some((x) => x.entity === v?.entity)) : [{ entity: items[0].entity }];
     const save = (list: GraphValue[]) => this.set("head_values", list);
     const put = (entity: string, patch: Partial<GraphValue>) => save(cur.map((v) => (v.entity === entity ? { ...v, ...patch } : v)));
+    // Vypnutá hodnota si pamatuje barvu, název i místo v pořadí (koment O272).
+    const toggle = (v: GraphValue, on: boolean) => {
+      const key = `head_values:${v.entity}`;
+      if (!on) {
+        this.keepValue(key, { ...v, at: cur.indexOf(v) });
+        return save(cur.filter((q) => q.entity !== v.entity));
+      }
+      const { at, ...old } = this.takeKept<GraphValue & { at?: number }>(key) ?? { entity: v.entity };
+      const next = [...cur];
+      next.splice(Math.min(at ?? next.length, next.length), 0, old);
+      return save(next);
+    };
     const rest = items.filter((x) => !cur.some((v) => v.entity === x.entity)).map((x) => ({ entity: x.entity }) as GraphValue);
     const nameOf = (e: string) => {
       const x = items.find((y) => y.entity === e);
@@ -704,7 +809,8 @@ export class ViGraphCardEditor extends ViModeCardEditor {
         <details class="part-item">
           <summary>${on ? dragHandle(t("editor.item_move"), k, cur.length, (a, b) => save(moveItem(cur, a, b))) : nothing}<span class="sbtn"><span class="nm">${nameOf(v.entity)}</span><small>${on ? `${k + 1}` : t("graph.ed_value_off")}</small></span></summary>
           <div class="part-body">
-            ${switchField({ label: t("graph.ed_value_show"), checked: on, onChange: (x) => save(x ? [...cur, { entity: v.entity }] : cur.filter((q) => q.entity !== v.entity)) })}
+            ${switchField({ label: t("graph.ed_value_show"), checked: on, onChange: (x) => toggle(v, x) })}
+            ${on ? switchField({ label: t("editor.item_show_name"), checked: v.show_name !== false, onChange: (x) => put(v.entity, { show_name: x ? undefined : false }) }) : nothing}
             ${on
               ? segmentedField<"" | "line" | "custom">({
                   label: t("graph.ed_value_color"),
@@ -789,11 +895,37 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   }
 
   /** Sekce Graf: nahoře období a druh, další volby v rozbalovacích blocích (sbalené). */
+  /** Kruhy (koment O155): velikost, šířka čáry, značka na konci a barvy podle rozsahů hodnoty. */
+  private ringFields(): TemplateResult {
+    const c = this.gc;
+    const t = (k: string) => this.t(k);
+    const items = graphItems(c);
+    const end = c.ring_end && RING_ENDS.includes(c.ring_end) ? c.ring_end : "none";
+    // Meze pruhu barev = rozsah entity (u víc entit první).
+    const one = items.length === 1 ? items[0] : undefined;
+    const unit = one ? one.unit || String(this.hass?.states?.[one.entity]?.attributes?.unit_of_measurement ?? "") : "";
+    const [lo, hi] = one ? graphItemRange(this.hass, one, unit) : graphItemRange(this.hass, items[0] ?? { entity: "" }, "");
+    return html`${c.layout === "compact"
+        ? nothing
+        : numberField({ label: t("graph.ed_ring_size"), value: c.ring_size, min: RING_SIZE.min, max: RING_SIZE.max, step: 10, placeholder: RING_SIZE.base, hint: t("graph.ed_ring_size_hint"), onChange: (v) => this.set("ring_size", v) })}
+      ${numberField({ label: t("graph.ed_ring_width"), value: c.ring_width, min: 2, max: 24, step: 1, placeholder: RING_WIDTH, hint: t("graph.ed_ring_width_hint"), onChange: (v) => this.set("ring_width", v) })}
+      ${segmentedField<RingEnd>({
+        bas: true,
+        label: t("graph.ed_ring_end"),
+        value: end,
+        options: RING_ENDS.map((v) => ({ value: v, label: t(`graph.re_${v}`) })),
+        onChange: (v) => this.set("ring_end", v === "none" ? undefined : v),
+      })}
+      ${end !== "none" ? tokenField({ name: "color-text", label: t("graph.ed_ring_end_color"), value: c.ring_end_color, inherited: "", color: true, t, onChange: (v) => this.set("ring_end_color", v || undefined) }) : nothing}
+      ${colorRangesField({ t: (k, v) => this.t(k, v), title: t("graph.ed_ring_colors"), value: c.gradient, lo, hi, unit, onChange: (v) => this.set("gradient", v) })}
+      <span class="hint">${t("graph.ed_ring_steps_hint")}</span>`;
+  }
+
   private renderGraph(): TemplateResult {
     const c = this.gc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const chart = this.chart();
-    if (chart === "progress" || chart === "ring") return html`<span class="hint">${t("graph.ed_lists_hint")}</span>`;
+    if (chart === "progress" || chart === "ring") return html`<span class="hint">${t("graph.ed_lists_hint")}</span>${chart === "ring" ? this.ringFields() : nothing}`;
     const cats = this.cats();
     const panels = this.panelsOn();
     const picked = Array.isArray(c.periods) ? c.periods : [];
@@ -824,28 +956,33 @@ export class ViGraphCardEditor extends ViModeCardEditor {
         : nothing}
       ${selectField({
         label: t("graph.ed_period"),
-        value: Number(c.hours) > 0 ? "custom" : (c.period ?? ""),
+        value: Number(c.hours) > 0 || monthsOf(c.months) ? "custom" : (c.period ?? ""),
         options: [
           { value: "", label: `${t("graph.auto")} (${t(chart === "bars" ? "graph.p_7d" : "graph.p_24h")})` },
           ...PERIODS.map((p) => ({ value: p, label: t(`graph.p_${p}`) })),
-          ...(chart === "history" ? [{ value: "custom", label: t("graph.p_custom") }] : []),
+          { value: "custom", label: t("graph.p_custom") },
         ],
         onChange: (v) => {
           // Vlastní délka v hodinách (návrh 22, hours_to_show 0,2 / 1).
           if (v === "custom") {
             this.set("period", undefined);
-            this.set("hours", Number(c.hours) > 0 ? c.hours : 1);
+            if (!monthsOf(c.months)) this.set("hours", Number(c.hours) > 0 ? c.hours : chart === "history" ? 1 : 72);
           } else {
             this.set("hours", undefined);
+            this.set("months", undefined);
             this.set("period", v || undefined);
           }
         },
       })}
-      ${Number(c.hours) > 0
-        ? numberField({ label: t("graph.ed_hours"), value: c.hours, min: 0.05, max: 8760, step: 0.05, hint: t("graph.ed_hours_hint"), onChange: (v) => this.set("hours", v && v > 0 ? v : undefined) })
+      ${Number(c.hours) > 0 || monthsOf(c.months)
+        ? this.lengthFields("card", Number(c.hours) || 0, monthsOf(c.months), (h, m) => {
+            this.set("months", m);
+            this.set("hours", h);
+          })
         : nothing}
       ${chart === "history" || chart === "bars"
         ? html`${switchField({ label: t("graph.ed_nav"), checked: c.period_nav === true, hint: t("graph.ed_nav_hint"), onChange: (v) => this.set("period_nav", v || undefined) })}
+            ${c.period_nav ? switchField({ label: t("graph.ed_nav_arrows"), checked: c.nav_arrows === true, hint: t("graph.ed_nav_arrows_hint"), onChange: (v) => this.set("nav_arrows", v || undefined) }) : nothing}
             ${switchField({ label: t("graph.ed_zoom"), checked: c.zoom === true, hint: t("graph.ed_zoom_hint"), onChange: (v) => this.set("zoom", v || undefined) })}
             ${switchField({ label: t("graph.ed_source"), checked: c.source_badge === true, hint: t("graph.ed_source_hint"), onChange: (v) => this.set("source_badge", v || undefined) })}`
         : nothing}
@@ -860,10 +997,12 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                 { value: "24", label: t("graph.p_hours", { n: "24" }) },
                 { value: "48", label: t("graph.p_hours", { n: "48" }) },
                 { value: "day", label: t("graph.future_day") },
+                { value: "tomorrow", label: t("graph.future_tomorrow") },
               ],
-              onChange: (v) => this.set("future", v === "" ? undefined : v === "day" ? "day" : Number(v)),
+              onChange: (v) => this.set("future", v === "" ? undefined : v === "day" || v === "tomorrow" ? v : Number(v)),
             })}
-            ${c.future !== undefined && !graphItems(c).some((x) => x.forecast) ? html`<span class="hint">${t("graph.ed_future_hint")}</span>` : nothing}`
+            ${c.future !== undefined && !graphItems(c).some((x) => x.forecast || listAttributes(this.hass?.states?.[x.entity]?.attributes).includes(x.attribute ?? "")) ? html`<span class="hint">${t("graph.ed_future_hint")}</span>` : nothing}
+            ${c.future !== undefined ? this.futureEntities() : nothing}`
         : nothing}
 `;
     const shortField = switchField({ label: t("graph.ed_short"), checked: c.short_numbers === true, hint: t("graph.ed_short_hint"), onChange: (v) => this.set("short_numbers", v || undefined) });
@@ -924,7 +1063,17 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                   { value: "both", label: t("graph.sl_both") },
                 ],
                 onChange: (v) => this.set("share_labels", v === "both" ? undefined : v),
-              })}`}
+              })}
+              ${segmentedField<string>({
+                label: t("graph.ed_share_legend"),
+                value: c.share_legend === "top" ? "top" : "side",
+                options: [
+                  { value: "side", label: t("graph.slg_side") },
+                  { value: "top", label: t("graph.slg_top") },
+                ],
+                onChange: (v) => this.set("share_legend", v === "top" ? v : undefined),
+              })}
+              ${switchField({ label: t("graph.ed_legend_value_color"), checked: c.legend_value_color === true, onChange: (v) => this.set("legend_value_color", v || undefined) })}`}
         ${shortField}
       `;
     }
@@ -944,6 +1093,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("kind", v === "area" ? undefined : v),
           })
         : nothing}
+      ${chart === "history" && !panels && c.kind === "step" ? switchField({ label: t("graph.ed_fill"), checked: c.fill === true, onChange: (v) => this.set("fill", v || undefined) }) : nothing}
       ${chart === "history" && c.kind !== "step" && c.kind !== "bars"
         ? segmentedField<string>({
             label: t("sensor.g_smooth"),
@@ -1013,8 +1163,19 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("plot_area", v === "between" ? v : undefined),
           })}
           <span class="hint">${t("graph.ed_plot_area_hint")}</span>
-          ${switchField({ label: t("graph.ed_axis_title"), checked: c.axis_title === true, hint: t("graph.ed_axis_title_hint"), onChange: (v) => this.set("axis_title", v || undefined) })}
-          ${c.axis_title && !panels
+          ${switchField({ label: t("graph.ed_axis_title"), checked: axisTitle(c) === true, hint: t("graph.ed_axis_title_hint"), onChange: (v) => this.set("axis_title", v ? undefined : false) })}
+          ${segmentedField<"off" | "top" | "bottom">({
+            label: t("graph.ed_axis_title_h"),
+            value: c.axis_title === "top" || c.axis_title === "bottom" ? c.axis_title : "off",
+            options: [
+              { value: "off", label: t("graph.ath_off") },
+              { value: "top", label: t("graph.ath_top") },
+              { value: "bottom", label: t("graph.ath_bottom") },
+            ],
+            onChange: (v) => this.set("axis_title", v !== "off" ? v : c.axis_title === false ? false : undefined),
+          })}
+          <span class="hint">${t("graph.ed_axis_title_h_hint")}</span>
+          ${axisTitle(c) && !panels
             ? html`${textField({ label: t("graph.ed_y_title"), value: c.y_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y_title", v || undefined) })}
                 ${textField({ label: t("graph.ed_y2_title"), value: c.y2_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y2_title", v || undefined) })}`
             : nothing}
@@ -1033,7 +1194,11 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             ? nothing
             : html`${chart === "history" ? switchField({ label: t("sensor.g_zero"), checked: c.from_zero === true, onChange: (v) => this.set("from_zero", v || undefined) }) : nothing}
                 ${numberField({ label: t("sensor.g_min"), value: c.min, onChange: (v) => this.set("min", v) })}
-                ${numberField({ label: t("sensor.g_max"), value: c.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => this.set("max", v) })}`}
+                ${numberField({ label: t("sensor.g_max"), value: c.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => this.set("max", v) })}
+                ${graphItems(c).some((x) => x.axis === "right")
+                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: c.y2_min, onChange: (v) => this.set("y2_min", v) })}
+                    ${numberField({ label: t("graph.ed_y2_max"), value: c.y2_max, hint: t("graph.ed_y2_minmax_hint"), onChange: (v) => this.set("y2_max", v) })}`
+                  : nothing}`}
           ${numberField({ label: t("sensor.g_height"), value: c.height, min: 60, max: 400, step: 10, placeholder: 160, onChange: (v) => this.set("height", v) })}`,
       )}
       ${sub(
@@ -1097,31 +1262,35 @@ export class ViGraphCardEditor extends ViModeCardEditor {
     const multi = graphItems(c).length > 1;
     const avail = (p: GraphPart) =>
       lists ? p === "head" || p === "plot" || (p === "values" && this.valueItems().length > 0) : cats ? p === "head" || p === "plot" || (p === "switch" && (c.value_mode === "period" || !!c.two_sided)) || (p === "values" && this.valueItems().length > 0) : p !== "values" || this.valueItems().length > 0;
-    const parts = graphPartOrder(c.parts_order).filter(avail);
+    const blocks = cardBlocks(c.blocks);
+    const blockOf = (p: GraphPart) => blocks.find((b) => blockPart(b) === p);
+    const bparts = blocks.map(blockPart) as GraphPart[];
+    const parts = graphPartOrder(c.parts_order, bparts).filter((p) => !!blockOf(p) || avail(p));
     const isOn = (p: GraphPart) =>
-      p === "head" ? el.header !== false : p === "switch" ? c.period_switch === true : p === "plot" ? el.plot !== false : p === "legend" ? c.legend === true || (c.legend !== false && multi) : p === "stats" ? c.texts?.stats !== false : el.values !== false;
+      blockOf(p) ? blockOf(p)!.show !== false : p === "head" ? el.header !== false : p === "switch" ? c.period_switch === true : p === "plot" ? el.plot !== false : p === "legend" ? c.legend === true || (c.legend !== false && multi) : p === "stats" ? c.texts?.stats !== false : el.values !== false;
     const setOn = (p: GraphPart, v: boolean) => {
-      if (p === "head") this.set("elements.header", v ? undefined : false);
+      if (blockOf(p)) this.set("blocks", blocks.map((b) => (blockPart(b) === p ? { ...b, show: v ? undefined : false } : b)));
+      else if (p === "head") this.set("elements.header", v ? undefined : false);
       else if (p === "switch") this.set("period_switch", v || undefined);
       else if (p === "plot") this.set("elements.plot", v ? undefined : false);
       else if (p === "legend") this.set("legend", v ? (multi ? undefined : true) : false);
       else if (p === "stats") this.set("texts.stats", v ? undefined : false);
       else this.set("elements.values", v ? undefined : false);
     };
-    const name = (p: GraphPart) => t(p === "plot" && (lists || cats) ? `graph.part_plot_${this.chart()}` : `graph.part_${p}`);
+    const name = (p: GraphPart) => blockOf(p) ? this.blockName(blocks.indexOf(blockOf(p)!), blocks) : p === "values" && blocks.some((b) => b.kind === "values") ? `${t("editor.block_values")} 1` : t(p === "plot" && (lists || cats) ? `graph.part_plot_${this.chart()}` : `graph.part_${p}`);
     return html`<p class="group-title">${t("graph.ed_parts")}</p>
       <vi-action-list
         toggles
         fixed
-        .items=${parts.map((p) => ({ name: name(p), on: isOn(p) }))}
+        .items=${parts.map((p) => ({ name: name(p), sub: blockOf(p) ? this.blockSub(blockOf(p)!) || undefined : undefined, on: isOn(p) }))}
         .labels=${{ move: t("editor.item_move"), remove: "", open: "" }}
         @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
-          const all = graphPartOrder(c.parts_order);
+          const all = graphPartOrder(c.parts_order, bparts);
           const next = [...parts];
           const [m] = next.splice(e.detail.from, 1);
           next.splice(e.detail.to, 0, m);
           const full = [...next, ...all.filter((p) => !next.includes(p))];
-          this.set("parts_order", full.join() === graphPartOrder(undefined).join() ? undefined : full);
+          this.set("parts_order", full.join() === graphPartOrder(undefined, bparts).join() ? undefined : full);
         }}
         @item-toggle=${(e: CustomEvent<{ index: number }>) => {
           const p = parts[e.detail.index];
@@ -1140,9 +1309,11 @@ export class ViGraphCardEditor extends ViModeCardEditor {
       case "behavior":
         return this.renderBehavior();
       case "values":
-        return html`${this.valuesBlock()}${this.renderThresholds()}`;
+        return html`${this.blocksBlock()}${this.renderThresholds()}`;
       case "graph":
         return this.renderGraph();
+      case "parts":
+        return undefined;
       case "layout":
         return this.renderLayout();
       case "advanced":

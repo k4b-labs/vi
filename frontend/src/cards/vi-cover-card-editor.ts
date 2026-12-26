@@ -154,9 +154,9 @@ export class ViCoverCardEditor extends ViModeCardEditor {
       )}`;
   }
 
-  /** Čáry a šířka Dalších hodnot jsou v Rozložení u přepínače Další hodnoty, ne podruhé na konci (komenty 403, 404). */
+  /** Čáry a šířka Dalších hodnot jsou v Prvcích karty u přepínače Další hodnoty, ne podruhé na konci (komenty 403, 404). */
   protected sectionExtra(id: SectionId): TemplateResult | typeof nothing {
-    if (id === "layout" && this.cc.layout !== "minimal") return nothing;
+    if (id === "parts") return nothing;
     return super.sectionExtra(id);
   }
 
@@ -288,36 +288,11 @@ export class ViCoverCardEditor extends ViModeCardEditor {
           ${this.hasMembers() ? switchField({ label: t("cover.ed_members_summary"), checked: c.members_summary !== false, hint: t("cover.ed_members_summary_hint"), onChange: (v) => this.set("members_summary", v ? undefined : false) }) : nothing}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const small = c.layout === "compact" || c.layout === "minimal";
         return html`
-          ${this.widthField()}
-          ${segmentedField<"normal" | "compact" | "minimal">({
-            ess: true, label: t("editor.layout"),
-            value: small ? (c.layout as "compact" | "minimal") : "normal",
-            options: [
-              { value: "normal", label: t("editor.layout_normal") },
-              { value: "compact", label: t("editor.layout_compact") },
-              { value: "minimal", label: t("editor.layout_minimal") },
-            ],
-            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
-          })}
-          <span class="hint">${t("cover.layout_hint")}</span>
-          ${c.layout === "minimal" && f.position
-            ? segmentedField<"arrows" | "slider">({
-                label: t("cover.ed_min_control"),
-                value: c.minimal?.control === "slider" ? "slider" : "arrows",
-                options: [
-                  { value: "arrows", label: t("cover.control_arrows") },
-                  { value: "slider", label: t("cover.control_slider") },
-                ],
-                onChange: (v) => this.set("minimal.control", v === "slider" ? "slider" : undefined),
-              })
-            : nothing}
-          ${c.layout === "minimal" ? this.minimalHeightField() : nothing}
-          ${small ? nothing : html`${f.tilt ? this.dialTypeField() : nothing}${this.renderOrder()}`}
-          <p class="group-title">${t("editor.elements")}</p>
           ${switchField({ label: t("cover.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
           ${el("buttons") !== false && !small
             ? segmentedField<"both" | "icon" | "text">({
@@ -365,6 +340,37 @@ export class ViCoverCardEditor extends ViModeCardEditor {
           ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           ${!small && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const small = c.layout === "compact" || c.layout === "minimal";
+        return html`
+          ${this.widthField()}
+          ${segmentedField<"normal" | "compact" | "minimal">({
+            ess: true, label: t("editor.layout"),
+            value: small ? (c.layout as "compact" | "minimal") : "normal",
+            options: [
+              { value: "normal", label: t("editor.layout_normal") },
+              { value: "compact", label: t("editor.layout_compact") },
+              { value: "minimal", label: t("editor.layout_minimal") },
+            ],
+            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
+          })}
+          <span class="hint">${t("cover.layout_hint")}</span>
+          ${c.layout === "minimal" && f.position
+            ? segmentedField<"arrows" | "slider">({
+                label: t("cover.ed_min_control"),
+                value: c.minimal?.control === "slider" ? "slider" : "arrows",
+                options: [
+                  { value: "arrows", label: t("cover.control_arrows") },
+                  { value: "slider", label: t("cover.control_slider") },
+                ],
+                onChange: (v) => this.set("minimal.control", v === "slider" ? "slider" : undefined),
+              })
+            : nothing}
+          ${c.layout === "minimal" ? this.minimalHeightField() : nothing}
+          ${small ? nothing : f.tilt ? this.dialTypeField() : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

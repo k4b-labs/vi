@@ -85,9 +85,20 @@ export class ViRoomCardEditor extends ViModeCardEditor {
           })}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const chip = (k: "presence" | "windows" | "doors" | "lights" | "media", label: string) => switchField({ label, checked: c.chips?.[k] !== false, onChange: (v) => this.set(`chips.${k}`, v ? undefined : false) });
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
+          <p class="group-title">${t("room.ed_chips")}</p>
+          ${chip("presence", t("room.occupied"))} ${chip("windows", t("room.ed_chip_windows"))} ${chip("doors", t("room.ed_chip_doors"))}
+          ${chip("lights", t("room.ed_chip_lights"))} ${chip("media", t("room.playing"))}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -101,13 +112,6 @@ export class ViRoomCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("room.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("room.ed_chips")}</p>
-          ${chip("presence", t("room.occupied"))} ${chip("windows", t("room.ed_chip_windows"))} ${chip("doors", t("room.ed_chip_doors"))}
-          ${chip("lights", t("room.ed_chip_lights"))} ${chip("media", t("room.playing"))}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
           <button type="button" class="secondary" @click=${() => ["layout", "order", "elements", "width", "chips"].forEach((k) => this.set(k, undefined))}>${t("editor.layout_reset")}</button>
         `;
       }

@@ -12,6 +12,8 @@ const add = (id: string, state: string, attributes: Record<string, unknown> = {}
 add("calendar.rodina", "off", { friendly_name: "Rodina", supported_features: 7 });
 add("calendar.prace", "on", { friendly_name: "Práce", supported_features: 0 });
 add("calendar.svoz", "off", { friendly_name: "Svoz odpadu" });
+add("calendar.jmena", "on", { friendly_name: "Česká jména" });
+add("calendar.svatky", "off", { friendly_name: "Státní svátky" });
 add("calendar.prazdny", "off", { friendly_name: "Prázdný", supported_features: 7 });
 add("sensor.svoz_plast", "1", { friendly_name: "Plast", unit_of_measurement: "d" });
 add("sensor.svoz_papir", "in 5 days", { friendly_name: "Papír" });
@@ -43,6 +45,8 @@ const events: Record<string, { start: string; end: string; summary: string; loca
     { start: day(6), end: day(7), summary: "Bioodpad" },
     { start: day(8), end: day(9), summary: "Sklo" },
   ],
+  "calendar.jmena": Array.from({ length: 60 }, (_, i) => ({ start: day(i - 30), end: day(i - 29), summary: ["Iva", "Blanka", "Svatoslav", "Barbora", "Jitka", "Mikuláš", "Ambrož"][i % 7] })),
+  "calendar.svatky": [{ start: day(1), end: day(2), summary: "2. svátek vánoční" }],
   "calendar.prazdny": [],
 };
 const callWS = async (m: { type: string; target?: { entity_id: string[] } }) => (m.type === "call_service" ? { response: Object.fromEntries((m.target?.entity_id ?? []).map((id) => [id, { events: events[id] ?? [] }])) } : {});
@@ -55,6 +59,7 @@ const cases: [string, Record<string, unknown>][] = [
   ["Minimalistická", { entities: ["calendar.prace"], layout: "minimal" }],
   ["Prázdný kalendář", { entities: ["calendar.prazdny"], week: false }],
   ["Bez kalendáře", {}],
+  ["Měsíc", { layout: "month", week_numbers: true, entities: ["calendar.rodina", "calendar.prace", { entity: "calendar.jmena", name: "Jména", show: "name" }, { entity: "calendar.svatky", show: "holiday" }] }],
 ];
 const grid = document.getElementById("grid")!;
 if (q.get("editor") === "1") {

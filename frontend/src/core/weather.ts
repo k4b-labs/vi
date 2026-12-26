@@ -1,6 +1,7 @@
 // Sdílený díl: počasí (karta Počasí, 8. 12. 2026). Podmínky HA → kreslená ikona Vi, předpověď po hodinách
 // a po dnech (core/forecast.ts), směr větru a údaje do řádku Další hodnoty. Nikdy nevyhodí výjimku.
 import { rawForecast, type ForecastType } from "./forecast";
+import { recall, remember } from "./last-data";
 import type { HomeAssistant } from "./types";
 
 export const CONDITIONS = [
@@ -259,7 +260,7 @@ export class MinuteLoader {
     if (entity !== this.key) {
       this.key = entity;
       this.at = 0;
-      this.list = [];
+      this.list = recall<RainMinute[]>(`minutes|${entity}`) ?? [];
     }
     if (now - this.at >= 5 * 60_000 && hass.states?.[entity]) {
       this.at = now;
@@ -279,6 +280,7 @@ export class MinuteLoader {
       });
       if (entity !== this.key) return;
       this.list = minutePoints(res?.response?.[entity]?.forecast);
+      remember(`minutes|${entity}`, this.list);
       if (this.list.length) this.redraw();
     } catch {
       this.list = [];
@@ -308,9 +310,10 @@ export class WeatherLoader {
     if (entity !== this.key) {
       this.key = entity;
       this.at = 0;
-      this.hours = [];
-      this.daily = [];
-      this.ready = false;
+      const old = recall<{ hours: WeatherPoint[]; daily: WeatherPoint[] }>(`weather|${entity}`);
+      this.hours = old?.hours ?? [];
+      this.daily = old?.daily ?? [];
+      this.ready = !!old;
     }
     const changed = String(hass.states[entity].last_updated ?? "") !== this.seen;
     const wait = (changed ? CHANGED_MS : REFRESH_MS) - (now - this.at);
@@ -338,6 +341,7 @@ export class WeatherLoader {
     this.hours = hourly;
     this.daily = days.length ? days : old.length ? old : hourly;
     this.ready = true;
+    if (this.daily.length) remember(`weather|${entity}`, { hours: this.hours, daily: this.daily });
     // Prázdný výsledek (HA po startu): zkusit znovu za minutu.
     if (!this.daily.length) this.at = Date.now() - REFRESH_MS + 60_000;
     this.redraw();

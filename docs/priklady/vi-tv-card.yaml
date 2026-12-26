@@ -1,0 +1,33 @@
+# Karta Televize (vi-tv-card) – příklady.
+
+# 1. Stačí televize: ovladač, Kodi a YouTube najde Vi samo.
+type: custom:vi-tv-card
+entity: media_player.tv_obyvak
+
+---
+# 2. Touchpad, vlastní tlačítka a kanály z Kodi.
+type: custom:vi-tv-card
+entity: media_player.tv_obyvak
+name: TV Obývací pokoj
+tv:
+  control: pad
+  haptic: true
+  buttons: [back, home, info, ch_down, ch_up]
+channels:
+  show: true
+  next: true
+
+---
+# 3. Dětská televize se zámkem a časovačem.
+type: custom:vi-tv-card
+entity: media_player.tv_deti
+tv:
+  guard:
+    lock: true
+    timer: true
+
+---
+# 4. Dlaždice na malé místo.
+type: custom:vi-tv-card
+entity: media_player.tv_obyvak
+layout: minimal

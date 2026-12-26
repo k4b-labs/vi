@@ -71,9 +71,9 @@ describe("Karta Média – zámek a časovač TV", () => {
   it("kdo smí: přepínač zámku a nabídka délek; zamknout po potvrzení", async () => {
     const h = hassWith({ locked: false, end: 0, minutes: 0, protected: true, can_edit: true, can_timer: true });
     const el = await mount({ tv: { remote: "remote.tv", guard: { lock: true, timer: true, confirm: false } } }, h.hass);
-    expect(h.subscribe).toHaveBeenCalledWith(expect.any(Function), { type: "vi/tv/subscribe", entity_id: "media_player.tv" });
+    expect(h.subscribe).toHaveBeenCalledWith(expect.any(Function), { type: "vi/tv/subscribe", entity_id: "media_player.tv" }, { resubscribe: false });
     const r = el.shadowRoot!;
-    expect(r.querySelector(".tvg-lock b")!.textContent).toBe("Odemčeno");
+    expect(r.querySelector(".tvg-lock b")!.textContent).toBe("Odemknuto");
     (r.querySelector(".tvg-lock .rbtn") as HTMLButtonElement).click();
     await new Promise((x) => setTimeout(x, 0));
     expect(h.ws).toHaveBeenCalledWith({ type: "vi/tv/set", entity_id: "media_player.tv", remote: "remote.tv", locked: true });

@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Utwórz encje dla Kodi (obraz, tytuł, kanał, godziny, następny program…)",
           "support_reminder": "Przypominaj o wsparciu projektu (raz w miesiącu)"
         },
         "data_description": {
+          "kodi_entities": "Vi doda obraz i czujniki do każdego Kodi w Home Assistant. Karta Media pokazuje obraz także bez nich.",
           "support_reminder": "Powiadomienie z linkiem do GitHub Sponsors, najwyżej raz na 30 dni."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Obraz programu"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Teraz odtwarzane"
+      },
+      "kodi_channel": {
+        "name": "Kanał"
+      },
+      "kodi_source": {
+        "name": "Źródło"
+      },
+      "kodi_episode": {
+        "name": "Odcinek"
+      },
+      "kodi_plot": {
+        "name": "Opis"
+      },
+      "kodi_genre": {
+        "name": "Gatunek"
+      },
+      "kodi_year": {
+        "name": "Rok"
+      },
+      "kodi_start": {
+        "name": "Początek programu"
+      },
+      "kodi_end": {
+        "name": "Koniec programu"
+      },
+      "kodi_next_title": {
+        "name": "Następny program"
+      },
+      "kodi_next_start": {
+        "name": "Początek następnego programu"
+      },
+      "kodi_video": {
+        "name": "Rozdzielczość"
+      },
+      "kodi_audio": {
+        "name": "Ścieżka dźwiękowa"
+      },
+      "kodi_subtitle": {
+        "name": "Napisy"
       }
     }
   }

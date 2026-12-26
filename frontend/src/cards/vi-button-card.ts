@@ -2,6 +2,7 @@
 // průzkum docs/vyzkum/tlacitko.md). Dlaždice ikony je stejná jako v záhlaví karet Vi (renderTile),
 // ťuknutí = zapnout / vypnout, podržení = podrobnosti; obojí jde nastavit. Animace podle stavu
 // (switch_rules) rozsvítí kartu, záře kolem karty (aura) jako u ostatních karet.
+import { changedAt } from "../core/last-change";
 import { coverIcon } from "../core/cover-icon";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { ViModeCard, type ModeCardConfig } from "./vi-mode-card";
@@ -12,7 +13,7 @@ import { RunFeedback, runIcon, scriptRunning } from "../parts/run-feedback";
 import { stateText } from "../core/entity-actions";
 import { relTime, valueOf } from "../core/value-items";
 import { pickRule, ruleStyle } from "../core/anim-rules";
-import type { HomeAssistant } from "../core/types";
+import type { HassEntity, HomeAssistant } from "../core/types";
 import { tv } from "../tokens/tokens";
 import { withWidth, type EntityStatus } from "../core/card-base";
 import type { TextSpec } from "../core/text-styles";
@@ -178,7 +179,7 @@ export class ViButtonCard extends ViModeCard {
     const wide = buttonWide(c);
     const state = shows.icon && (shows.state || jammed || (denied && shows.name)) ? html`<span class="bstate" part="state">${value}</span>` : nothing;
     const name = shows.name ? html`<span class="bname" part="title">${title}</span>` : nothing;
-    const extra = this.renderExtra(c, st?.last_changed);
+    const extra = this.renderExtra(c, st);
     const card = html`<div
       class="card btn ${wide ? "wide" : ""} ${outline} ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""} ${ra.cls} ${rf} ${jammed ? "lk-jam" : ""}"
       part="card"
@@ -226,8 +227,8 @@ export class ViButtonCard extends ViModeCard {
   }
 
   /** Kdy se změnil stav a nejvýš dvě Další hodnoty malým písmem (návrh 30, body 9 a 11). */
-  private renderExtra(c: ButtonCardConfig, changed: string | undefined): TemplateResult | typeof nothing {
-    const ago = c.texts?.changed ? relTime(changed, this.hass) : "";
+  private renderExtra(c: ButtonCardConfig, st: HassEntity | undefined): TemplateResult | typeof nothing {
+    const ago = c.texts?.changed ? relTime(changedAt(st, this.hass), this.hass) : "";
     const vals = Array.isArray(c.values) && c.elements?.values !== false ? c.values.filter((v) => v && typeof v === "object").slice(0, 2) : [];
     if (!ago && !vals.length) return nothing;
     return html`${ago ? html`<span class="bago" part="state-changed">${ago}</span>` : nothing}

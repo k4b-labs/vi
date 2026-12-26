@@ -55,6 +55,10 @@ const GROUPS: { key: string; roles: CarRole[] }[] = [
 const clean = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== "")) as T;
 
 export class ViCarCardEditor extends ViCoverCardEditor {
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   private get ac(): CarCardConfig {
     return (this.config ?? {}) as CarCardConfig;
   }
@@ -123,7 +127,7 @@ export class ViCarCardEditor extends ViCoverCardEditor {
     const items: { key: Key; label: string; entity?: string }[] = [
       { key: "picture" as Key, label: this.t("car.picture"), entity: c.entity },
       ...(e.level || e.fuel ? [{ key: "bar" as Key, label: this.t("car.ed_bar"), entity: e.level ?? e.fuel }] : []),
-      ...(e.lock && c.elements?.buttons !== false ? (["lock", "unlock"] as const).map((k) => ({ key: k as Key, label: this.t(`lock.${k}`), entity: e.lock })) : []),
+      ...(e.lock && c.elements?.buttons !== false ? (["unlock", "lock"] as const).map((k) => ({ key: k as Key, label: this.t(`lock.${k}`), entity: e.lock })) : []),
       ...carActions(c, e).map((a) => ({ key: a as Key, label: this.t(`car.act_${a}`), entity: e[a === "charge" ? "charge_switch" : a] })),
     ];
     if (!items.length) return nothing;
@@ -454,8 +458,9 @@ export class ViCarCardEditor extends ViCoverCardEditor {
           ${e.climate ? this.climatePresetsBlock() : nothing}
           ${e.limit ? this.limitPresetsBlock() : nothing}
           ${e.charging || e.plug || e.charge_mode ? this.chargeModesBlock() : nothing}
-          ${this.valuesBlock()}`;
-      case "layout": {
+          ${this.blocksBlock()}`;
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const layout = (c.layout as string | undefined) ?? "normal";
         const small = layout === "compact" || layout === "minimal";
@@ -464,42 +469,6 @@ export class ViCarCardEditor extends ViCoverCardEditor {
         const sw = (k: string, label: string) => switchField({ label, checked: el(k) !== false && !(el(k) === undefined && offByLayout.includes(k)), onChange: (v) => this.set(`elements.${k}`, v ? (offByLayout.includes(k) ? true : undefined) : false) });
         const seg = <T extends string>(label: string, value: T, options: [T, string][], on: (v: T) => void) => segmentedField<T>({ label, ess: label === t("editor.layout"), value, options: options.map(([v, l]) => ({ value: v, label: l })), onChange: on });
         return html`
-          ${this.widthField()}
-          ${seg(
-            t("editor.layout"),
-            layout,
-            [
-              ["normal", t("editor.layout_normal")],
-              ["overview", t("car.layout_overview")],
-              ["stats", t("car.layout_stats")],
-              ["compact", t("editor.layout_compact")],
-              ["minimal", t("editor.layout_minimal")],
-            ],
-            (v) => this.set("layout", v === "normal" ? undefined : v),
-          )}
-          <span class="hint">${t("car.layout_hint")}</span>
-          ${small ? nothing : this.renderOrder()}
-          ${small
-            ? nothing
-            : html`<details class="subsec">
-                  <summary><span>${t("car.picture")}</span></summary>
-                  ${sw("picture", t("car.picture"))}
-                  ${el("picture") !== false
-                    ? html`${numberField({ label: t("car.ed_picture_width"), value: c.picture_width, min: 30, max: 130, step: 5, placeholder: 100, onChange: (v) => this.set("picture_width", v) })}
-                        ${numberField({ label: t("car.ed_picture_size"), value: c.picture_size, min: 60, max: 600, step: 10, placeholder: 260, onChange: (v) => this.set("picture_size", v) })}
-                        ${seg(t("car.ed_align"), c.picture_align ?? "center", [["left", t("car.ed_left")], ["center", t("car.ed_center")], ["right", t("car.ed_right")]], (v) => this.set("picture_align", v === "center" ? undefined : v))}
-                        ${numberField({ label: t("car.ed_offset"), value: c.picture_offset, min: -200, max: 200, step: 4, placeholder: 0, onChange: (v) => this.set("picture_offset", v) })}
-                        ${switchField({ label: t("car.ed_fx"), checked: c.picture_fx === true, hint: t("car.ed_fx_hint"), onChange: (v) => this.set("picture_fx", v ? true : undefined) })}
-                        ${switchField({ label: t("car.ed_cable"), checked: c.cable_anim !== false, hint: t("car.ed_cable_hint"), onChange: (v) => this.set("cable_anim", v ? undefined : false) })}`
-                    : nothing}
-                </details>
-                ${seg(t("car.top_view"), c.top_view ?? "auto", [["auto", t("car.ed_top_auto")], ["below", t("car.ed_top_below")], ["instead", t("car.ed_top_instead")], ["off", t("car.ed_no")]], (v) => this.set("top_view", v === "auto" ? undefined : v))}
-                ${e.level || e.fuel ? seg(t("car.ed_bar"), c.bar_style ?? "thin", [["thin", t("car.ed_thin")], ["wide", t("car.ed_wide")]], (v) => this.set("bar_style", v === "thin" ? undefined : v)) : nothing}
-                ${seg(t("car.ed_buttons_layout"), c.buttons_layout ?? "rows", [["rows", t("car.ed_rows")], ["tiles", t("car.ed_tiles")]], (v) => this.set("buttons_layout", v === "rows" ? undefined : v))}
-                ${e.charging || e.plug ? seg(t("car.ed_charge_style"), c.charge_style ?? "line", [["line", t("car.ed_line")], ["panel", t("car.ed_panel")]], (v) => this.set("charge_style", v === "line" ? undefined : v)) : nothing}
-                ${e.map ? seg(t("car.map"), c.map_show ?? "hidden", [["chip", t("car.ed_map_chip")], ["card", t("car.ed_map_card")], ["hidden", t("car.ed_hidden")]], (v) => this.set("map_show", v === "hidden" ? undefined : v)) : html`<span class="hint">${t("car.ed_map_hint")}</span>`}
-                ${this.statsBlock()}`}
-          <p class="group-title">${t("editor.elements")}</p>
           ${e.lock ? sw("buttons", t("car.lock_buttons")) : nothing}
           ${e.lock && !small && c.buttons_layout !== "tiles"
             ? html`${seg(t("cover.buttons_show"), c.buttons_show ?? "both", [["both", t("cover.show_both")], ["icon", t("cover.show_icon")], ["text", t("cover.show_text")]], (v) => this.set("buttons_show", v === "both" ? undefined : v))}
@@ -534,6 +503,52 @@ export class ViCarCardEditor extends ViCoverCardEditor {
                     ${c.values_style === "chips" ? nothing : this.valuesLayoutFields()}`
                 : nothing}`}
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        const layout = (c.layout as string | undefined) ?? "normal";
+        const small = layout === "compact" || layout === "minimal";
+        // Části, které podoba sama vypíná (stejný seznam jako setConfig karty); zapnutí se proto zapíše jako true.
+        const offByLayout = (Object.hasOwn(CAR_LAYOUT_OFF, layout) ? CAR_LAYOUT_OFF[layout] : []);
+        const sw = (k: string, label: string) => switchField({ label, checked: el(k) !== false && !(el(k) === undefined && offByLayout.includes(k)), onChange: (v) => this.set(`elements.${k}`, v ? (offByLayout.includes(k) ? true : undefined) : false) });
+        const seg = <T extends string>(label: string, value: T, options: [T, string][], on: (v: T) => void) => segmentedField<T>({ label, ess: label === t("editor.layout"), value, options: options.map(([v, l]) => ({ value: v, label: l })), onChange: on });
+        return html`
+          ${this.widthField()}
+          ${seg(
+            t("editor.layout"),
+            layout,
+            [
+              ["normal", t("editor.layout_normal")],
+              ["overview", t("car.layout_overview")],
+              ["stats", t("car.layout_stats")],
+              ["compact", t("editor.layout_compact")],
+              ["minimal", t("editor.layout_minimal")],
+            ],
+            (v) => this.set("layout", v === "normal" ? undefined : v),
+          )}
+          <span class="hint">${t("car.layout_hint")}</span>
+          ${small
+            ? nothing
+            : html`<details class="subsec">
+                  <summary><span>${t("car.picture")}</span></summary>
+                  ${sw("picture", t("car.picture"))}
+                  ${el("picture") !== false
+                    ? html`${numberField({ label: t("car.ed_picture_width"), value: c.picture_width, min: 30, max: 130, step: 5, placeholder: 100, onChange: (v) => this.set("picture_width", v) })}
+                        ${numberField({ label: t("car.ed_picture_size"), value: c.picture_size, min: 60, max: 600, step: 10, placeholder: 260, onChange: (v) => this.set("picture_size", v) })}
+                        ${seg(t("car.ed_align"), c.picture_align ?? "center", [["left", t("car.ed_left")], ["center", t("car.ed_center")], ["right", t("car.ed_right")]], (v) => this.set("picture_align", v === "center" ? undefined : v))}
+                        ${numberField({ label: t("car.ed_offset"), value: c.picture_offset, min: -200, max: 200, step: 4, placeholder: 0, onChange: (v) => this.set("picture_offset", v) })}
+                        ${switchField({ label: t("car.ed_fx"), checked: c.picture_fx === true, hint: t("car.ed_fx_hint"), onChange: (v) => this.set("picture_fx", v ? true : undefined) })}
+                        ${switchField({ label: t("car.ed_cable"), checked: c.cable_anim !== false, hint: t("car.ed_cable_hint"), onChange: (v) => this.set("cable_anim", v ? undefined : false) })}`
+                    : nothing}
+                </details>
+                ${seg(t("car.top_view"), c.top_view ?? "auto", [["auto", t("car.ed_top_auto")], ["below", t("car.ed_top_below")], ["instead", t("car.ed_top_instead")], ["off", t("car.ed_no")]], (v) => this.set("top_view", v === "auto" ? undefined : v))}
+                ${e.level || e.fuel ? seg(t("car.ed_bar"), c.bar_style ?? "thin", [["thin", t("car.ed_thin")], ["wide", t("car.ed_wide")]], (v) => this.set("bar_style", v === "thin" ? undefined : v)) : nothing}
+                ${seg(t("car.ed_buttons_layout"), c.buttons_layout ?? "rows", [["rows", t("car.ed_rows")], ["tiles", t("car.ed_tiles")]], (v) => this.set("buttons_layout", v === "rows" ? undefined : v))}
+                ${e.charging || e.plug ? seg(t("car.ed_charge_style"), c.charge_style ?? "line", [["line", t("car.ed_line")], ["panel", t("car.ed_panel")]], (v) => this.set("charge_style", v === "line" ? undefined : v)) : nothing}
+                ${e.map ? seg(t("car.map"), c.map_show ?? "hidden", [["chip", t("car.ed_map_chip")], ["card", t("car.ed_map_card")], ["hidden", t("car.ed_hidden")]], (v) => this.set("map_show", v === "hidden" ? undefined : v)) : html`<span class="hint">${t("car.ed_map_hint")}</span>`}
+                ${this.statsBlock()}`}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

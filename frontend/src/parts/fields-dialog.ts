@@ -9,6 +9,10 @@ import type { HassServiceField, HomeAssistant } from "../core/types";
 
 export interface ScriptField extends HassServiceField {
   key: string;
+  /** Pole je vidět (a počítá se), jen když to platí pro ostatní hodnoty (např. konec opakování). */
+  when?: (values: Record<string, unknown>) => boolean;
+  /** Ovládání přes celou šířku okna pod názvem. */
+  wide?: boolean;
 }
 
 /** Pole skriptu (jen ta, která jde vyplnit; skrytá pole „advanced“ se nepočítají zvlášť). */
@@ -64,7 +68,8 @@ export class FieldsController extends ConfirmController {
     this.values = Object.fromEntries(fields.map((f) => [f.key, fieldStart(f, data)]));
     const ok = await this.ask(title);
     if (!ok) return undefined;
-    return Object.fromEntries(Object.entries(this.values).filter(([, v]) => !empty(v)));
+    const seen = new Set(this.visible.map((f) => f.key));
+    return Object.fromEntries(Object.entries(this.values).filter(([k, v]) => seen.has(k) && !empty(v)));
   }
 
   setValue(key: string, v: unknown, host: { requestUpdate(): void }): void {
@@ -72,9 +77,14 @@ export class FieldsController extends ConfirmController {
     host.requestUpdate();
   }
 
+  /** Pole, která jsou právě vidět. */
+  get visible(): ScriptField[] {
+    return this.fields.filter((f) => !f.when || f.when(this.values));
+  }
+
   /** Povinná pole vyplněná. */
   get valid(): boolean {
-    return this.fields.every((f) => !f.required || !empty(this.values[f.key]));
+    return this.visible.every((f) => !f.required || !empty(this.values[f.key]));
   }
 }
 
@@ -96,8 +106,8 @@ export function renderFieldsDialog(
     >
       <p id="fields-title" part="confirm-text">${c.text}</p>
       <div class="fgrid" part="fields">
-        ${c.fields.map(
-          (f) => html`<div class="frow" part="field">
+        ${c.visible.map(
+          (f) => html`<div class="frow ${f.wide ? "wide" : ""}" part="field">
             <span class="fname">${f.name || f.key}${f.required ? html`<b aria-hidden="true"> *</b>` : nothing}</span>
             <span class="fctl">${renderField(f, c.values[f.key])}</span>
           </div>`,

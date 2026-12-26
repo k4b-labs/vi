@@ -35,6 +35,8 @@ export interface WeatherCardConfig extends ModeCardConfig {
   days?: number;
   /** Hodiny i dny pod sebou (výchozí), nebo přepínač Hodiny | Dny. */
   forecast_view?: "both" | "switch";
+  /** Co je v přepínači vlevo a ukáže se první (výchozí hodiny). */
+  forecast_first?: "hourly" | "daily";
   /** Přepínač Hodiny / Dny: samo střídat po N sekundách (nástěnný tablet); ťuknutí odpočet obnoví. */
   forecast_cycle?: number;
   /** Dny po řádcích (výchozí), po sloupcích jako hodiny (koment 607), nebo graf (návrh 43). */
@@ -133,6 +135,14 @@ export class ViWeatherCard extends ViModeCard {
     } as WeatherCardConfig);
     this.day = undefined;
     this.hour = undefined;
+    // Jen při změně volby, ať jiná úprava v editoru záložku nepřepne.
+    if (this.tabs()[0] !== this.first) this.tab = this.first = this.tabs()[0];
+  }
+
+  private first: "hourly" | "daily" = "hourly";
+
+  private tabs(): ("hourly" | "daily")[] {
+    return this.wc.forecast_first === "daily" ? ["daily", "hourly"] : ["hourly", "daily"];
   }
 
   private get wc(): WeatherCardConfig {
@@ -207,9 +217,14 @@ export class ViWeatherCard extends ViModeCard {
     this.cycleEvery = 0;
   }
 
+  /** Předpověď před vykreslením: nový náhled v editoru začne posledními daty a neproblikne (koment O303). */
+  protected willUpdate(changed: PropertyValues): void {
+    super.willUpdate?.(changed);
+    this.loader.update(this.hass, this.wc.entity);
+  }
+
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
-    this.loader.update(this.hass, this.wc.entity);
     this.syncCycle();
     this.toggleAttribute("anim-icon", this.wc.animated_icon === true);
     this.fitStrips();
@@ -226,7 +241,8 @@ export class ViWeatherCard extends ViModeCard {
           const total = Number(body.style.getPropertyValue("--_n")) || 1;
           const need = parseFloat(body.style.getPropertyValue("--_col")) || 44;
           const shown = Math.max(1, Math.min(total, Math.floor(width / need)));
-          body.style.width = `${(width / shown) * total}px`;
+          // V procentech: clientWidth je zaokrouhlený a graf by na telefonu o zlomek pixelu přetekl.
+          body.style.width = `${(100 * total) / shown}%`;
         }
         if (track.dataset.shown !== track.dataset.key) {
           track.dataset.shown = track.dataset.key;
@@ -415,10 +431,6 @@ export class ViWeatherCard extends ViModeCard {
 
   protected defaultPresets(): ActionItem[] {
     return [];
-  }
-
-  protected presetsOnBg(): boolean {
-    return true;
   }
 
   protected sectionDefaults(): CardSection[] {
@@ -864,7 +876,7 @@ export class ViWeatherCard extends ViModeCard {
         this.requestUpdate();
       };
       return html`${this.segment(
-        (["hourly", "daily"] as const).map((k) => ({ label: this.t(`weather.tab_${k}`), active: this.tab === k, pick: () => pick(k) })),
+        this.tabs().map((k) => ({ label: this.t(`weather.tab_${k}`), active: this.tab === k, pick: () => pick(k) })),
         this.t("weather.forecast"),
       )}
       ${this.tab === "hourly" ? this.renderHours() : this.renderDays()}${this.loadingNote()}`;
@@ -899,6 +911,10 @@ export class ViWeatherCard extends ViModeCard {
       }
       .wx-graph .wx-track {
         display: block;
+      }
+      /* Sloupce drží krok s čárou grafu, dotyková plocha je celý sloupec. */
+      .wx-graph .wx-dcol {
+        min-width: 0;
       }
       .wx-graph .wx-cols > * {
         scroll-snap-align: start;
@@ -1031,6 +1047,11 @@ export class ViWeatherCard extends ViModeCard {
       }
       .wx-track > * {
         scroll-snap-align: start;
+      }
+      /* Co se vejde celé, není posuvný pás: Chrome na telefonu by ho dal do vlastní vrstvy a občas ji vykreslil
+         jen zčásti (prázdná předpověď po dnech, 26. 12. 2026). */
+      .wx-scroll:not(.more) .wx-track {
+        overflow: hidden;
       }
       .wx-scroll.wrap .wx-track {
         grid-auto-flow: row;

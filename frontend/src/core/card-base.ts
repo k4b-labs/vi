@@ -6,6 +6,8 @@
 // - překreslí se jen při změně entit, které karta sleduje
 // - volání služeb bezpečně, s vrácením držené hodnoty při chybě
 // - přizpůsobení z YAML: style: (tokeny jen této karty) a css: (vlastní CSS)
+import { CHANGED_AT_EVENT, takeRelTime } from "./last-change";
+import { addIconCard, removeIconCard, withTileIcon } from "./shown-icon";
 import { markExplicitIcons } from "./explicit-icons";
 import { guardScrollers } from "../parts/hscroll";
 import { LIGHT_FADE_S, liveSend } from "../parts/live";
@@ -75,6 +77,34 @@ export function autoColumns(needPx: number, min: CardWidth = "quarter"): number 
 /** Odhad šířky textu v px (průměrná šířka znaku podle velikosti písma). */
 export const textPx = (text: string | undefined, fontPx = 15): number => (text ?? "").length * fontPx * 0.58;
 
+let measurer: CanvasRenderingContext2D | null | undefined;
+let measureFamily = "";
+const measured = new Map<string, number>();
+
+/** Skutečná šířka textu v px písmem karty; bez plátna (testy) odhad textPx. */
+export function measureText(text: string, fontPx: number, el?: Element, weight = 400): number {
+  if (measurer === undefined) {
+    try {
+      measurer = document.createElement("canvas").getContext?.("2d") ?? null;
+    } catch {
+      measurer = null;
+    }
+  }
+  if (!measurer) return textPx(text, fontPx);
+  if (!measureFamily && el?.isConnected) measureFamily = getComputedStyle(el).fontFamily;
+  const font = `${weight} ${fontPx}px ${measureFamily || "sans-serif"}`;
+  const key = `${font}|${text}`;
+  let w = measured.get(key);
+  if (w === undefined) {
+    measurer.font = font;
+    w = measurer.measureText(text).width;
+    if (!(w >= 0)) return textPx(text, fontPx);
+    if (measured.size > 2000) measured.clear();
+    measured.set(key, w);
+  }
+  return w;
+}
+
 /** Je karta v náhledu editoru karty HA (dialog úprav)? Prochází nahoru i přes shadow DOM. */
 export function inEditorPreview(el: Element): boolean {
   let node: Node | null = el;
@@ -113,6 +143,9 @@ export function codeError(err: unknown): "code_required" | "invalid_code" | "cod
   if (key === "add_default_code" || /doesn't match pattern/i.test(msg)) return "code_format";
   return "";
 }
+
+/** Karta ve skupině se překreslila (parts skupiny: vi-stack-card.ts). */
+export const STACK_EVENT = "vi-stack-card-updated";
 
 export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConfig> extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -261,6 +294,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    takeRelTime();
     this.lastStates.clear();
     this.lastLang = this.hass?.locale?.language ?? this.hass?.language;
     for (const id of this.allWatched()) if (id) this.lastStates.set(id, this.hass?.states?.[id]);
@@ -299,12 +333,30 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
 
   private onTokens = () => this.requestUpdate();
 
+  /** Ikona právě vykreslená v záhlaví (editor ji ukáže v poli Ikona, koment O192). */
+  shownIcon?: string;
+
+  shownIconConfig(): C | undefined {
+    return this.config;
+  }
+
+  /** Obnovení textu „před 5 min“. */
+  private agoTimer?: number;
+
+  /** Historie upřesnila, kdy se stav změnil (core/last-change.ts). */
+  private onChangedAt = (e: Event): void => {
+    if (this.lastStates.has((e as CustomEvent<string>).detail)) this.requestUpdate();
+  };
+
   connectedCallback(): void {
     super.connectedCallback();
+    addIconCard(this);
     // V náhledu editoru HA bez rozmazaného skla: Chrome ho v dialogu přepočítává při každém
     // překreslení (i při najetí myší na odkaz) a karta problikává (22. 11. 2026).
     this.toggleAttribute("data-in-editor", inEditorPreview(this));
     window.addEventListener(TOKENS_EVENT, this.onTokens);
+    window.addEventListener(CHANGED_AT_EVENT, this.onChangedAt);
+    if (this.hasUpdated) this.requestUpdate();
     for (const k of DENIED_EVENTS) this.addEventListener(k, this.onDenied, true);
   }
 
@@ -367,7 +419,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     if (this.configError) return this.renderMessage(this.t(this.configError));
     try {
       const fonts = this.textStyles();
-      return html`${fonts ? html`<style .textContent=${fonts}></style>` : ""}${this.auraOutside() ? this.renderAura() : ""}${this.renderCard()}`;
+      return html`${fonts ? html`<style .textContent=${fonts}></style>` : ""}${this.auraOutside() ? this.renderAura() : ""}${withTileIcon(this, () => this.renderCard())}`;
     } catch (err) {
       console.error("Vi:", err);
       return this.renderMessage(this.t("card.error_render"));
@@ -404,8 +456,12 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
 
   /** Přizpůsobení z YAML: tokeny karty (style:) a vlastní CSS (css:). */
   protected updated(changed: PropertyValues): void {
+    window.clearTimeout(this.agoTimer);
+    if (takeRelTime() && this.isConnected) this.agoTimer = window.setTimeout(() => this.requestUpdate(), 30_000);
     // Vodorovně posuvné pásy: ochrana proti posunutí při rolování stránky (koment 612).
     guardScrollers(this.renderRoot);
+    // Skupina Vi podle toho rozsvítí svou záři (koment O311).
+    if (this.hasAttribute("data-in-stack")) this.dispatchEvent(new CustomEvent(STACK_EVENT));
     if (!changed.has("config") || !this.config) return;
     const c = this.config as C & { css?: unknown };
     applyCustomCss(this.renderRoot as ShadowRoot, sanitizeCss(c.css));
@@ -413,8 +469,11 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    removeIconCard(this);
     window.removeEventListener(TOKENS_EVENT, this.onTokens);
+    window.removeEventListener(CHANGED_AT_EVENT, this.onChangedAt);
     for (const k of DENIED_EVENTS) this.removeEventListener(k, this.onDenied, true);
     window.clearTimeout(this.holdTimer);
+    window.clearTimeout(this.agoTimer);
   }
 }

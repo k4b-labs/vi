@@ -2,9 +2,11 @@
 // dlaždice s náhledem („ne jen seznam vypínačů“), podrobné hodnoty jsou v rozbalovacím
 // bloku „Podrobně“ (režim Pokročilý z DESIGN.md). Vše pracuje s návrhem vrstvy (draft), uloží
 // se až tlačítkem Uložit.
+import { plainRange } from "../parts/slider";
 import { html, nothing, type TemplateResult } from "lit";
 import { TOKEN_DEFAULTS, type TokenName } from "../tokens/tokens";
 import { renderPalettes } from "../editor/palettes";
+import { PALETTE_KEYS } from "../tokens/palettes";
 import { renderIconSettings } from "../editor/icon-settings";
 import { renderControlSettings } from "../editor/control-settings";
 import { shadowField, tokenField } from "../editor/fields";
@@ -20,7 +22,16 @@ export interface PanelCtx {
   inherited: (n: TokenName) => string;
   t: (key: string, vars?: Record<string, string>) => string;
   set: (next: Record<string, string>) => void;
+  /** Při úpravě výchozího vzhledu: můj vzhled, který má u mě přednost. */
+  mine?: Record<string, string>;
+  editMine?: () => void;
 }
+
+/** Upozornění, že volbu výchozího vzhledu u mě přebíjí můj vzhled (jinak změna „nic nedělá“, O260, O262). */
+const mineWins = (c: PanelCtx, names: readonly string[]) =>
+  c.mine && names.some((n) => c.mine?.[n] !== undefined)
+    ? html`<div class="row mine-wins"><span class="hint warn">${c.t("panel2.mine_wins")}</span><button type="button" class="pill" @click=${c.editMine}>${c.t("layers.mine")}</button></div>`
+    : nothing;
 
 /** Nastaví nebo smaže (undefined) několik tokenů najednou. */
 function patch(c: PanelCtx, values: Partial<Record<TokenName, string | undefined>>): void {
@@ -187,18 +198,14 @@ function background(c: PanelCtx): TemplateResult {
     ${kind !== "theme"
       ? html`<div class="field">
           <label class="label" for="vi-bg-dim">${c.t("panel2.bg_dim")}: ${Math.round(dim * 100)} %</label>
-          <input
-            id="vi-bg-dim"
-            type="range"
-            min="0"
-            max="80"
-            step="5"
-            .value=${String(Math.round(dim * 100))}
-            @change=${(e: Event) => {
-              const n = Number((e.target as HTMLInputElement).value) / 100;
-              patch(c, { "page-bg-dim": n > 0 ? String(n) : undefined });
-            }}
-          />
+          ${plainRange({
+            id: "vi-bg-dim",
+            min: 0,
+            max: 80,
+            step: 5,
+            value: Math.round(dim * 100),
+            onCommit: (v) => patch(c, { "page-bg-dim": v > 0 ? String(v / 100) : undefined }),
+          })}
         </div>`
       : nothing}
   `;
@@ -209,7 +216,7 @@ export function renderLookTab(c: PanelCtx): TemplateResult {
   const surfacePrev = (mode: "solid" | "glass") =>
     html`<span class="surf ${mode}"><span class="surf-card"></span></span>`;
   return html`
-    ${block("", "", renderPalettes({ style: c.draft, t: c.t, setStyle: c.set }))}
+    ${block("", "", html`${renderPalettes({ style: c.draft, t: c.t, setStyle: c.set })}${mineWins(c, PALETTE_KEYS)}`)}
     ${block(
       c.t("surface.title"),
       c.t("surface.hint"),
@@ -234,7 +241,15 @@ export function renderLookTab(c: PanelCtx): TemplateResult {
         })}</div>
       `,
     )}
-    ${block(c.t("panel2.background"), c.t("panel2.background_hint"), background(c))}
+    ${block(c.t("panel2.background"), c.t("panel2.background_hint"), html`${background(c)}${mineWins(c, ["page-bg"])}`)}
+    ${block(
+      c.t("panel2.ha_theme"),
+      c.t("panel2.ha_theme_hint"),
+      html`${presets(c, c.t("panel2.ha_theme"), [
+        { id: "ha_theme_off", tokens: { "ha-theme": undefined } },
+        { id: "ha_theme_on", tokens: { "ha-theme": "on" } },
+      ])}${mineWins(c, ["ha-theme"])}`,
+    )}
     ${block(
       c.t("panel2.colors"),
       c.t("panel2.colors_hint"),
@@ -290,23 +305,21 @@ function densitySlider(c: PanelCtx): TemplateResult {
   pos = Math.round(pos / 5) * 5;
   return html`<div class="field">
     <label class="label" for="vi-density">${c.t("panel2.density_fine")}: ${Math.round((card / 18) * 100)} %</label>
-    <input
-      id="vi-density"
-      type="range"
-      min="0"
-      max="100"
-      step="5"
-      list="vi-density-marks"
-      .value=${String(pos)}
-      @change=${(e: Event) => {
-        const p = Number((e.target as HTMLInputElement).value);
+    ${plainRange({
+      id: "vi-density",
+      min: 0,
+      max: 100,
+      step: 5,
+      list: "vi-density-marks",
+      value: pos,
+      onCommit: (p) => {
         const px = (n: number) => `${Math.round(n * 2) / 2}px`;
         patch(
           c,
           resolved(c, Object.fromEntries(Object.entries(DENSITY).map(([k, arr]) => [k, p === 50 ? undefined : px(densityAt(p, arr))])) as Partial<Record<TokenName, string | undefined>>),
         );
-      }}
-    />
+      },
+    })}
     <datalist id="vi-density-marks"><option value="25"></option><option value="50"></option><option value="75"></option></datalist>
   </div>`;
 }
@@ -403,6 +416,14 @@ export function renderBehaviorTab(c: PanelCtx): TemplateResult {
       presets(c, c.t("panel2.confirm"), [
         { id: "confirm_card", tokens: { "confirm-sensitive": undefined } },
         { id: "confirm_always", tokens: { "confirm-sensitive": "always" } },
+      ]),
+    )}
+    ${block(
+      c.t("panel2.touch"),
+      c.t("panel2.touch_hint"),
+      presets(c, c.t("panel2.touch"), [
+        { id: "touch_normal", tokens: { "size-touch": undefined } },
+        { id: "touch_large", tokens: { "size-touch": "52px" } },
       ]),
     )}
     ${block(

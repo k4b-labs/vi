@@ -65,7 +65,7 @@ Behaviour → *Only selected people can control it* and tick the Home Assistant 
 
 ## Own labels between parts
 
-Layout → *Order of card parts* → *Add label*: text, font, size and colour; drag it with ⠿ where you need it. The other parts stay where they were. Available for every card with *Order of card parts*. In YAML:
+Content → Card elements → *Order of card parts* → *Add label*: text, font, size and colour; drag it with ⠿ where you need it. The other parts stay where they were. Available for every card with *Order of card parts*. In YAML:
 
 ```yaml
 captions:
@@ -131,6 +131,8 @@ status:
   - { kind: custom, entity: binary_sensor.window, name: Window open, show: active }  # active / always
 status_pos: top                       # top / bottom / left / right
 ```
+
+`state` can also be a comparison: `"< 20"`, `">= 5"`, `"!= ok"` (in the editor *Active when* → is less than… and the value).
 
 Each card offers only the kinds that suit it.
 
@@ -244,7 +246,7 @@ Chování → *Ovládat smí jen vybraní* a zaškrtni uživatele HA (v YAML `al
 
 ## Vlastní popisky mezi částmi
 
-Rozložení → *Pořadí částí* → *Přidat popisek*: text, písmo, velikost a barva; úchytem ⠿ ho přetáhneš, kam potřebuješ. Ostatní části zůstanou, kde byly. Volbu má každá karta s *Pořadím částí*. V YAML:
+Obsah → Prvky karty → *Pořadí částí* → *Přidat popisek*: text, písmo, velikost a barva; úchytem ⠿ ho přetáhneš, kam potřebuješ. Ostatní části zůstanou, kde byly. Volbu má každá karta s *Pořadím částí*. V YAML:
 
 ```yaml
 captions:
@@ -310,6 +312,8 @@ status:
   - { kind: custom, entity: binary_sensor.okno, name: Otevřené okno, show: active }   # active / always
 status_pos: top                       # top / bottom / left / right
 ```
+
+`state` může být i porovnání: `"< 20"`, `">= 5"`, `"!= ok"` (v editoru *Kdy je aktivní* → je menší než… a Hodnota).
 
 Každá karta nabízí jen druhy, které se k ní hodí.
 

@@ -16,6 +16,10 @@ import { entityArea, entityName } from "../core/entity-filter";
 import { defaultWeatherValues } from "../core/weather";
 
 export class ViWeatherCardEditor extends ViModeCardEditor {
+  protected presetsLayoutDefault(): "rows" | "inline" {
+    return "inline";
+  }
+
   private get wc(): WeatherCardConfig {
     return (this.config ?? {}) as WeatherCardConfig;
   }
@@ -72,7 +76,7 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
         ${textField({ label: this.t("weather.ed_icon_folder"), value: c.icon_folder, placeholder: "/local/pocasi", hint: this.t("weather.ed_icon_folder_hint"), onChange: (v) => this.set("icon_folder", v || undefined) })}`;
     }
     // Čáry a šířka hodnot jsou u přepínače Další hodnoty (koment 608), na konci sekce zůstane jen zbytek.
-    return id === "layout" && this.wc.layout !== "minimal" ? nothing : super.sectionExtra(id);
+    return id === "parts" ? nothing : super.sectionExtra(id);
   }
 
   protected extraGestureParts(): { id: CardPart; def: string }[] {
@@ -128,6 +132,7 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
           <span class="hint">${t("weather.ed_radar_hint")}</span>
           ${entityField({ hass: this.hass, label: t("weather.ed_minutes"), value: c.minutes_entity, domains: ["weather", "sensor"], onChange: (v) => this.set("minutes_entity", v || undefined) })}
           <span class="hint">${t("weather.ed_minutes_hint")}</span>
+          ${c.minutes_entity?.startsWith("weather.") && (this.hass as { entities?: Record<string, { platform?: string } | undefined> } | undefined)?.entities?.[c.minutes_entity]?.platform !== "openweathermap" ? html`<span class="hint warn">${t("weather.ed_minutes_none")}</span>` : nothing}
         `;
       case "content": {
         const st = this.hass?.states?.[c.entity ?? ""];
@@ -178,6 +183,14 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
                   },
                 })}
                 ${c.forecast_view === "switch" && hourly && daily
+                  ? segmentedField<"hourly" | "daily">({
+                      label: t("weather.ed_first"),
+                      value: c.forecast_first === "daily" ? "daily" : "hourly",
+                      options: (["hourly", "daily"] as const).map((v) => ({ value: v, label: t(`weather.tab_${v}`) })),
+                      onChange: (v) => this.set("forecast_first", v === "daily" ? v : undefined),
+                    })
+                  : nothing}
+                ${c.forecast_view === "switch" && hourly && daily
                   ? numberField({ label: t("weather.ed_cycle"), hint: t("weather.ed_cycle_hint"), value: c.forecast_cycle, placeholder: t("weather.cycle_off"), min: 0, max: 3600, step: 5, onChange: (v) => this.set("forecast_cycle", v && v >= 5 ? v : undefined) })
                   : nothing}
                 ${hourly
@@ -216,9 +229,25 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
           ${numberField({ label: t("weather.ed_decimals"), value: c.decimals, placeholder: "0", min: 0, max: 2, step: 1, onChange: (v) => this.set("decimals", v || undefined) })}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const element = (k: string, label: string, hint?: string) => switchField({ label: t(label), checked: el(k) !== false, hint: hint ? t(hint) : undefined, onChange: (v) => this.set(`elements.${k}`, v ? undefined : false) });
+        return html`
+          ${c.layout === "minimal" ? nothing : element("temp", "weather.text_temp")}
+          ${element("rain_note", "weather.el_rain_note", "weather.el_rain_note_hint")}
+          ${c.layout === "compact" ? element("daily", "weather.daily") : nothing}
+          ${small ? nothing : element("rain", "weather.el_rain")}
+          ${!small && el("hourly") !== false ? element("hour_tap", "weather.el_hour_tap", "weather.el_hour_tap_hint") : nothing}
+          ${small ? nothing : switchField({ label: t("weather.el_sun"), checked: el("sun") === true, onChange: (v) => this.set("elements.sun", v ? true : undefined) })}
+          ${!small && c.radar_entity ? element("map", "weather.radar") : nothing}
+          ${c.layout !== "minimal" && this.valueItems().length ? element("values", "editor.values_title") : nothing}
+          ${c.layout !== "minimal" && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
+          ${switchField({ label: t("photo.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -231,18 +260,6 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
             ],
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
-          ${small ? nothing : this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${c.layout === "minimal" ? nothing : element("temp", "weather.text_temp")}
-          ${element("rain_note", "weather.el_rain_note", "weather.el_rain_note_hint")}
-          ${c.layout === "compact" ? element("daily", "weather.daily") : nothing}
-          ${small ? nothing : element("rain", "weather.el_rain")}
-          ${!small && el("hourly") !== false ? element("hour_tap", "weather.el_hour_tap", "weather.el_hour_tap_hint") : nothing}
-          ${small ? nothing : switchField({ label: t("weather.el_sun"), checked: el("sun") === true, onChange: (v) => this.set("elements.sun", v ? true : undefined) })}
-          ${!small && c.radar_entity ? element("map", "weather.radar") : nothing}
-          ${c.layout !== "minimal" && this.valueItems().length ? element("values", "editor.values_title") : nothing}
-          ${c.layout !== "minimal" && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
-          ${switchField({ label: t("photo.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

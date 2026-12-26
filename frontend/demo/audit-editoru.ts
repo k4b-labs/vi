@@ -23,6 +23,8 @@ const extra: Record<string, Record<string, unknown>> = {
 };
 /** ?podoba=minimal: editory v dané podobě (nabízí jen to, co se uplatní). */
 const podoba = new URLSearchParams(location.search).get("podoba");
+/** ?uroven=basic: osnova v dané úrovni editoru (výchozí Pokročilé = vše). */
+const uroven = new URLSearchParams(location.search).get("uroven") ?? "advanced";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function roots(n: Node, out: (Element | ShadowRoot)[] = []): (Element | ShadowRoot)[] { return out; }
@@ -58,7 +60,9 @@ async function openAll(ed: HTMLElement) {
 function outline(ed: HTMLElement): string[] {
   const lines: string[] = [];
   for (const e of walk(ed)) {
-    if (e.closest?.("[hidden]")) continue;
+    if (e.closest?.("[hidden], [data-lh]")) continue;
+    // ?uroven=basic: pole skrytá úrovní (styl display: none) do osnovy nepatří.
+    if (uroven !== "advanced" && !(e as HTMLElement).getClientRects().length) continue;
     if (e.classList.contains("sec-title")) lines.push(`# ${txt(e)}`);
     else if (e.tagName === "SUMMARY") {
       let d = 0; let p: Node | null = e.parentNode;
@@ -97,7 +101,7 @@ async function run() {
       const essLayout = !on || !sr.querySelector("#sec-layout") || [...sr.querySelectorAll("#sec-layout .lv-ess")].filter(vis).length;
       res[`${t}:essential`] = [...extraEss.map((f) => `NAVÍC ${txt(f.querySelector(".label"))}`), ...(essLayout ? [] : ["CHYBÍ podoba/šířka v Rozložení"])];
       // Osnova vždy celého editoru (Pokročilé).
-      lv.level = "advanced";
+      lv.level = uroven;
       await wait(300);
       await openAll(ed);
       res[t] = outline(ed);

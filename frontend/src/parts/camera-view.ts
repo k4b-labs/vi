@@ -6,6 +6,7 @@
 // když obraz zmizí z obrazovky. Chyba = tmavá plocha s ikonou, nikdy výjimka.
 import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
 import { property, state } from "lit/decorators.js";
+import { live } from "lit/directives/live.js";
 import type { HassEntity, HomeAssistant } from "../core/types";
 import { tv } from "../tokens/tokens";
 
@@ -101,6 +102,9 @@ export class ViCameraView extends LitElement {
   private pc?: RTCPeerConnection;
   private rtcUnsub?: () => Promise<void>;
   private rtcTimer?: number;
+  /** Video už má první obrázek; do té doby je pod ním poslední snímek (koment O181). */
+  @state() private ready = false;
+  private poster = "";
   @state() private failed = false;
   @state() private shotAt = 0;
   @state() private natural = "";
@@ -155,7 +159,8 @@ export class ViCameraView extends LitElement {
     if (changed.has("entity") || changed.has("live") || changed.has("stream") || changed.has("refresh")) {
       this.stop();
       this.failed = false;
-      this.src = "";
+      // Táž kamera (zvětšení z mřížky): poslední snímek zůstane, než naběhne nový obraz.
+      if (changed.has("entity")) this.src = this.poster = "";
     }
     // První snímek hned z entity_picture (i když proud ještě startuje), ať karta není prázdná.
     if (!this.src && !this.live && this.usable) this.src = snapshotUrl(this.st);
@@ -205,9 +210,10 @@ export class ViCameraView extends LitElement {
     this.closeRtc();
     // MJPEG drží spojení: bez obrazu se zavře (src pryč).
     if (this.mjpeg || this.hls) {
+      if (this.mjpeg) this.src = "";
       this.mjpeg = "";
       this.hls = "";
-      this.src = "";
+      this.ready = false;
     }
   }
 
@@ -273,6 +279,7 @@ export class ViCameraView extends LitElement {
       /* už zavřené */
     }
     this.pc = undefined;
+    if (this.rtc) this.ready = false;
     this.rtc = undefined;
   }
 
@@ -401,12 +408,14 @@ export class ViCameraView extends LitElement {
     // HLS se nepřehrál: zkusit MJPEG (a příště rovnou).
     noHls.add(this.entity);
     this.hls = "";
+    this.ready = false;
     this.mjpeg = mjpegUrl(this.st);
     this.src = this.mjpeg;
     this.failed = !this.src;
   }
 
   private onImgError(): void {
+    if (this.hls || this.rtc) return;   // jen snímek pod videem
     if (this.live) this.failed = true;
     else if (!this.shotAt) this.failed = true;
   }
@@ -416,6 +425,10 @@ export class ViCameraView extends LitElement {
     if (!this.shotAt && !this.live) this.shotAt = Date.now();
     if (this.ratio === "auto" && img.naturalWidth && img.naturalHeight) this.natural = `${img.naturalWidth} / ${img.naturalHeight}`;
     this.failed = false;
+  }
+
+  private onVideoReady(): void {
+    this.ready = true;
   }
 
   private onVideoMeta(e: Event): void {
@@ -435,20 +448,20 @@ export class ViCameraView extends LitElement {
   render() {
     const ratio = this.ratio === "auto" ? this.natural || "16 / 9" : cameraRatio(this.ratio);
     // Živý obraz, než proud naběhne (nebo mimo obrazovku): poslední snímek místo prázdné plochy.
-    const src = this.src || (this.live && this.usable && !this.failed ? snapshotUrl(this.st) : "");
+    if (!this.ready || !this.poster) this.poster = this.live && this.usable && !this.failed ? snapshotUrl(this.st) : "";
+    const src = this.src || (this.live && this.usable && !this.failed ? this.poster : "");
     const video = !!(this.hls || this.rtc);
     const off = !this.usable || this.failed || (!src && !video);
     // Obraz nejde: karta podle toho skryje PTZ (data-off na prvku).
     this.toggleAttribute("data-off", off && !video);
     const label = this.live ? this.texts.live : this.time() ? this.texts.at(this.time()) : "";
     return html`<div class="cv ${this.fit}" style=${this.fill ? "height:100%" : `aspect-ratio:${ratio}`} part="camera">
+      ${src && this.usable && !this.failed ? html`<img class=${video && this.ready ? "under" : ""} src=${src} alt="" @error=${this.onImgError} @load=${this.onImgLoad} />` : nothing}
       ${this.rtc && this.usable
-        ? html`<video .srcObject=${this.rtc} autoplay .muted=${this.muted} playsinline @loadedmetadata=${this.onVideoMeta}></video>`
+        ? html`<video class=${this.ready ? "" : "wait"} @loadeddata=${this.onVideoReady} .srcObject=${live(this.rtc)} autoplay .muted=${this.muted} playsinline @loadedmetadata=${this.onVideoMeta}></video>`
         : this.hls && this.usable
-        ? html`<video src=${this.hls} autoplay .muted=${this.muted} playsinline @error=${this.onVideoError} @loadedmetadata=${this.onVideoMeta}></video>`
-        : src && this.usable && !this.failed
-          ? html`<img src=${src} alt="" @error=${this.onImgError} @load=${this.onImgLoad} />`
-          : nothing}
+        ? html`<video class=${this.ready ? "" : "wait"} @loadeddata=${this.onVideoReady} src=${this.hls} autoplay .muted=${this.muted} playsinline @error=${this.onVideoError} @loadedmetadata=${this.onVideoMeta}></video>`
+        : nothing}
       ${off && !video
         ? html`<div class="none" role="img" aria-label=${!this.usable ? this.texts.off : this.failed ? this.texts.failed : ""}>
             <vi-icon icon="mdi:cctv-off" still></vi-icon>${!this.usable ? html`<span>${this.texts.off}</span>` : this.failed ? html`<span>${this.texts.failed}</span>` : nothing}
@@ -497,6 +510,12 @@ export class ViCameraView extends LitElement {
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+    img.under {
+      visibility: hidden;
+    }
+    video.wait {
+      opacity: 0;
     }
     .contain img,
     .contain video {

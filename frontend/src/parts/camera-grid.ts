@@ -82,6 +82,11 @@ export function renderCameraGrid(o: {
   /** Lišta tlačítek po najetí myší (sdílený díl camera-bar, koment O98) a zvuk živého obrazu. */
   bar?: (item: CameraItem, index: number) => TemplateResult | typeof nothing;
   sound?: { on: string; off: string };
+  /**
+   * Zvětšená kamera (koment O181): táž buňka přes celou mřížku, ostatní zůstanou skryté pod ní a běží dál –
+   * obraz se při zvětšení ani návratu znovu nenačítá.
+   */
+  zoom?: { index: number; label: string; sound?: { on: string; off: string }; extra: (item: CameraItem) => TemplateResult | typeof nothing };
 }): TemplateResult {
   const cols = gridColumns(o.layout, o.items.length);
   // Vlastní rozmístění: `items` přišly z placedCameras (každá má buňku).
@@ -89,16 +94,19 @@ export function renderCameraGrid(o: {
   const ratio = cellRatio(o.ratio);
   const free = boxes ? `free m${Math.min(4, ...boxes.map((b) => b.w))} ${o.exact ? "exact" : ""}` : "";
   const freeStyle = boxes ? `--_rows:${gridRows(boxes)};--_ar:${(GRID_COLS * ratio) / Math.max(1, gridRows(boxes))}` : "";
-  return html`<div class="cgrid ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${!boxes && cols > 2 ? "many" : ""} ${free}" part="camera-grid" role="group" aria-label=${o.label} style="--_cols:${cols};${freeStyle}">
+  const z = o.zoom;
+  return html`<div class="cgrid ${z ? "zoomed" : ""} ${o.small ? "small" : ""} ${o.layout === "row" ? "row" : ""} ${!boxes && cols > 2 ? "many" : ""} ${free}" part="camera-grid" role="group" aria-label=${o.label} style="--_cols:${cols};${freeStyle}">
     ${o.items.map((it, i) => {
       const p = press(o.onTap ? () => o.onTap!(it, i) : undefined, o.onHold ? () => o.onHold!(it, i) : undefined);
       const motion = it.motion_entity ? isOn(o.hass?.states?.[it.motion_entity]) : false;
+      const big = z?.index === i;
+      const sound = big ? z!.sound : o.sound;
       return html`<div
-        style=${boxes ? cellStyle(boxes[i], ratio) : nothing}
-        class="ccell ${motion ? "motion" : ""} ${o.bar ? "cbar-host" : ""} ${o.sound ? "snd" : ""}"
+        style=${`${boxes ? `${cellStyle(boxes[i], ratio)};` : ""}--_zr:${ratio}`}
+        class="ccell ${big ? "zoom" : ""} ${motion ? "motion" : ""} ${o.bar ? "cbar-host" : ""} ${sound ? "snd" : ""}"
         role="button"
         tabindex="0"
-        aria-label=${o.name(it)}
+        aria-label=${big ? z!.label : o.name(it)}
         @pointerdown=${p.down}
         @pointermove=${p.move}
         @pointerup=${p.up}
@@ -107,7 +115,7 @@ export function renderCameraGrid(o: {
         @contextmenu=${p.contextmenu}
         @keydown=${p.keydown}
       >
-        <vi-camera-view .hass=${o.hass} .entity=${it.entity} .refresh=${o.refresh ?? 10} .live=${!!o.live} .stream=${o.stream ?? "auto"} .fill=${!!boxes} .fit=${o.fit ?? "cover"} .ratio=${o.ratio ?? "16:9"} .badge=${!!o.badge} .texts=${{ ...o.texts, off: "", failed: "" }} .sound=${!!o.sound} .soundTexts=${o.sound ?? { on: "", off: "" }}></vi-camera-view>
+        <vi-camera-view .hass=${o.hass} .entity=${it.entity} .refresh=${o.refresh ?? 10} .live=${!!o.live || big} .stream=${o.stream ?? "auto"} .fill=${!!boxes} .fit=${o.fit ?? "cover"} .ratio=${o.ratio ?? "16:9"} .badge=${!!o.badge} .texts=${big ? o.texts : { ...o.texts, off: "", failed: "" }} .sound=${!!sound} .soundTexts=${sound ?? { on: "", off: "" }}></vi-camera-view>${big ? z!.extra(it) : nothing}
         <span class="cname" part="camera-name">${o.name(it)}</span>${o.bar ? o.bar(it, i) : nothing}
       </div>`;
     })}
@@ -201,6 +209,33 @@ export const cameraGridStyles = css`
   ${narrow(440, "m2")}
   ${narrow(300, "m3")}
   ${narrow(220, "m4")}
+  /* Zvětšená kamera (koment O181): přes celou mřížku, ostatní pod ní neviditelné, ale vykreslené (obraz běží dál). */
+  .cgrid.zoomed.zoomed.zoomed.zoomed {
+    display: block;
+    position: relative;
+    aspect-ratio: auto;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cgrid.zoomed.zoomed.zoomed.zoomed > .ccell {
+    aspect-ratio: auto;
+  }
+  .cgrid.zoomed > .ccell:not(.zoom) {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .ccell.zoom vi-camera-view[fill] {
+    height: auto;
+    aspect-ratio: var(--_zr);
+  }
+  /* Vpravo nahoře je ✕; zvuk a lišta vedle něj. */
+  .ccell.zoom vi-camera-view::part(camera-sound) {
+    right: calc(2 * ${tv("space-gap-small")} + ${tv("size-touch")});
+  }
   .cgrid.row {
     grid-template-columns: none;
     grid-auto-flow: column;

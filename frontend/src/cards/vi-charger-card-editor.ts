@@ -12,6 +12,10 @@ import type { StatusKind } from "../parts/status-chips";
 import type { TokenGroup } from "../tokens/tokens";
 
 export class ViChargerCardEditor extends ViModeCardEditor {
+  protected presetsLayoutDefault(): "rows" | "inline" {
+    return "inline";
+  }
+
   protected hasStatusChips(): boolean {
     return true;
   }
@@ -90,8 +94,17 @@ export class ViChargerCardEditor extends ViModeCardEditor {
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -105,11 +118,6 @@ export class ViChargerCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("charger.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

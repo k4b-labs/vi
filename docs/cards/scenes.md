@@ -38,7 +38,8 @@ The pencil on the card → the section → the field:
 - **Content:** Active scene in header, Tile names, State under the name.
 - **Behaviour:** Active scene, Tap on the active scene, ↶ Undo after activation, Tap on a running script, Scene transition (s).
 - **Scenes:** + Add scene or script.
-- **Layout:** Columns, Button width (chips), Arrangement, Group, Brightness slider for the active scene.
+- **Content → Card elements:** Brightness slider for the active scene.
+- **Layout:** Columns, Button width (chips), Arrangement, Group.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -126,7 +127,8 @@ Tužka na kartě → sekce → pole:
 - **Obsah:** Aktivní scéna v záhlaví, Názvy dlaždic, Stav pod názvem.
 - **Chování:** Aktivní scéna, Ťuknutí na aktivní scénu, ↶ Vrátit po spuštění, Ťuknutí na běžící skript, Přechod scén (s).
 - **Scény:** + Přidat scénu nebo skript.
-- **Rozložení:** Sloupce, Šířka tlačítek (čipy), Uspořádání, Seskupit, Posuvník jasu aktivní scény.
+- **Obsah → Prvky karty:** Posuvník jasu aktivní scény.
+- **Rozložení:** Sloupce, Šířka tlačítek (čipy), Uspořádání, Seskupit.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

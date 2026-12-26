@@ -2,6 +2,171 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.4.0
+
+### Added
+- **New card: TV** (`vi-tv-card`). One card for one TV: what is on (Kodi, YouTube, the running app, live TV or HDMI), remote, channels, lock and timer. The remote, Kodi and YouTube are found automatically; power and volume always go to the TV. Existing Media cards with a TV keep working.
+- TV and Media: while **Kodi** is on the screen, the remote buttons go straight to Kodi: Back closes the on-screen menu, Info opens and closes it, channels and arrows work. Home, volume and power still go to the TV.
+- TV: **switching inputs** (Watch TV, HDMI 1…). When the main entity reports none (Android TV), Vi uses the other integration of the same TV in the same area, such as Philips TV; or choose it in the editor. On a Philips TV, *Watch TV* starts the first tuned channel.
+- Weather: choose whether the Hourly / Daily switch starts with **Daily**.
+- TV: the editor shows **TV connections**: what the card works through, which integration is missing and what it is for, with a button to add it.
+- TV: **apps as icons** (Kodi, YouTube, Stremio…), picked in the editor from the apps installed on the TV; on a Philips TV they open through its own integration, and so does Kodi when you pick a channel (restart needed).
+- TV: the **logo of the app that is playing** by the state and in the background of the card.
+- TV: **Stop** button, and the touchpad, remote buttons, apps and lock can be **ordered separately**; the order lists only what the card really shows.
+- TV: the programme picture is shown **whole**, not cropped to a square.
+- TV, live TV in Kodi: the **station logo and name come first**, the programme below them; a tap on the title opens its description, a tap on *Next* the description of the next programme. The logo needs a Home Assistant restart after the update.
+- TV and Media (*Player* layout): **picture size** (`player.cover_size`, % of the card width).
+- Calendar: **Month** layout (`layout: month`): events in the days, browsing, the selected day next to or below the grid, calendar switches and optional week numbers (`week_numbers`). A calendar can be shown as the **name day or holiday next to the date** (`show: name` / `holiday`), also in the agenda.
+- Calendar: **repeat** when adding an event (every day, week on chosen days, 2 weeks, month, year, optional end date) and **delete an event** (tap the event → *Delete*; for a repeating one only this or all following; `delete: false` hides it). Only for calendars that support it.
+- Calendar: colours now come **from the calendar itself** (such as Google), otherwise from the Calendar page in Home Assistant; `color` on the card still wins. Google shades match the Google Calendar app, an event with its own colour keeps it (`event_colors: false` turns that off), and a colour changed in Google shows up by itself, without a restart. The Add event window offers Event, Task and Birthday, and for Google calendars a reminder and an event colour. Restart Home Assistant after the update.
+- Calendar editor: **choose calendars** with switches, grouped by account (*Entities → Choose calendars*).
+- Calendar: an all-day event added for several days now includes the last day; moving the start also moves the end.
+- TV: **volume next to the playback buttons** (`playback.volume`); on by itself when the separate volume buttons are off.
+- Media with `players`: when nothing plays and a TV among the players runs an app, the card shows that app, so one place covers Kodi, YouTube and everything else (`elements.players: false` hides the switch).
+- Media: **channel list from Kodi** (`channels`): what is on every TV channel now and how far it is, search, channel groups, recently watched; a tap switches. In a window, expanded or always on the card, as rows, narrow rows or tiles. With an Android TV remote (`channels.remote`) a tap also turns on the TV and starts Kodi. Off by default; needs a Home Assistant restart after the update.
+- Media: a TV that is on always shows what is on the screen: **TV or HDMI**, the home screen or the running app with its icon.
+- Media, *Player* layout: the default height follows the content; the card used to overlap the one below it in a section.
+- Media with **Kodi**: picture, title, channel and progress also for live TV and add-ons, seeking where Kodi allows it. Optional next programme, description and source (`playback.next`, `plot`, `source`).
+- **Entities for Kodi** (picture and 14 sensors), off by default: *Settings → Devices & services → Vi → Configure*. Restart Home Assistant after the update.
+- Media: a TV that does not report a title shows the **name of the running app**; after an automatic switch to another player the card returns to the main one when that player stops.
+- Graph, progress bars: **values right below each bar**, small and muted (*Entities → entity → Values below the bar*, `values` of the entity).
+- Presets: a button **by the state of another entity** (`state_entity`, `name_off`, `entity_off`, `confirm_off`): lit *Turn off* while on, *Turn on* while off.
+- Person: **people per row** (`people_rows: "2, 3"`), for tiles and large photos.
+- Lock, garage door, covers, car: a button whose state already applies shows the **state** (*Locked*, *Closed*), the other one the action. Unlock now comes before Lock, like Open and Close.
+- Media, TV lock row: the text stands right next to the switch.
+- Lock card, garage door: **state from another entity** (`state_entity`) and **door with one relay** (`single_button`): only the button that does what it says can be pressed; arrows while the door moves, *Sensor offline* when the sensor fails.
+- Person: **large photos** (`look: large`, Layout → People view) and the **address** of a person who is away (`place_entity`).
+- Status chips: *Active when* also **is less than, greater than, is not** (`state: "< 20"`), e.g. a low battery.
+- Extra values, width *Custom*: **Full card width** (`values_edges`), each row reaches both edges.
+- Template card: templates also in the **names of preset buttons**.
+- Card groups **glow** in the colour of the card inside that is on.
+- All cards: in the row of extra values (width *Auto*) the **value at the right edge is aligned to the right**, also when the values wrap into more rows.
+- Editors: a switch **no longer forgets the settings below it**. Turn it off and on again and everything is back (Graph: large values, stacked graphs; Light: parts and more lights; Storage: manual charging; Robot: floor plan; card name, allowed users, selected colour, confirmation texts).
+- Graph: the **name below a large value** can be hidden (*Content → Large values → Show name*); tap and hold set in *Behaviour → Value* now work for the large values too.
+- Graph, Sensor: with a hidden icon the name sits closer to the top edge and the large values keep a gap from it.
+- All cards: the icon of an extra value stands **next to the number**, the name is above it from the edge.
+- Graph: the line starts right at the Y axis with the value valid at that time; there used to be a gap, or only a dot at the end when the value last changed shortly before the period.
+- Graph type *Steps*: **Fill below the line** (*Graph → Fill below the line*, `fill: true`), also for one entity or one of stacked graphs.
+- Graph as rings: the name sits closer to the ring.
+- New Vi icons: **Wi-Fi, Bluetooth, Zigbee, Z-Wave, Thread, Matter, LAN, Internet, RF 433 MHz**.
+- Heating, Pool, Energy: more room between the text and the edge of a label in the schema.
+- Graph: the large values and coloured numbers have the **colour of their line** (only as much lighter or darker as needed to stay readable); they used to be almost white on dark glass.
+- Graph, Sensor and mini graphs: a value that did not change during the whole period is a **flat line**; it used to be only a dot at the end.
+- Media (track position, volume), Heating (slider in the *Rows* layout) and the sliders in Vi Settings: scrolling the page with a finger over a slider no longer moves it, as with the large sliders.
+- Media (shuffle, repeat, mute) and tiles of Heating, Pool and Energy (*Quick heating*, *Manual*, stages): a button that is on is white, as on all other cards.
+- Car, wide battery bar: the name keeps its capital letters. Scenes: numbers use the decimal separator of your language.
+- All cards: a preset button of an entity that is **on has a white background** and its icon keeps the text colour (no state tint), as the selected preset already did.
+- Pool, Heating, Energy with a photo: a value or path **dragged past the edge of the photo enlarges the canvas** around it (`image_area`); drag it back and the canvas shrinks again. The glow of values at the edge is no longer cut off.
+- New card **LED strip** (`vi-strip-card`) for WLED, ESPHome and other strips: strip preview, segments, effects with search, palette, speed and intensity, three WLED colours or a blend across segments, strip presets and playlists, night light, sound reaction and current draw. *Needs a restart of Home Assistant after the update.*
+- Sensor and Graph: the icon no longer moves when the shown value is **0** (it stays lit).
+- Vi icons **Solar panel** and **Roof solar panels** redrawn in a modern look: black glass, thin light frame, two halves, a jointed stand.
+- Popup address: the list also offers popups from **other dashboards** (with the dashboard name), and they open from anywhere.
+- New cards follow the chosen entity: sample entities (e.g. lights in the Entities card, the dial in the Mode card) disappear once you pick your own.
+- New Vi icon **House with power use** (`vi:home-power`), in the icon picker under Energy.
+- Vi icons for the house, battery, power pylon, inverter and energy meter are **yellow** (electricity) instead of the palette accent; change it with `--vi-color-power`. Colours from thresholds and the state of charge still apply.
+- Editor: fields that take a number or an entity (battery reserve and capacity, price) now **search entities**.
+- Energy, Heating, Pool, Ventilation: whole numbers are shown without decimals (0 W instead of 0.00 W); other numbers keep the set number of decimals.
+- All cards: a zero is never shown as -0.
+- Home battery: manual charging to 100% **keeps the battery full for an hour** before it stops (`manual_charge.hold`, minutes; 0 = stop at once). The slider shows until when. *Needs a restart of Home Assistant after the update.*
+- Energy: a pill can show **when the battery will be full or how long until the reserve** (*Show: Time to full and empty*; `battery: time`, `capacity` in the battery part).
+- Small graph with a Y axis: the lowest label is below the graph, no longer touching the line.
+- All cards: swiping up from the bottom of the phone (home, all apps) no longer opens entity details; a hold is cancelled by any movement, also on pills in the Energy and Heating schema.
+- Presets: a different name and icon when the entity is off (`name_off`, `icon_off`), e.g. *Winter mode* / *Summer mode*.
+- Home battery: *Custom* width of presets and values: how many items in each row (`presets_rows: "1, 3, 2"`, `values_rows`, `rows` in a block).
+- Home battery: graph look – X and Y axis, line colour, type, smoothing, range, height and 7 days (`mini_graph`).
+- Home battery: the header icon fills by the charge level, has its colour and keeps filling while charging.
+- Home battery editor: drag a preset or a value with ⠿ into another block of the same kind.
+- Energy: flow speed by power (where flows join, by the sum of their power) or constant (`pipes.speed_mode: fixed`).
+- Energy, Heating, Pool: font and colour of the lines under a tile's value, for all tiles or one line (`color`).
+- Home battery: **manual charging up to a level** (Entities → Manual charging; `manual_charge`). One tap starts charging, a *Charge to* slider appears and Vi stops charging at the target, also with the card closed or after a restart. *Needs a restart of Home Assistant after the update.*
+- **Blocks of presets and values** in all cards with the Presets and values section, including Graph (+ Preset block, + Value block; `blocks`), each with its own background; the width of presets and values (Same rows, Auto, Fixed, One after another, Custom) and the dividers are set right there.
+- Home battery: value **Last charged to 100%** (`attribute: last_full`), taken from the actual state of charge in the long-term statistics.
+- Values with the Fixed or Custom width are centred in their columns.
+- Home battery: a switched-on preset has a white background in the first block too, with an untinted icon.
+- Spread values no longer override a grid set in the card's own CSS.
+- Values with their own rows: the number per row also applies when the card has its own CSS grid; on narrow cards the values no longer overlap (smaller margins, then no icons and a smaller number); values without icons are centred.
+- Values: the icon (or none) is set right in the value, also in additional blocks.
+- Editor: attribute lists show readable names and leave out technical attributes.
+- Small graph with a Y axis: space above the top label.
+- Buttons with the Auto width no longer wrap their text: a longer name gets more space or moves to the next row.
+- Home battery: the icon keeps showing the charge while charging even when a preset uses the same icon.
+- Home battery editor: the presets and values the card shows by itself can be edited, moved and removed; the *Balancing* chip and the texts above the slider can be turned off.
+- Graph: period length in **months** (Period Custom → Length unit → Months; `months: 6`), one bar = one month.
+- Small graphs on all cards show the **value and time under the mouse** or finger.
+- Heating, Energy, Pool and Ventilation: a tile can **run by several entities and states**, and its value and text rows have their own **text size**.
+- Graph, rings: **size** (60–400 px, at most the card width), **line width**, **mark at the end of the line** (dot, circle, dash; own colour) and **colour from–to by value** (Graph section): up to 12 colour ranges, borders you can drag on a strip, colours you can swap, optional blending. The **name below the ring** can be turned off (Content section).
+- Heating, Energy, Pool and Ventilation schemas: **Gap between icon and value** (0–40 px), for all tiles (Appearance → Shape) or a single tile.
+- Graph: with *Browse the past* on, **drag the graph** to move to the past and back to now; on touch, press and hold to read values.
+- Energy, Heating, Pool, Ventilation and Picture schemas: a value pill can have **several rows** (Pills → pill → + Add entity), each with its own entity, name, icon, colours by value, font, tap and hold. Pill size now goes up to **600 %**.
+- Heating and Energy: **Coloured border when on** for each button in the schema (Buttons → button) – turn it off and a button that is on keeps the same border as the others.
+
+- Graph: **range of the right axis** (Graph → Axes → Right axis: minimum, maximum; `y2_min`, `y2_max`), for the card or for each graph below another.
+- Graph: **Y axis labels above or below the numbers** (Graph → Axes; `axis_title: top` or `bottom`) – the unit or your own text horizontally, instead of vertically next to the axis.
+
+- Graph, Shares: **values above the chart** (Graph → Values → Above the chart; `share_legend: top`).
+- Graph: **values in the chart colour** in the legend and in Shares, the number only (`legend_value_color`).
+- Graph: font, size, colour and position of the **legend values**, **legend names** and the **total in the centre** of Shares (Appearance → Font).
+- Graph, Shares: the slice under the mouse grows and is highlighted together with its value; on touch, tap the slice.
+- Graph: **history kept in an attribute** – when a sensor stores a list of values with dates in its attributes (meter readings from a distributor portal, prices), choose the list as the *Value* of the entity and the chart shows all of it, also grouped by day, week or month (`attribute`).
+- Graph: **custom period length** in days or hours for every chart type, for example bars for the last 3 days (`hours: 72`).
+- Graph: forecast **until the end of tomorrow** (`future: tomorrow`); a forecast stored in an attribute (Solcast `detailedForecast`) can be an entity of its own (`attribute: detailedForecast`).
+- Graph: the **forecast entities** can be chosen right below *Into the future* (Graph section).
+
+### Changed
+- Editors: text fields **grow with the text** up to 260 px, then they scroll.
+- All cards: larger gap between the icon and the number of an extra value.
+- Weather editor: says when the chosen source has no minute rain data.
+- Energy, Heating, Pool: lines under a tile's value look like the value by default (weight and colour).
+- Graph (Ranking and Shares): energy from 10 000 kWh is shown in MWh, unless the unit or short numbers are set.
+- Graph: *Other values* spread over the card – the first at the left edge, the last at the right edge, the middle ones in between.
+- Heating, Energy, Pool and Ventilation: a tile with text rows is only as large as its text, status chips fit their text.
+- Graph: *Browse the past* no longer adds a row above the graph – drag the graph, the ↻ icon over it returns to the current period and the shown range is in the subtitle, so the card never changes its height. The row with arrows ◀ ▶ is an option (`nav_arrows: true`).
+- Graph: the Y axis ends at a round line, without a large gap above the last one.
+- Camera: enlarging a camera in the grid and going back no longer flickers – the same picture keeps running.
+- Graph: the unit is now shown **vertically next to the Y axis by default** and the numbers on the axis are without it. To get the unit back next to the numbers: Graph → Axes → *Y axis vertical labels* off (`axis_title: false`).
+- Graph: entities you hide or show by tapping the legend stay that way after reloading the page (remembered on the device).
+- Editor of all cards: *Card elements* and the order of card parts (including own labels) moved from Layout to **Content**, as one collapsible block. Card settings stay as they were.
+- Graph: the numbers on the axis are **round** (0, 2 000, 4 000 instead of 31 / 2 580 / 5 130).
+- Graph: the fill of an area ends **at zero** instead of the bottom edge when the axis goes below zero (battery discharging, frost).
+- Heating and Energy, Auto fullscreen on a phone held sideways: the history controls moved to the sides – History under Live on the right; once open, buttons on the left and a vertical timeline on the right – so the schema uses the full height and is much larger. Very wide schemas keep the bar below.
+- Vi Settings → Appearance: **Whole HA in Vi colours**. The sidebar, top bar, dialogs, settings pages and built-in cards take the colours of the chosen palette, light or dark, whatever the mode of Home Assistant. Off by default; it uses only theme variables, so an update of Home Assistant cannot break it: at worst something new keeps its original colour.
+- Vi Settings → Behaviour: **Touch target size** Normal / Large, for a wall tablet. Set it in *My look* of the Home Assistant user signed in on the tablet and other devices stay as they are.
+
+### Fixed
+- All cards: a long name of the value at the right edge is shortened; it could overlap the value next to it.
+- Calendar, *Month* on a very narrow card, and Home battery: long texts fit in all languages.
+- Person: *People view* and *People per row* are in the *Basic* level of the editor.
+- Guides: all pictures are shown again.
+- All cards: “5 minutes ago” counts from the last real change of state; an outage of the device or a restart of HA no longer resets it.
+- Weather: the daily graph could stay partly blank on a phone.
+- Media: the TV lock and sleep timer can be used while the **TV is unavailable** (unplugged or off the network).
+- Editors: the **card preview no longer flickers** after each change; a new preview starts with the last known data (forecast, history, calendar, notifications, TV lock).
+- Person, Calendar, Irrigation, Notifications, Camera: a small icon in a badge is centred again.
+- Vi Settings: after a restart of Home Assistant an open page lost track of saved changes, so a choice could not be switched back and saved. The same fix applies to TV lock and manual battery charging.
+- Vi Settings on a phone: **Save** stays visible while there are unsaved changes.
+- Vi Settings: the preview shows **Whole HA in Vi colours** and the right background before saving; when editing the Default look, a note says that My look overrides the choice for you.
+- Popup editor: the name field above the cards can be typed in (it is the popup name).
+- Light palettes: coloured texts (states, limits, legends, preset values) are readable in all cards; numbers in presets have enough contrast.
+- Dial, aluminium look: the unit and caption on the knob are readable.
+- Media: on a narrow card the *−* and *+* buttons with EQ and sleep timer no longer run over the edge; they wrap.
+- Editors: advice such as *Look → Icons* uses the same names as the editor in all languages.
+- Editors: hiding the presets keeps their list, so they come back as they were.
+- Energy: the editor offered dashes as the default flow animation although the card uses arrows, and choosing dashes did nothing; the animation speed now applies to the dashed flow too.
+- Editors: switching a preset from *Control entity* to *Show state* and back keeps its entity and action.
+- Home battery: night, backup and similar limits of the inverter are no longer taken for *Charge to*, and phase balancing is no longer shown as cell balancing. When several limits fit, choose the entity in the editor.
+- Editors of the Room, Appliance, Charger and Irrigation cards show the presets the card really uses.
+- Card groups without a frame: the title is readable in the light mode of Home Assistant.
+- Editors of all cards: the empty *Icon* field shows the icon the card really uses.
+- Graph and Sensor: a Solcast forecast (kW) is converted to the unit of the power sensor (W); it used to lie on the zero line.
+- Graph and Car, consumption by day, week or month: when a meter (often a template adding up several entities) briefly drops, Home Assistant adds its whole reading to the total again and the bar showed tens of thousands of kWh. Vi now recognises this and takes the increase from the meter reading.
+- Graph: an energy total whose template wrongly uses W or kW is shown in Wh or kWh.
+- Graph, Sensor and Thermostat: with a fixed axis range, a line or bar outside the range ends at the edge of the graph; it used to run over the time labels and the text around.
+- Graph: values in the bars were missing in the card editor preview (and anywhere the card was drawn before it had its width); they are now recalculated when the width changes.
+- Graph, bars by period: the last bar (today, this week, this month) no longer sticks out of the card. The chart now covers whole days, weeks or months, so totals no longer include a partial first period that was not drawn.
+- Heating and Energy, Auto fullscreen: the screen no longer flickers and interrupts dragging when you grab the timeline; the browser bars hide on the first tap instead.
+- Heating and Energy: the replay speed menu is no longer see-through when the replay bar is dimmed.
+- Heating and Energy: icon and text of a label in the schema are centred again (they moved down in 1.3.0).
+
 ## 1.3.0
 
 ### Added

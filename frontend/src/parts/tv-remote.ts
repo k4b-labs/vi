@@ -111,6 +111,24 @@ export function tvKeyCall(key: TvKey, o: { platform: TvPlatform; remote?: string
   return { domain: "remote", service: "send_command", data: { entity_id: o.remote, command: name } };
 }
 
+/** Kodi na obrazovce: klávesa přímo do Kodi (JSON-RPC přes službu kodi.call_method). */
+const KODI_KEYS: Partial<Record<TvKey, [method: string, action?: string]>> = {
+  up: ["Input.Up"], down: ["Input.Down"], left: ["Input.Left"], right: ["Input.Right"], select: ["Input.Select"], back: ["Input.Back"], menu: ["Input.ContextMenu"],
+  play_pause: ["Input.ExecuteAction", "playpause"], play: ["Input.ExecuteAction", "play"], pause: ["Input.ExecuteAction", "pause"],
+  rewind: ["Input.ExecuteAction", "rewind"], fast_forward: ["Input.ExecuteAction", "fastforward"], prev: ["Input.ExecuteAction", "skipprevious"], next: ["Input.ExecuteAction", "skipnext"],
+  ch_up: ["Input.ExecuteAction", "channelup"], ch_down: ["Input.ExecuteAction", "channeldown"],
+};
+
+/**
+ * Televize s Android TV předá Kodi jen některé klávesy: Zpět OSD menu otevře, ale už nezavře, a Informace nedělá nic
+ * (koment O334). Domů, hlasitost a vypínač dál patří televizi (undefined). Informace při přehrávání otevře a dalším
+ * stiskem zavře OSD menu; v nabídkách Kodi ukáže informace o vybrané položce.
+ */
+export function kodiKeyCall(key: TvKey, kodi: string, playing: boolean): TvCall | undefined {
+  const k = key === "info" ? ([playing ? "Input.ShowOSD" : "Input.Info"] as [string, string?]) : KODI_KEYS[key];
+  return k && { domain: "kodi", service: "call_method", data: { entity_id: kodi, method: k[0], ...(k[1] ? { action: k[1] } : {}) } };
+}
+
 /** Tah po ploše: směr, když prst ujel aspoň `step` px převážně jedním směrem (jinak nic). */
 export function padStep(dx: number, dy: number, step: number): "up" | "down" | "left" | "right" | undefined {
   const ax = Math.abs(dx);
@@ -234,6 +252,83 @@ export interface TvButton {
   command?: string;
 }
 
+const APP_NAMES: Record<string, string> = {
+  "com.google.android.youtube.tv": "YouTube",
+  "com.google.android.youtube.tvmusic": "YouTube Music",
+  "com.netflix.ninja": "Netflix",
+  "com.disney.disneyplus": "Disney+",
+  "com.amazon.amazonvideo.livingroom": "Prime Video",
+  "com.spotify.tv.android": "Spotify",
+  "com.plexapp.android": "Plex",
+  "org.jellyfin.androidtv": "Jellyfin",
+  "org.xbmc.kodi": "Kodi",
+  "org.videolan.vlc": "VLC",
+  "com.stremio.one": "Stremio",
+  "com.wbd.stream": "HBO Max",
+};
+
+/** Vestavěné části televize: klíč překladu (živé vysílání z antény, domovská obrazovka). */
+const TV_SCREENS: Record<string, string> = {
+  "org.droidtv.playtv": "audio.app_tv",
+  "org.droidtv.nettvtv": "audio.app_tv",
+  "com.google.android.tv": "audio.app_tv",
+  "com.android.tv": "audio.app_tv",
+  "com.google.android.apps.tv.launcherx": "audio.app_home",
+  "com.google.android.tvlauncher": "audio.app_home",
+};
+
+/** Co je na obrazovce: vestavěná část TV přeloženě, známá aplikace jménem, jiná aspoň jako „Aplikace“. */
+export function screenLabel(ids: unknown[], t: (k: string) => string): string | undefined {
+  const list = ids.filter((x): x is string => typeof x === "string" && !!x);
+  const own = list.find((x) => TV_SCREENS[x]);
+  if (own) return t(TV_SCREENS[own]);
+  return list.map(appLabel).find(Boolean) ?? (list.length ? t("audio.app_other") : undefined);
+}
+
+/** Televize má na obrazovce aplikaci nebo vysílání (ne domovskou obrazovku; Kodi má vlastní přehrávač). */
+export function tvAppOn(st: { state: string; attributes?: Record<string, unknown> } | undefined): boolean {
+  const app = st?.attributes?.app_id;
+  if (!st || st.attributes?.device_class !== "tv" || typeof app !== "string" || !app) return false;
+  if (["off", "standby", "unavailable", "unknown"].includes(st.state)) return false;
+  return TV_SCREENS[app] !== "audio.app_home" && app !== "org.xbmc.kodi";
+}
+
+export const isWatchTv = (source: unknown): boolean => typeof source === "string" && /^watch tv$/i.test(source.trim());
+
+/** Název vstupu: „Watch TV“ přeloženě, HDMI 1… beze změny. */
+export function inputLabel(source: string, t: (k: string) => string): string {
+  return isWatchTv(source) ? t("tv.watch") : source;
+}
+
+/** Na obrazovce je domovská obrazovka, vysílání nebo HDMI: tlačítka přehrávání tam nic neovládají. */
+export function screenPassive(ids: unknown[]): boolean {
+  return ids.some((x) => typeof x === "string" && (!!TV_SCREENS[x] || /hdmi|^(watch )?tv$/i.test(x)));
+}
+
+const SCREEN_ICONS: [RegExp, string][] = [
+  [/hdmi/i, "mdi:video-input-hdmi"],
+  [/youtube/i, "mdi:youtube"],
+  [/netflix/i, "mdi:netflix"],
+  [/spotify/i, "mdi:spotify"],
+  [/plex/i, "mdi:plex"],
+  [/kodi|xbmc/i, "mdi:kodi"],
+  [/^vlc$|videolan/i, "mdi:vlc"],
+];
+
+/** Ikona k obrazovce TV, když není obrázek pořadu. */
+export function screenIcon(ids: unknown[]): string {
+  const list = ids.filter((x): x is string => typeof x === "string" && !!x);
+  const key = list.map((x) => TV_SCREENS[x]).find(Boolean);
+  if (key) return key === "audio.app_home" ? "mdi:home-outline" : "mdi:television-classic";
+  return SCREEN_ICONS.find(([re]) => list.some((x) => re.test(x)))?.[1] ?? "mdi:application-outline";
+}
+
+/** Čitelný název aplikace; neznámé technické jméno balíčku (com.neco.tv) se neukazuje. */
+export function appLabel(app: unknown): string | undefined {
+  if (typeof app !== "string" || !app) return undefined;
+  return APP_NAMES[app] ?? (/^[a-z][\w]*(\.[\w]+)+$/i.test(app) ? undefined : app);
+}
+
 export interface TvApp {
   name: string;
   icon?: string;
@@ -255,12 +350,20 @@ export interface TvRemoteOptions {
   send: (k: TvKey) => void;
   sendCommand: (cmd: string) => void;
   muted?: boolean;
+  /** Jen ovládací plocha, nebo jen řada tlačítek (karta Televize je umí dát zvlášť, O345). */
+  only?: "control" | "buttons";
 }
 
 /** Tlačítka jsou jen výchozí Zpět a Domů (u šipek patří do rohů mřížky). */
 export function isCornerDefault(list: (TvKey | TvButton)[]): boolean {
   const k = list.map((x) => (typeof x === "string" ? x : x.key && !x.icon && !x.name && !x.command ? x.key : "?"));
   return k.length === 2 && k[0] === "back" && k[1] === "home";
+}
+
+/** Řada tlačítek pod ovladačem; u šipek jsou Zpět a Domů v rozích mřížky. */
+export function remoteButtons(o: { control: "arrows" | "pad"; buttons?: (TvKey | TvButton)[] }): (TvKey | TvButton)[] {
+  if (o.control === "pad") return o.buttons ?? TV_PAD_BUTTONS;
+  return o.buttons && !isCornerDefault(o.buttons) ? o.buttons : [];
 }
 
 const asButton = (b: TvKey | TvButton): TvButton => (typeof b === "string" ? { key: b } : b);
@@ -274,7 +377,8 @@ function button(b: TvButton, o: TvRemoteOptions): TemplateResult {
 
 export function renderTvRemote(o: TvRemoteOptions): TemplateResult {
   const b = (k: TvKey, cls = "") => html`<button type="button" class="tb ${cls}" aria-label=${o.label(`audio.tv_${k}`)} @click=${() => o.send(k)}><vi-icon .icon=${TV_KEY_ICONS[k]} still></vi-icon></button>`;
-  const row = (list: (TvKey | TvButton)[]) => (list.length ? html`<div class="tvbtns" part="tv-buttons">${list.map((x) => button(asButton(x), o))}</div>` : nothing);
+  const row = (list: (TvKey | TvButton)[]) => (list.length && o.only !== "control" ? html`<div class="tvbtns" part="tv-buttons">${list.map((x) => button(asButton(x), o))}</div>` : nothing);
+  if (o.only === "buttons") return html`${row(remoteButtons(o))}`;
   if (o.control === "pad" && o.pad) {
     const pad = o.pad;
     const h = pad.handlers(o.lock);
@@ -294,16 +398,16 @@ export function renderTvRemote(o: TvRemoteOptions): TemplateResult {
         <vi-icon .icon=${on ? "mdi:gesture-swipe" : "mdi:lock-outline"} still></vi-icon>
         <span>${o.label(on ? "audio.tv_pad_on" : "audio.tv_pad_off")}</span>
       </div>
-      ${row(o.buttons ?? TV_PAD_BUTTONS)}`;
+      ${row(remoteButtons(o))}`;
   }
   // Šipky: výchozí tlačítka Zpět a Domů zůstávají v rozích mřížky (dřívější podoba), jinak řada pod šipkami.
-  const own = o.buttons && !isCornerDefault(o.buttons) ? o.buttons : undefined;
+  const own = remoteButtons(o).length || (o.buttons && !isCornerDefault(o.buttons));
   return html`<div class="dpad" part="tv-remote">
       <span></span>${b("up")}<span></span>
       ${b("left")}${b("select", "main")}${b("right")}
       ${own ? html`<span></span>` : b("back")}${b("down")}${own ? html`<span></span>` : b("home")}
     </div>
-    ${own ? row(own) : nothing}`;
+    ${row(remoteButtons(o))}`;
 }
 
 export const tvRemoteStyles = css`

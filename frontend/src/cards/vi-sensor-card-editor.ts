@@ -9,7 +9,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
 import { SENSOR_DOMAINS, SENSOR_TEXT_SPECS, sensorExtras, type SensorCardConfig, type SensorItem } from "./vi-sensor-card";
-import type { CardPart } from "./vi-mode-card";
+import { blockPart, cardBlocks, partOrder, type CardPart } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
 import { entityField, numberField, segmentedField, switchField, textField, tokenField } from "../editor/fields";
@@ -25,6 +25,10 @@ const MAX_EXTRA = 3;
 import { batteryLowField, deviceBatteryBlock } from "../editor/device-blocks";
 
 export class ViSensorCardEditor extends ViModeCardEditor {
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   /** Senzor: porucha a vlastní (koment 388). */
   protected statusKinds(): StatusKind[] {
     return ["fault", "custom"];
@@ -224,10 +228,46 @@ export class ViSensorCardEditor extends ViModeCardEditor {
     `;
   }
 
+  /** Prvky karty (sbalený blok v Obsahu). */
+  private renderParts(): TemplateResult {
+    const c = this.sc;
+    const t = (k: string) => this.t(k);
+    const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+    return html`
+      ${switchField({ label: t("editor.section_graph"), checked: el("graph") !== false, onChange: (v) => this.set("elements.graph", v ? undefined : false) })}
+      ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+      ${this.blockOrder()}
+    `;
+  }
+
+  /** Pořadí grafu, hodnot a dalších bloků (jen s bloky; jinak stačí volba „Nahoře“ v Rozložení). */
+  private blockOrder(): TemplateResult | typeof nothing {
+    const c = this.sc;
+    const blocks = cardBlocks(c.blocks);
+    if (!blocks.length || ["compact", "minimal"].includes(String(c.layout))) return nothing;
+    const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+    const all = partOrder(c.order, ["graph", "values", ...blocks.map(blockPart)]).filter((p) =>
+      p === "graph" ? el("graph") !== false : p === "values" ? this.valueItems().length > 0 && el("values") !== false : blocks.some((b) => blockPart(b) === p && b.show !== false),
+    );
+    if (all.length < 2) return nothing;
+    const at = (p: string) => blocks.findIndex((b) => blockPart(b) === p);
+    return html`<p class="group-title">${this.t("editor.order")}</p>
+      <vi-action-list
+        fixed
+        .items=${all.map((p) => (at(p) >= 0 ? { name: this.blockName(at(p), blocks), sub: this.blockSub(blocks[at(p)]) || undefined } : { name: p === "graph" ? this.t("editor.section_graph") : `${this.t("editor.block_values")} 1` }))}
+        .labels=${{ move: this.t("editor.item_move"), remove: "", open: "" }}
+        @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
+          const next = [...all];
+          const [m] = next.splice(e.detail.from, 1);
+          next.splice(e.detail.to, 0, m);
+          this.set("order", next);
+        }}
+      ></vi-action-list>`;
+  }
+
   private renderLayout(): TemplateResult {
     const c = this.sc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
-    const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
     return html`
       ${this.widthField()}
       ${segmentedField<"normal" | "compact" | "minimal" | "graph">({
@@ -242,7 +282,7 @@ export class ViSensorCardEditor extends ViModeCardEditor {
         onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
       })}
       <span class="hint">${t("sensor.ed_layout_hint")}</span>
-      ${this.valueItems().length && c.graph?.show !== false
+      ${this.valueItems().length && c.graph?.show !== false && !cardBlocks(c.blocks).length
         ? segmentedField<"graph" | "values">({
             label: t("sensor.ed_first"),
             value: Array.isArray(c.order) && c.order[0] === "values" ? "values" : "graph",
@@ -253,9 +293,6 @@ export class ViSensorCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("order", v === "values" ? ["values", "graph"] : undefined),
           })
         : nothing}
-      <p class="group-title">${t("editor.elements")}</p>
-      ${switchField({ label: t("editor.section_graph"), checked: el("graph") !== false, onChange: (v) => this.set("elements.graph", v ? undefined : false) })}
-      ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
       <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
     `;
   }
@@ -269,9 +306,11 @@ export class ViSensorCardEditor extends ViModeCardEditor {
       case "behavior":
         return html`${this.sc.device_chips !== false ? batteryLowField((k, v) => this.t(k, v), this.sc, (p, v) => this.set(p, v)) : nothing}${this.renderBehavior()}`;
       case "values":
-        return html`${this.valuesBlock()}${this.renderThresholds()}`;
+        return html`${this.blocksBlock()}${this.renderThresholds()}`;
       case "graph":
         return this.renderGraph();
+      case "parts":
+        return this.renderParts();
       case "layout":
         return this.renderLayout();
       case "advanced":

@@ -60,8 +60,17 @@ export class ViTemplateCardEditor extends ViModeCardEditor {
           ${tpl("active", t("template.ed_active"), "{{ is_state('binary_sensor.x', 'on') }}")}
           <span class="hint">${t("template.ed_vars")}</span>
         `;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${c.entity ? switchField({ label: t("template.ed_power"), checked: el("power_button") === true, onChange: (v) => this.set("elements.power_button", v || undefined) }) : ""}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
+          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -74,11 +83,6 @@ export class ViTemplateCardEditor extends ViModeCardEditor {
             ],
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${c.entity ? switchField({ label: t("template.ed_power"), checked: el("power_button") === true, onChange: (v) => this.set("elements.power_button", v || undefined) }) : ""}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
-          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
           <button type="button" class="secondary" @click=${() => ["layout", "order", "elements", "width"].forEach((k) => this.set(k, undefined))}>${t("editor.layout_reset")}</button>
         `;
       }

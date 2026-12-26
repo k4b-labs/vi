@@ -97,7 +97,7 @@ describe("Návrh 35", () => {
     const el = await mount<ViEntitiesCard>("vi-entities-card", { rows: ["lock.vchod", "lock.sklep", "lock.kod"] }, mk(call));
     const r = el.shadowRoot!;
     const rows = [...r.querySelectorAll(".erow")];
-    expect([...rows[0].querySelectorAll(".mode")].map((m) => m.getAttribute("data-mode"))).toEqual(["lock", "unlock"]);
+    expect([...rows[0].querySelectorAll(".mode")].map((m) => m.getAttribute("data-mode"))).toEqual(["unlock", "lock"]);
     expect(rows[1].className).toContain("lk-jam");
     (rows[0].querySelector('.mode[data-mode="unlock"]') as HTMLButtonElement).click();
     await tick();

@@ -73,6 +73,7 @@ const EXACT: Partial<Record<TokenName, Limit>> = {
   "icon-animation": { kind: "enum", values: ["running", "paused"] },
   "confirm-sensitive": { kind: "enum", values: ["card", "always"] },
   "motion-haptic": { kind: "enum", values: ["off", "on"] },
+  "ha-theme": { kind: "enum", values: ["off", "on"] },
   "slider-style": { kind: "enum", values: ["vi", "ruler", "radio", "gauge", "segments", "dots", "fine", "numbers", "duo", "bars", "neumorph", "metal"] },
   "dial-style": { kind: "enum", values: ["vi", "ruler", "radio", "gauge", "segments", "dots", "fine", "numbers", "duo", "bars", "neumorph", "metal"] },
   "disc-style": {

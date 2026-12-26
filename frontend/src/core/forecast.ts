@@ -4,6 +4,7 @@
 // detailedHourly, Open-Meteo a starší Forecast.Solar watts / wh_period: {čas: hodnota}).
 // Bez spojení nebo dat prázdný seznam, nikdy výjimka.
 import type { Point } from "./history";
+import { recall, remember } from "./last-data";
 import type { HomeAssistant } from "./types";
 
 const TIME_KEYS = ["datetime", "period_start", "time", "start", "date", "period_end"];
@@ -11,8 +12,14 @@ const VALUE_KEYS = ["temperature", "pv_estimate", "value", "watts", "wh", "power
 
 const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
 
-/** Body z pole záznamů ({čas, hodnota}) nebo ze slovníku {čas: hodnota}. */
-export function forecastPoints(data: unknown, attribute?: string): Point[] {
+/** Převod výkonu na jednotku grafu: Solcast (pv_estimate) je v kW, `watts` ve W. */
+function scaleOf(key: string, unit: string | undefined): number {
+  if (/^pv_estimate/.test(key)) return unit === "W" ? 1000 : 1;
+  return key === "watts" && unit === "kW" ? 0.001 : 1;
+}
+
+/** Body z pole záznamů ({čas, hodnota}) nebo ze slovníku {čas: hodnota}; `unit` = jednotka řady v grafu. */
+export function forecastPoints(data: unknown, attribute?: string, unit?: string): Point[] {
   const out: Point[] = [];
   if (Array.isArray(data)) {
     for (const r of data) {
@@ -22,7 +29,7 @@ export function forecastPoints(data: unknown, attribute?: string): Point[] {
       const vk = attribute && o[attribute] !== undefined ? attribute : VALUE_KEYS.find((k) => o[k] !== undefined);
       if (!tk || !vk) continue;
       const t = Date.parse(String(o[tk]));
-      const v = num(o[vk]);
+      const v = num(o[vk]) * scaleOf(vk, unit);
       if (Number.isFinite(t) && Number.isFinite(v)) out.push({ t, v, s: String(v) });
     }
   } else if (data && typeof data === "object") {
@@ -35,18 +42,24 @@ export function forecastPoints(data: unknown, attribute?: string): Point[] {
   return out.sort((a, b) => a.t - b.t);
 }
 
+/** Slovník {čas: hodnota} nese druh hodnoty v názvu atributu (`watts`). */
+const scaled = (pts: Point[], key: string, unit?: string): Point[] => {
+  const f = key === "watts" ? scaleOf(key, unit) : 1;
+  return f === 1 ? pts : pts.map((p) => ({ ...p, v: p.v * f }));
+};
+
 /** Najde předpověď v atributech senzoru: zvolený atribut, jinak první, ze kterého jdou body. */
-export function attributeForecast(attrs: Record<string, unknown> | undefined, attribute?: string): Point[] {
+export function attributeForecast(attrs: Record<string, unknown> | undefined, attribute?: string, unit?: string): Point[] {
   if (!attrs) return [];
   if (attribute && attrs[attribute] !== undefined) {
-    const direct = forecastPoints(attrs[attribute]);
+    const direct = scaled(forecastPoints(attrs[attribute], undefined, unit), attribute, unit);
     if (direct.length) return direct;
   }
   const order = ["detailedHourly", "detailedForecast", "forecast", "watts", "wh_period", "wh_hours"];
   const keys = [...order.filter((k) => attrs[k] !== undefined), ...Object.keys(attrs).filter((k) => !order.includes(k))];
   for (const k of keys) {
-    const pts = forecastPoints(attrs[k], attribute);
-    if (pts.length >= 2) return pts;
+    const pts = forecastPoints(attrs[k], attribute, unit);
+    if (pts.length >= 2) return scaled(pts, k, unit);
   }
   return [];
 }
@@ -92,11 +105,11 @@ async function weatherForecast(hass: HomeAssistant, entity: string, attribute?: 
 }
 
 /** Předpověď entity: počasí z HA, jiný senzor z atributů. */
-export async function loadForecast(hass: HomeAssistant | undefined, entity: string, attribute?: string): Promise<Point[]> {
+export async function loadForecast(hass: HomeAssistant | undefined, entity: string, attribute?: string, unit?: string): Promise<Point[]> {
   if (!hass || !entity) return [];
   try {
     if (entity.startsWith("weather.")) return await weatherForecast(hass, entity, attribute);
-    return attributeForecast(hass.states?.[entity]?.attributes as Record<string, unknown> | undefined, attribute);
+    return attributeForecast(hass.states?.[entity]?.attributes as Record<string, unknown> | undefined, attribute, unit);
   } catch {
     return [];
   }
@@ -112,18 +125,19 @@ export class ForecastLoader {
 
   constructor(private redraw: () => void) {}
 
-  points(hass: HomeAssistant | undefined, entity: string | undefined, attribute?: string): Point[] {
+  points(hass: HomeAssistant | undefined, entity: string | undefined, attribute?: string, unit?: string): Point[] {
     if (!hass || !entity) return [];
-    const key = `${entity}|${attribute ?? ""}`;
+    const key = `${entity}|${attribute ?? ""}|${unit ?? ""}`;
     const now = Date.now();
     if (now - (this.at.get(key) ?? 0) > (entity.startsWith("weather.") ? 30 : 5) * 60_000) {
       this.at.set(key, now);
-      void loadForecast(hass, entity, attribute).then((p) => {
+      void loadForecast(hass, entity, attribute, unit).then((p) => {
         this.data.set(key, p);
+        remember(`forecast|${key}`, p);
         this.redraw();
       });
     }
-    return this.data.get(key) ?? [];
+    return this.data.get(key) ?? recall<Point[]>(`forecast|${key}`) ?? [];
   }
 }
 

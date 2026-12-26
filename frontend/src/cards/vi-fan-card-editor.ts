@@ -104,10 +104,26 @@ export class ViFanCardEditor extends ViModeCardEditor {
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const hum = this.isHum();
         const a = st?.attributes ?? {};
+        return html`
+          ${hum
+            ? switchField({ label: t("fan.ed_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })
+            : switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${!hum && typeof a.oscillating === "boolean" ? switchField({ label: t("fan.oscillate"), checked: c.oscillate !== false, onChange: (v) => this.set("oscillate", v ? undefined : false) }) : nothing}
+          ${!hum && typeof a.direction === "string" ? switchField({ label: t("fan.reverse"), checked: c.direction !== false, onChange: (v) => this.set("direction", v ? undefined : false) }) : nothing}
+          ${switchField({ label: t("fan.ed_scales"), checked: c.scales !== false, hint: t("fan.ed_scales_hint"), onChange: (v) => this.set("scales", v ? undefined : false) })}
+          ${!hum ? switchField({ label: t("fan.ed_spin"), checked: c.spin_speed !== false, onChange: (v) => this.set("spin_speed", v ? undefined : false) }) : nothing}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const hum = this.isHum();
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -122,17 +138,6 @@ export class ViFanCardEditor extends ViModeCardEditor {
           })}
           <span class="hint">${t(hum ? "fan.ed_layout_hint_hum" : "fan.ed_layout_hint")}</span>
           ${c.layout === "minimal" ? html`${this.minimalHeightField()}${this.minimalSwitchField()}` : nothing}
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${hum
-            ? switchField({ label: t("fan.ed_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })
-            : switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${!hum && typeof a.oscillating === "boolean" ? switchField({ label: t("fan.oscillate"), checked: c.oscillate !== false, onChange: (v) => this.set("oscillate", v ? undefined : false) }) : nothing}
-          ${!hum && typeof a.direction === "string" ? switchField({ label: t("fan.reverse"), checked: c.direction !== false, onChange: (v) => this.set("direction", v ? undefined : false) }) : nothing}
-          ${switchField({ label: t("fan.ed_scales"), checked: c.scales !== false, hint: t("fan.ed_scales_hint"), onChange: (v) => this.set("scales", v ? undefined : false) })}
-          ${!hum ? switchField({ label: t("fan.ed_spin"), checked: c.spin_speed !== false, onChange: (v) => this.set("spin_speed", v ? undefined : false) }) : nothing}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

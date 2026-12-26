@@ -5,7 +5,8 @@
 // rozvrh (řádky od–do se šipkami a tlačítka dnů s vlastní entitou) a graf za posledních pár hodin.
 // Šipky i tlačítka umí vlastní akci (např. mqtt.publish). Karta jde dát na plochu, do Popupu,
 // a karta Topení ji otevře podržením na části (Komfort a úspora, Noční režim, Cirkulace TUV, Režim).
-import { graphStyles, renderSpark } from "../parts/mini-graph";
+import { fmtDecimals } from "../core/format-number";
+import { graphStyles, renderSpark, sparkValue } from "../parts/mini-graph";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViModeCard, type ModeCardConfig } from "./vi-mode-card";
 import type { HomeAssistant } from "../core/types";
@@ -102,7 +103,7 @@ export class ViSettingsCard extends ViModeCard {
     const ids = Object.keys(hass?.states ?? {});
     const sw = ids.find((id) => id.startsWith("input_boolean.") || id.startsWith("switch."));
     const num = ids.find((id) => id.startsWith("input_number.") || id.startsWith("number."));
-    return { title: "", sections: [{ rows: [...(sw ? [{ type: "switch", entity: sw }] : []), ...(num ? [{ type: "value", entity: num }] : [])] }] };
+    return { title: "", sections: [{ rows: [...(sw ? [{ type: "switch", entity: sw }] : []), ...(num && !sw ? [{ type: "value", entity: num }] : [])] }] };
   }
 
   protected textSpecs(): TextSpec[] {
@@ -159,7 +160,7 @@ export class ViSettingsCard extends ViModeCard {
     if (raw !== "" && Number.isFinite(n) && !/^\d{1,2}:\d{2}/.test(raw)) {
       const unit = (r as SettingsRow).unit ?? String(st?.attributes?.unit_of_measurement ?? "");
       const dec = (r as SettingsRow).decimals ?? (Number.isInteger(n) && !unit.includes("°") ? 0 : 1);
-      return n.toLocaleString(this.uiLang(), { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (unit === "°C" ? "°" : unit ? ` ${unit}` : "");
+      return fmtDecimals(n, this.uiLang(), dec) + (unit === "°C" ? "°" : unit ? ` ${unit}` : "");
     }
     // Čas „06:30:00“ → „6:30“.
     const tm = /^(\d{1,2}):(\d{2})(:\d{2})?$/.exec(raw);
@@ -262,7 +263,7 @@ export class ViSettingsCard extends ViModeCard {
       case "graph": {
         if (!r.entity) return nothing;
         const hours = r.hours ?? 6;
-        return renderSpark({ cls: "sgraph", id: `sg${r.entity}`, points: this.history.points(this.hass, r.entity, hours), hours, raw: true, label: name });
+        return renderSpark({ cls: "sgraph", id: `sg${r.entity}`, points: this.history.points(this.hass, r.entity, hours), hours, raw: true, label: name, cursor: { c: this.sparkCursor, fmt: sparkValue(this.hass, r.entity), lang: this.hass?.language } });
       }
     }
   }

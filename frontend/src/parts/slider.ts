@@ -5,6 +5,7 @@
 // Myš táhne a klepnutím skáče jako dřív.
 // Části pro vlastní CSS: slider, slider-label, slider-value, slider-track, slider-ticks.
 import { html, nothing, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 import { scaleLabel, tOf, type NumRange } from "./dial-math";
 import { press } from "./press";
 import { Throttle } from "./live";
@@ -410,4 +411,63 @@ export class VFitController {
     const h = Math.round(el.getBoundingClientRect().height);
     if (h > 0 && el.style.getPropertyValue("--vi-slider-length") !== `${h}px`) el.style.setProperty("--vi-slider-length", `${h}px`);
   }
+}
+
+export interface PlainRange extends NumRange {
+  value: number;
+  label?: string;
+  id?: string;
+  /** Třída a styl samotného <input> (vzhled dráhy a palce si drží karta). */
+  cls?: string;
+  style?: string;
+  list?: string;
+  disabled?: boolean;
+  /** Během tažení (input = posuvník, třeba pro vyplnění dráhy). */
+  onInput?: (v: number, input: HTMLInputElement) => void;
+  /** Po puštění. */
+  onCommit: (v: number) => void;
+}
+
+/**
+ * Obyčejný posuvník (skladba, hlasitost, řádek Topení, Nastavení Vi) se stejnou ochranou jako velký: prst ho při
+ * rolování stránky nepohne. Jediné místo mimo velký posuvník, kde smí být <input type="range">; hlídá test vi-rules.
+ */
+export function plainRange(o: PlainRange): TemplateResult {
+  let input: HTMLInputElement | undefined;
+  const show = (v: number) => {
+    if (!input) return;
+    input.value = String(v);
+    o.onInput?.(v, input);
+  };
+  const guard = sliderGuard({ min: o.min, max: o.max, step: o.step, disabled: o.disabled, value: o.value, live: false, onInput: show, onCommit: (v) => o.onCommit(v) });
+  const on = (fn: (e: PointerEvent) => void) => (e: PointerEvent) => {
+    input = (e.currentTarget as Element).previousElementSibling as HTMLInputElement;
+    fn(e);
+  };
+  return html`<span class="prange" style="position:relative;display:flex;align-items:center;flex:1;min-width:0;width:100%"
+    ><input
+      type="range"
+      id=${o.id ?? nothing}
+      class=${o.cls ?? nothing}
+      style=${`width:100%;min-width:0;${o.style ?? ""}`}
+      min=${o.min}
+      max=${o.max}
+      step=${o.step}
+      list=${o.list ?? nothing}
+      .value=${live(String(o.value))}
+      aria-label=${o.label ?? nothing}
+      ?disabled=${o.disabled ?? false}
+      @input=${(e: Event) => o.onInput?.(Number((e.target as HTMLInputElement).value), e.target as HTMLInputElement)}
+      @change=${(e: Event) => o.onCommit(Number((e.target as HTMLInputElement).value))}
+    />${o.disabled
+      ? nothing
+      : html`<span
+          aria-hidden="true"
+          style="position:absolute;inset:0;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent"
+          @pointerdown=${on(guard.down)}
+          @pointermove=${on(guard.move)}
+          @pointerup=${on(guard.up)}
+          @pointercancel=${on(guard.cancel)}
+        ></span>`}</span
+  >`;
 }

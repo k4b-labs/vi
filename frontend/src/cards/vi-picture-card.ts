@@ -355,6 +355,11 @@ export class ViPictureCard extends ViHeatingCard {
     return this.own.image_entity && this.pageIndex() === 0 ? undefined : this.current().image || this.own.image;
   }
 
+  /** Fotka vyplňuje celou kartu a má vrstvy přes sebe: plátno se kolem ní nezvětšuje. */
+  protected photoGrow(): boolean {
+    return false;
+  }
+
   protected imageLayers(): unknown {
     return this.layerEls(this.current().layers, this.baseImage());
   }
@@ -450,6 +455,9 @@ export class ViPictureCard extends ViHeatingCard {
   static styles = [
     ...ViHeatingCard.styles,
     css`
+      .ischema {
+        overflow: hidden;
+      }
       .ischema img.vlayer {
         position: absolute;
         inset: 0;

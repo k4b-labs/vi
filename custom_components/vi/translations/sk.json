@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Vytvoriť entity pre Kodi (obrázok, relácia, kanál, časy, ďalšia relácia…)",
           "support_reminder": "Pripomínať podporu projektu (raz za mesiac)"
         },
         "data_description": {
+          "kodi_entities": "Ku každému Kodi v Home Assistante pridá Vi obrázok a senzory. Karta Médiá ukáže obrázok aj bez nich.",
           "support_reminder": "Upozornenie s odkazom na GitHub Sponsors, najviac raz za 30 dní."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Obrázok relácie"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Práve hrá"
+      },
+      "kodi_channel": {
+        "name": "Kanál"
+      },
+      "kodi_source": {
+        "name": "Odkiaľ hrá"
+      },
+      "kodi_episode": {
+        "name": "Epizóda"
+      },
+      "kodi_plot": {
+        "name": "Popis"
+      },
+      "kodi_genre": {
+        "name": "Žáner"
+      },
+      "kodi_year": {
+        "name": "Rok"
+      },
+      "kodi_start": {
+        "name": "Začiatok relácie"
+      },
+      "kodi_end": {
+        "name": "Koniec relácie"
+      },
+      "kodi_next_title": {
+        "name": "Ďalšia relácia"
+      },
+      "kodi_next_start": {
+        "name": "Začiatok ďalšej relácie"
+      },
+      "kodi_video": {
+        "name": "Rozlíšenie"
+      },
+      "kodi_audio": {
+        "name": "Zvuková stopa"
+      },
+      "kodi_subtitle": {
+        "name": "Titulky"
       }
     }
   }

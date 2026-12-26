@@ -6,9 +6,16 @@ import { haptic } from "../core/haptic";
 
 const HOLD_MS = 500;
 const MOVE_PX = 10;
+/** Pruh u dolního okraje obrazovky, kde začíná systémové gesto telefonu (domů, všechny aplikace). */
+const EDGE_PX = 32;
+
+/** Dotyk od dolního okraje je nejspíš gesto telefonu: podržení se nespustí, ťuknutí platí dál (koment O249). */
+export const fromSystemEdge = (e: PointerEvent): boolean => e.pointerType === "touch" && window.innerHeight - e.clientY < EDGE_PX;
 
 interface PressState {
   timer?: number;
+  /** Zruší hlídání okna po dobu držení. */
+  off?: () => void;
   held: boolean;
   x: number;
   y: number;
@@ -23,6 +30,29 @@ const stateOf = (el: EventTarget): PressState => {
 const clear = (s: PressState) => {
   if (s.timer !== undefined) clearTimeout(s.timer);
   s.timer = undefined;
+  s.off?.();
+  s.off = undefined;
+};
+/**
+ * Pohyb, puštění a zrušení se po dobu držení hlídají na celém okně: prvek nemusí mít svou obsluhu pohybu,
+ * může se mezitím překreslit, nebo dotyk převezme systém a stránka přijde o zaměření (koment O249).
+ */
+const watch = (s: PressState, id: number) => {
+  const stop = () => clear(s);
+  const end = (e: PointerEvent) => e.pointerId === id && clear(s);
+  const move = (e: PointerEvent) => e.pointerId === id && Math.hypot(e.clientX - s.x, e.clientY - s.y) > MOVE_PX && clear(s);
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("pointerup", end, true);
+  window.addEventListener("pointercancel", end, true);
+  window.addEventListener("blur", stop);
+  document.addEventListener("visibilitychange", stop);
+  s.off = () => {
+    window.removeEventListener("pointermove", move, true);
+    window.removeEventListener("pointerup", end, true);
+    window.removeEventListener("pointercancel", end, true);
+    window.removeEventListener("blur", stop);
+    document.removeEventListener("visibilitychange", stop);
+  };
 };
 
 export interface PressHandlers {
@@ -44,8 +74,10 @@ export function press(onTap?: () => void, onHold?: () => void): PressHandlers {
       s.x = e.clientX;
       s.y = e.clientY;
       clear(s);
+      if (fromSystemEdge(e)) return;
+      watch(s, e.pointerId);
       s.timer = window.setTimeout(() => {
-        s.timer = undefined;
+        clear(s);
         s.held = true;
         try {
           haptic("medium");

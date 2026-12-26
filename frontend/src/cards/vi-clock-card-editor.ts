@@ -81,8 +81,18 @@ export class ViClockCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("clock.ed_seconds"), checked: c.seconds === true, onChange: (v) => this.set("seconds", v || undefined) })}
           ${textField({ label: t("clock.ed_tz"), value: c.time_zone, placeholder: "Europe/Prague", hint: t("clock.ed_tz_hint"), onChange: (v) => this.set("time_zone", v || undefined) })}
         `;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("clock.ed_clock"), checked: el("clock") !== false, onChange: (v) => this.set("elements.clock", v ? undefined : false) })}
+          ${c.weather_entity ? switchField({ label: t("clock.ed_temp"), checked: el("weather") !== false, onChange: (v) => this.set("elements.weather", v ? undefined : false) }) : nothing}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
+          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -96,12 +106,6 @@ export class ViClockCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("clock.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("clock.ed_clock"), checked: el("clock") !== false, onChange: (v) => this.set("elements.clock", v ? undefined : false) })}
-          ${c.weather_entity ? switchField({ label: t("clock.ed_temp"), checked: el("weather") !== false, onChange: (v) => this.set("elements.weather", v ? undefined : false) }) : nothing}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
-          ${switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) })}
           <button type="button" class="secondary" @click=${() => ["layout", "order", "elements", "width"].forEach((k) => this.set(k, undefined))}>${t("editor.layout_reset")}</button>
         `;
       }

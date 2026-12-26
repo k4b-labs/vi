@@ -3,7 +3,7 @@
 // předvolby, posuvník, štítky, ťuknutí a podržení, podoby). Šablony vykresluje server (sdílený díl core/templates.ts).
 // Proměnné šablon: entity (entita karty), user (jméno uživatele), config.
 import { css } from "lit";
-import { ViModeCard, type ModeCardConfig } from "./vi-mode-card";
+import { ViModeCard, blockItems, cardBlocks, type CardBlock, type ModeCardConfig } from "./vi-mode-card";
 import type { HomeAssistant } from "../core/types";
 import { autoColumns, withWidth, type EntityStatus } from "../core/card-base";
 import type { ActionItem, ResolvedItem } from "../core/entity-actions";
@@ -68,7 +68,21 @@ export class ViTemplateCard extends ViModeCard {
   setConfig(config: TemplateCardConfig): void {
     super.setConfig(config);
     const c = (config ?? {}) as TemplateCardConfig;
-    this.tpl.keep(new Set([c.primary, c.secondary, c.icon, c.icon_color, c.active].filter(isTemplate)), this.vars());
+    const names = [...(Array.isArray(c.presets) ? c.presets : []), ...cardBlocks(c.blocks).flatMap((b) => blockItems<ActionItem>(b))].map((p) => (p as ActionItem | undefined)?.name);
+    this.tpl.keep(new Set([c.primary, c.secondary, c.icon, c.icon_color, c.active, ...names].filter(isTemplate)), this.vars());
+  }
+
+  /** Název tlačítka ze šablony, např. „Svítí {{ … }}“ (koment O310). */
+  private named(items: ActionItem[]): ActionItem[] {
+    return items.map((p) => (isTemplate(p?.name) ? { ...p, name: this.val(p.name) || "…" } : p));
+  }
+
+  protected limitPresets(items: ActionItem[]): ActionItem[] {
+    return this.named(super.limitPresets(items));
+  }
+
+  protected renderBlock(b: CardBlock): unknown {
+    return super.renderBlock(b.kind === "presets" ? { ...b, items: this.named(blockItems<ActionItem>(b)) } : b);
   }
 
   protected cardTitle(): string {

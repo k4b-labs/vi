@@ -4,6 +4,7 @@
 // se styly z galerie Přepínačů; volitelně řádek Další hodnoty (core/value-items.ts) a předvolby.
 // Podoby: normální, zjednodušená (jeden řádek) a minimalistická (malá dlaždice s přepínačem).
 // Vychází z karty Režim (stejné bloky: texty, potvrzení, ťuknutí a podržení, animace podle stavu…).
+import { changedAt } from "../core/last-change";
 import { css, nothing, type TemplateResult } from "lit";
 import { modeEntityStyles, modeIsOn, modeServiceDomain, modeWord, renderModePill, type ModeEntityOptions } from "../parts/mode-entity";
 import { ViModeCard, type CardSection, type ModeCardConfig } from "./vi-mode-card";
@@ -122,7 +123,7 @@ export class ViSwitchCard extends ViModeCard {
     if (!c || (s !== "on" && s !== "off")) return base;
     let text = withPower(base, c, this.hass);
     if (c.texts?.changed) {
-      const ago = relTime(this.stateOf(c.entity)?.last_changed, this.hass);
+      const ago = relTime(changedAt(this.stateOf(c.entity), this.hass), this.hass);
       if (ago) text = `${text} · ${ago}`;
     }
     return text;

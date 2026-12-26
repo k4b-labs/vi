@@ -39,7 +39,8 @@ The pencil on the card → the section → the field:
 - **Entities:** Camera (camera), Motion or person sensor, + Add camera, + Add sensor.
 - **Content:** Image on the card, Refresh snapshot every (s), Aspect ratio, Image, Sound in the window, Recordings (the switch is right in the heading: button or timeline, filters and their order, colour legend).
 - **Behaviour:** Camera control (PTZ), Open window on detection.
-- **Layout:** Header, Above image, On image, Switches below the image, Elements → Buttons on hover (`elements: { hover_bar: false }` turns them off), Grid.
+- **Content → Card elements:** Switches below the image, Buttons on hover (`elements: { hover_bar: false }` turns them off).
+- **Layout:** Header, Above image, On image, Grid.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -203,7 +204,8 @@ Tužka na kartě → sekce → pole:
 - **Entity:** Kamera (camera), Čidlo pohybu nebo osoby, + Přidat kameru, + Přidat čidlo.
 - **Obsah:** Obraz na kartě, Obnovit snímek po (s), Poměr stran, Obraz, Zvuk v okně, Záznamy (přepínač přímo v nadpisu: tlačítko nebo časová osa, filtry a jejich pořadí, legenda barev).
 - **Chování:** Ovládání kamery (PTZ), Při detekci otevřít okno.
-- **Rozložení:** Záhlaví, Nad obrazem, Na obraze, Přepínače pod obrazem, Prvky → Tlačítka po najetí myší (vypne je `elements: { hover_bar: false }`), Mřížka.
+- **Obsah → Prvky karty:** Přepínače pod obrazem, Tlačítka po najetí myší (vypne je `elements: { hover_bar: false }`).
+- **Rozložení:** Záhlaví, Nad obrazem, Na obraze, Mřížka.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

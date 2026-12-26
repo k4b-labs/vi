@@ -16,6 +16,8 @@ export interface PresetItem {
   onHold?: () => void;
   /** Entita položky je zapnutá (ikona svítí barvou stavu). */
   on?: boolean;
+  /** Teď nemá co udělat (tlačítko podle stavu bez akce pro vypnutý stav, O317). */
+  off?: boolean;
   /** Bez animace ikony. */
   still?: boolean;
   /** Klasická ikona místo ikony Vi. */
@@ -42,14 +44,31 @@ export interface PresetsOptions {
   inline?: boolean;
   /** Šířka tlačítek Za sebou (koment 575): fill = řada rozdělená rovným dílem, fixed = stejné sloupce. */
   width?: "fill" | "fixed";
-  /** Přepínače (koment 574): bílé pozadí jen u zapnutého tlačítka, ikona čitelná na světlém. */
-  onBg?: boolean;
+  /** Značka bloku předvoleb v data-i („b1-0“), ať má každý blok vlastní písma. */
+  key?: string;
+  /** Vlastní rozložení: počet tlačítek v řadách (koment O230). */
+  rows?: string | number[];
+}
+
+/**
+ * Vlastní rozložení řad (koment O230): „1, 3, 2“ = jedna přes celou šířku, pod ní tři, pak dvě; poslední číslo
+ * platí i pro další řady a neúplná řada se roztáhne. Vrací pro každou položku počet v její řadě a začátek řady.
+ */
+export function rowLayout(rows: string | number[], count: number): { n: number; first: boolean }[] {
+  const list = (Array.isArray(rows) ? rows : String(rows).split(/[^0-9]+/)).map(Number).filter((n) => Number.isInteger(n) && n > 0).map((n) => Math.min(6, n));
+  const out: { n: number; first: boolean }[] = [];
+  for (let r = 0; out.length < count; r++) {
+    const n = Math.min(count - out.length, list[Math.min(r, list.length - 1)] ?? 1);
+    for (let k = 0; k < n; k++) out.push({ n, first: !k });
+  }
+  return out;
 }
 
 export function renderPresets(o: PresetsOptions): TemplateResult {
+  const own = o.rows !== undefined ? rowLayout(o.rows, o.items.length) : undefined;
   return html`
     <div
-      class="presets ${o.inline ? "inline" : ""} ${o.inline && o.width ? `w-${o.width}` : ""} ${o.onBg ? "onbg" : ""}"
+      class="presets ${o.inline || own ? "inline" : ""} ${own ? "w-custom" : o.inline && o.width ? `w-${o.width}` : ""} onbg"
       part="presets"
       role="radiogroup"
       aria-label=${o.label}
@@ -61,13 +80,13 @@ export function renderPresets(o: PresetsOptions): TemplateResult {
         return html`
           <button
             type="button"
-            data-i=${i}
-            class="preset ${i === o.activeIndex ? "active" : ""} ${p.on ? "on" : ""} ${p.plain ? "plain" : ""} ${p.ranim?.cls ?? ""}"
-            style=${`${p.ranim?.style ?? ""}${p.iconSize ? ` --_pi-size: ${p.iconSize};` : ""}`}
+            data-i=${`${o.key ?? ""}${i}`}
+            class="preset ${own && own[i].n > 2 ? "tight" : ""} ${i === o.activeIndex ? "active" : ""} ${p.on ? "on" : ""} ${p.plain ? "plain" : ""} ${p.off ? "noact" : ""} ${p.ranim?.cls ?? ""}"
+            style=${`${own ? `--_n: ${own[i].n}; ` : ""}${p.ranim?.style ?? ""}${p.iconSize ? ` --_pi-size: ${p.iconSize};` : ""}`}
             part="preset"
             role="radio"
             aria-checked=${i === o.activeIndex || p.on ? "true" : "false"}
-            ?disabled=${o.disabled}
+            ?disabled=${o.disabled || p.off}
             @pointerdown=${pp.down}
             @pointermove=${pp.move}
             @pointerup=${pp.up}

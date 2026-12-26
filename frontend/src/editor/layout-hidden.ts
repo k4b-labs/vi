@@ -27,22 +27,30 @@ export function applyLayoutHidden(root: ShadowRoot | null, h: LayoutHidden | und
   if (!h) return;
   for (const [sec, keys] of Object.entries(h)) {
     if (!keys?.length || keys.includes("*")) continue;
-    const body = root.getElementById(`sec-${sec}`);
-    if (!body) continue;
-    const labels = new Set(keys.map((k) => t(k.replace(/^!/, "")).trim()));
-    const alone = new Set(keys.filter((k) => k.startsWith("!")).map((k) => t(k.slice(1)).trim()));
-    body.querySelectorAll<HTMLElement>(".field").forEach((f) => {
-      const lab = f.querySelector(":scope > .label")?.textContent?.trim();
-      if (!lab || !labels.has(lab)) return;
-      if (f.closest(".list, .list-row, .part-body, .drow, [data-lh-keep]")) return;
-      const p = f.parentElement;
-      const box = !alone.has(lab) && p?.classList.contains("text-item") && p.firstElementChild === f ? p : f;
-      box.setAttribute("data-lh", "");
-    });
-    // Rozbalovací blok, ve kterém už nic nezbylo, zmizí celý.
-    body.querySelectorAll<HTMLElement>("details").forEach((d) => {
-      const fields = [...d.querySelectorAll(".field")];
-      if (fields.length && fields.every((f) => f.closest("[data-lh]"))) d.setAttribute("data-lh", "");
-    });
+    // Prvky karty jsou v Obsahu, v tabulce patří k Rozložení (kde byly dřív): klíče „layout“ platí i pro ně.
+    const parts = sec === "layout" ? root.querySelector<HTMLElement>("#sec-content > .card-parts") : null;
+    for (const body of [root.getElementById(`sec-${sec}`), parts]) if (body) hideIn(body, sec, keys, t);
   }
+}
+
+function hideIn(body: HTMLElement, sec: string, keys: string[], t: (key: string) => string): void {
+  // Klíče Obsahu se Prvků karty netýkají (stejný popisek může být v obou).
+  const foreign = (e: Element) => sec !== "layout" && !!e.closest(".card-parts");
+  const labels = new Set(keys.map((k) => t(k.replace(/^!/, "")).trim()));
+  const alone = new Set(keys.filter((k) => k.startsWith("!")).map((k) => t(k.slice(1)).trim()));
+  body.querySelectorAll<HTMLElement>(".field").forEach((f) => {
+    const lab = f.querySelector(":scope > .label")?.textContent?.trim();
+    if (!lab || !labels.has(lab) || foreign(f)) return;
+    if (f.closest(".list, .list-row, .part-body, .drow, [data-lh-keep]")) return;
+    const p = f.parentElement;
+    const box = !alone.has(lab) && p?.classList.contains("text-item") && p.firstElementChild === f ? p : f;
+    box.setAttribute("data-lh", "");
+  });
+  // Rozbalovací blok, ve kterém už nic nezbylo, zmizí celý.
+  body.querySelectorAll<HTMLElement>("details").forEach((d) => {
+    // Pořadí částí (seznam ⠿) v Prvcích karty zůstává, i když se všechny přepínače skryjí.
+    if (foreign(d) || (d.closest(".card-parts") && d.querySelector("vi-action-list"))) return;
+    const fields = [...d.querySelectorAll(".field")];
+    if (fields.length && fields.every((f) => f.closest("[data-lh]"))) d.setAttribute("data-lh", "");
+  });
 }

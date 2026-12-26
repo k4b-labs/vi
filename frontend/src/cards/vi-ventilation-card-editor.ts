@@ -124,7 +124,7 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
 
   /** Pole entity s nápovědou „Nalezeno: …“, když je prázdné a čidlo se našlo u zařízení. */
   /** Předvolby a hodnoty → Další hodnoty a pod nimi stupnice CO₂ a vlhkosti (návrh 46 bod 2). */
-  protected valuesBlock(): TemplateResult {
+  protected valuesTail(): TemplateResult {
     const c = this.vc;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const f: VentFound = c.auto_find === false ? {} : ventFind(this.hass, c.entity);
@@ -137,8 +137,7 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
         ${rangeFields({ t, hass: this.hass, entity: id, value: c[key], noSwitch: true, attrs: { device_class: k === "co2" ? "carbon_dioxide" : "humidity" }, onChange: (v) => this.set(key, v) })}
       </details>`;
     };
-    return html`${super.valuesBlock()}
-      ${segmentedField<string>({ label: t("vent.ed_scales"), value: sc, options: ["none", "co2", "humidity", "both"].map((x) => ({ value: x, label: t(`vent.ed_scales_${x}`) })), onChange: (v) => this.set("scales", v === "both" ? undefined : v) })}
+    return html`${segmentedField<string>({ label: t("vent.ed_scales"), value: sc, options: ["none", "co2", "humidity", "both"].map((x) => ({ value: x, label: t(`vent.ed_scales_${x}`) })), onChange: (v) => this.set("scales", v === "both" ? undefined : v) })}
       <span class="hint">${t("vent.ed_scales_hint")}</span>
       ${zones("co2")}${zones("humidity")}`;
   }
@@ -202,8 +201,21 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
           ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: entityArea(this.hass, c.entity ?? ""), onChange: (v) => this.set("subtitle", v) }))}
         `;
       }
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("vent.ed_show_temps"), checked: c.show_temps === true || (c.show_temps !== false && (c.elements as Record<string, boolean> | undefined)?.picture === false), onChange: (v) => this.set("show_temps", v ? true : false) })}
+          ${switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${segmentedField<string>({ label: t("vent.ed_graph"), value: c.graph ?? "none", options: ["none", "schema", "details"].map((x) => ({ value: x, label: t(`vent.ed_graph_${x}`) })), onChange: (v) => this.set("graph", v === "none" ? undefined : v) })}
+          <span class="hint">${t("vent.ed_graph_hint")}</span>
+          ${c.graph && c.graph !== "none" ? segmentedField<string>({ label: t("vent.ed_graph_period"), value: c.graph_period ?? "24h", options: ["24h", "7d"].map((x) => ({ value: x, label: t(`vent.ed_graph_${x}`) })), onChange: (v) => this.set("graph_period", v === "24h" ? undefined : v) }) : nothing}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -217,15 +229,6 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("vent.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("vent.ed_show_temps"), checked: c.show_temps === true || (c.show_temps !== false && (c.elements as Record<string, boolean> | undefined)?.picture === false), onChange: (v) => this.set("show_temps", v ? true : false) })}
-          ${switchField({ label: t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
-          ${segmentedField<string>({ label: t("vent.ed_graph"), value: c.graph ?? "none", options: ["none", "schema", "details"].map((x) => ({ value: x, label: t(`vent.ed_graph_${x}`) })), onChange: (v) => this.set("graph", v === "none" ? undefined : v) })}
-          <span class="hint">${t("vent.ed_graph_hint")}</span>
-          ${c.graph && c.graph !== "none" ? segmentedField<string>({ label: t("vent.ed_graph_period"), value: c.graph_period ?? "24h", options: ["24h", "7d"].map((x) => ({ value: x, label: t(`vent.ed_graph_${x}`) })), onChange: (v) => this.set("graph_period", v === "24h" ? undefined : v) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

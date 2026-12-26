@@ -19,6 +19,11 @@ add("lock.dlouhy", "unlocked", { friendly_name: "Vstupní dveře do technické m
 add("binary_sensor.vchod_dvere", "on", { friendly_name: "Vchod – dveře", device_class: "door" });
 add("sensor.vchod_baterie", "18", { friendly_name: "Baterie zámku", unit_of_measurement: "%", device_class: "battery" });
 add("cover.garaz", "closed", { friendly_name: "Garážová vrata", device_class: "garage", supported_features: 11 });
+add("input_select.vrata_closed", "closed");
+add("input_select.vrata_open", "open");
+add("input_select.vrata_opening", "opening");
+add("input_select.vrata_closing", "closing");
+add("input_select.vrata_offline", "offline");
 add("cover.brana", "open", { friendly_name: "Brána", device_class: "gate", current_position: 20, supported_features: 15 });
 add("cover.vrata2", "opening", { friendly_name: "Vrata dvůr", device_class: "garage", supported_features: 11 });
 
@@ -34,6 +39,11 @@ const cases: [string, Record<string, unknown>][] = [
   ["Seznam zámků, Zamknout / Odemknout vše", { entity: "lock.vchod", locks: ["lock.zadni", "lock.sklep", "lock.branka"], lock_rules: { lock: [{ value: "jammed", animation: "double", color: "var(--vi-status-crit, #ff6b6b)" }] } }],
   ["Jen seznam (Zámky)", { locks: ["lock.vchod", "lock.zadni", "lock.terasa"] }],
   ["Garážová vrata", { entity: "cover.garaz" }],
+  ["Jedno relé: closed", { entity: "cover.garaz", state_entity: "input_select.vrata_closed", single_button: true }],
+  ["Jedno relé: open", { entity: "cover.garaz", state_entity: "input_select.vrata_open", single_button: true }],
+  ["Jedno relé: opening", { entity: "cover.garaz", state_entity: "input_select.vrata_opening", single_button: true }],
+  ["Jedno relé: closing", { entity: "cover.garaz", state_entity: "input_select.vrata_closing", single_button: true }],
+  ["Jedno relé: offline", { entity: "cover.garaz", state_entity: "input_select.vrata_offline", single_button: true }],
   ["Brána s polohou (Pro pěší)", { entity: "cover.brana" }],
   ["Vrata otevírají se", { entity: "cover.vrata2" }],
   ["Jen ikony", { entity: "lock.vchod", buttons_show: "icon" }],

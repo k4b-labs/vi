@@ -9,7 +9,7 @@
 // pro každou kartu a každou paletu, i pro nové. Nic nepřidá, když je vše čitelné.
 import { TOKEN_DEFAULTS, type TokenName, type TokenValues } from "./tokens";
 
-type RGBA = [number, number, number, number];
+export type RGBA = [number, number, number, number];
 
 /** Barva z #rgb, #rrggbb, #rrggbbaa, rgb() a rgba(); jiné zápisy (přechody, var()) vrátí undefined. */
 export function parseColor(s: string | undefined): RGBA | undefined {
@@ -30,7 +30,7 @@ export function parseColor(s: string | undefined): RGBA | undefined {
   return [+m[1], +m[2], +m[3], Math.max(0, Math.min(1, a))];
 }
 
-const over = (t: RGBA, b: RGBA): RGBA => [t[0] * t[3] + b[0] * (1 - t[3]), t[1] * t[3] + b[1] * (1 - t[3]), t[2] * t[3] + b[2] * (1 - t[3]), 1];
+export const over = (t: RGBA, b: RGBA): RGBA => [t[0] * t[3] + b[0] * (1 - t[3]), t[1] * t[3] + b[1] * (1 - t[3]), t[2] * t[3] + b[2] * (1 - t[3]), 1];
 const lum = (c: RGBA) => {
   const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
@@ -39,8 +39,8 @@ export const contrast = (a: RGBA, b: RGBA): number => {
   const [x, y] = [lum(a), lum(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-const mix = (c: RGBA, to: RGBA, t: number): RGBA => [c[0] + (to[0] - c[0]) * t, c[1] + (to[1] - c[1]) * t, c[2] + (to[2] - c[2]) * t, c[3]];
-const css = (c: RGBA): string => {
+export const mix = (c: RGBA, to: RGBA, t: number): RGBA => [c[0] + (to[0] - c[0]) * t, c[1] + (to[1] - c[1]) * t, c[2] + (to[2] - c[2]) * t, c[3]];
+export const css = (c: RGBA): string => {
   const [r, g, b] = c.map((v) => Math.round(v));
   return c[3] >= 1 ? `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}` : `rgba(${r}, ${g}, ${b}, ${Math.round(c[3] * 100) / 100})`;
 };
@@ -156,6 +156,13 @@ function compute(values: TokenValues, background?: string): TokenValues {
   }
   if (m < 0.999) out["state-text-mix"] = `${Math.round(m * 100)}%`;
 
+  // 4b. Doplňková hodnota (číslo u předvolby): na světlém povrchu hustší, dokud není čitelná.
+  if (!lightText) {
+    let dim = parseFloat(get("text-dim") ?? "0.55");
+    while (dim < 0.95 && worst([text[0], text[1], text[2], text[3] * dim], all) < MIN_CONTRAST) dim += 0.05;
+    out["text-dim"] = dim.toFixed(2);
+  }
+
   // 4c. Kreslené ikony: na světlém povrchu kov a stínidlo do tmavé (jinak bílá splyne s dlaždicí).
   if (!lightText) out["icon-metal-back"] = css(mix(text, WHITE, 0.25));
 
@@ -175,24 +182,32 @@ function compute(values: TokenValues, background?: string): TokenValues {
 const SURFACE_KEYS: TokenName[] = ["color-surface-base", "color-surface-1", "color-surface-3", "color-panel", "color-tile", "color-text", "glass-floor", "glass-mode"];
 const fitCache = new Map<string, string>();
 
+/** min = nejmenší kontrast (velké číslo stačí 3 : 1), background = známé pozadí stránky (jinak černé i bílé). */
+export interface FitOptions {
+  min?: number;
+  background?: string;
+}
+/** Velký text (WCAG AA: tučně od 19 px): stačí kontrast 3 : 1, barva zůstane sytější. */
+export const BIG_TEXT_CONTRAST = 3;
+
 /**
  * Barva z YAML / editoru použitá jako text (barva řádku, štítku): když by na povrchu karty nebyla
  * čitelná, posune se ke světlé / tmavé, odstín zůstane. var() a neznámé zápisy vrátí beze změny.
  */
-export function fitText(color: string, values: TokenValues): string {
+export function fitText(color: string, values: TokenValues, o: FitOptions = {}): string {
   const c0 = parseColor(color);
   if (!c0 || c0[3] < 1) return color;
-  const key = `${color}|${SURFACE_KEYS.map((k) => values[k] ?? "").join("|")}`;
+  const key = `${color}|${o.min ?? ""}|${o.background ?? ""}|${SURFACE_KEYS.map((k) => values[k] ?? "").join("|")}`;
   const hit = fitCache.get(key);
   if (hit) return hit;
-  const res = fitAgainst(c0, values) ?? color;
+  const res = fitAgainst(c0, values, o) ?? color;
   if (fitCache.size > 500) fitCache.clear();
   fitCache.set(key, res);
   return res;
 }
 
 /** fitText podle tokenů, které platí na prvku (vlastní vzhled karty, Nastavení Vi). */
-export function fitTextOn(color: string | undefined, host: Element): string | undefined {
+export function fitTextOn(color: string | undefined, host: Element, o: FitOptions = {}): string | undefined {
   if (!color || !parseColor(color)) return color;
   let cs: CSSStyleDeclaration;
   try {
@@ -205,12 +220,12 @@ export function fitTextOn(color: string | undefined, host: Element): string | un
     const x = cs.getPropertyValue(`--vi-${k}`).trim();
     if (x) v[k] = x;
   }
-  return fitText(color, v as TokenValues);
+  return fitText(color, v as TokenValues, o);
 }
 
 /** Posune barvu k barvě textu, dokud není čitelná na plochách karty (undefined = není co měnit). */
-function fitAgainst(c0: RGBA, values: TokenValues): string | undefined {
-  const fixed = { ...values, ...compute(values) } as TokenValues;
+function fitAgainst(c0: RGBA, values: TokenValues, { min = MIN_CONTRAST, background }: FitOptions = {}): string | undefined {
+  const fixed = { ...values, ...compute(values, background) } as TokenValues;
   const get = (k: TokenName) => (fixed[k] as string | undefined) ?? (TOKEN_DEFAULTS as Record<string, string>)[k];
   const base = parseColor(get("color-surface-base"));
   const text = parseColor(get("color-text"));
@@ -221,7 +236,9 @@ function fitAgainst(c0: RGBA, values: TokenValues): string | undefined {
   const list: RGBA[] = [];
   const gl = glassLayers(floor);
   const isGlass = get("glass-mode") === "glass";
-  const bottoms = isGlass ? [over([base[0], base[1], base[2], gl.under], WHITE), over([base[0], base[1], base[2], gl.under], BLACK)] : [base];
+  const kb = parseColor(background);
+  const behind = kb && kb[3] >= 1 ? [kb] : [WHITE, BLACK];
+  const bottoms = isGlass ? behind.map((bg) => over([base[0], base[1], base[2], gl.under], bg)) : [base];
   for (const b of bottoms)
     for (const sk of ["color-surface-1", "color-surface-3"] as TokenName[]) {
       const l = layer(sk);
@@ -229,9 +246,9 @@ function fitAgainst(c0: RGBA, values: TokenValues): string | undefined {
       list.push(c, over(layer("color-panel"), c), over(layer("color-tile"), c));
     }
   const worst = (fg: RGBA) => Math.min(...list.map((b) => contrast(over(fg, b), b)));
-  if (worst(c0) >= MIN_CONTRAST) return undefined;
+  if (worst(c0) >= min) return undefined;
   let c = c0;
-  for (let i = 0; i < 16 && worst(c) < MIN_CONTRAST; i++) c = mix(c, text, 0.06);
+  for (let i = 0; i < 16 && worst(c) < min; i++) c = mix(c, text, 0.06);
   return css(c);
 }
 

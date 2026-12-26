@@ -70,7 +70,7 @@ export function textField(o: {
   `;
 }
 
-export function switchField(o: { label: string; checked: boolean; hint?: string; onChange: (v: boolean) => void }): TemplateResult {
+export function switchField(o: { label: string | TemplateResult; checked: boolean; hint?: string; onChange: (v: boolean) => void }): TemplateResult {
   const id = nextId();
   return html`
     <div class="field row">
@@ -334,6 +334,23 @@ export function entityField(o: {
     .domains=${o.domains ?? []}
     @value-changed=${(e: CustomEvent<{ value: string }>) => o.onChange(e.detail.value)}
   ></vi-entity-picker>`;
+}
+
+/** Číslo, nebo entita s hledáním (rezerva, kapacita, cena; koment O250). Číslo vrací jako číslo. */
+export function numberOrEntityField(o: { hass?: HomeAssistant; label: string; value: number | string | undefined; domains?: string[]; placeholder?: string; hint?: string; onChange: (v: number | string | undefined) => void }): TemplateResult {
+  return html`<vi-entity-picker
+      .hass=${o.hass}
+      .value=${live(o.value === undefined ? "" : String(o.value))}
+      .label=${o.label}
+      .number=${true}
+      .placeholder=${o.placeholder ?? ""}
+      .domains=${o.domains ?? ["sensor", "number", "input_number"]}
+      @value-changed=${(e: CustomEvent<{ value: string }>) => {
+        const v = e.detail.value;
+        o.onChange(v === "" ? undefined : Number.isFinite(Number(v)) ? Number(v) : v);
+      }}
+    ></vi-entity-picker>
+    ${o.hint ? html`<span class="hint">${o.hint}</span>` : nothing}`;
 }
 
 export function iconField(o: { hass?: HomeAssistant; label: string; value: string | undefined; placeholder?: string; ess?: boolean; onChange: (v: string) => void }): TemplateResult {

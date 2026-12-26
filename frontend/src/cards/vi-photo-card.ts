@@ -342,10 +342,6 @@ export class ViPhotoCard extends ViModeCard {
     return [];
   }
 
-  protected presetsOnBg(): boolean {
-    return true;
-  }
-
   protected sectionDefaults(): CardSection[] {
     // Přepínače na fotce musí být hned za ní.
     return this.pc.presets_place === "overlay" ? ["photo", "presets", "values"] : ["photo", "values", "presets"];

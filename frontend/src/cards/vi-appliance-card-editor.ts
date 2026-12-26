@@ -12,6 +12,10 @@ import type { StatusKind } from "../parts/status-chips";
 import type { TokenGroup } from "../tokens/tokens";
 
 export class ViApplianceCardEditor extends ViModeCardEditor {
+  protected presetsLayoutDefault(): "rows" | "inline" {
+    return "inline";
+  }
+
   protected hasStatusChips(): boolean {
     return true;
   }
@@ -98,8 +102,17 @@ export class ViApplianceCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("appliance.ed_buttons"), checked: c.device_buttons !== false, hint: t("appliance.ed_buttons_hint"), onChange: (v) => this.set("device_buttons", v ? undefined : false) })}
           ${super.renderSection(id)}
         `;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("appliance.ed_progress"), checked: el("progress") !== false, onChange: (v) => this.set("elements.progress", v ? undefined : false) })}
+          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${this.renderOrder()}
+        `;
+      }
+      case "layout": {
         return html`
           ${this.widthField()}
           ${segmentedField<"normal" | "compact" | "minimal">({
@@ -113,11 +126,6 @@ export class ViApplianceCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
           })}
           <span class="hint">${t("appliance.ed_layout_hint")}</span>
-          ${this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("appliance.ed_progress"), checked: el("progress") !== false, onChange: (v) => this.set("elements.progress", v ? undefined : false) })}
-          ${switchField({ label: t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

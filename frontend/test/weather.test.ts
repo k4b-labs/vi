@@ -95,3 +95,24 @@ describe("koment 613: hodiny vybraného dne", () => {
     expect(sampleHours(list.slice(0, 3), 6)).toHaveLength(3);
   });
 });
+
+describe("přepínač Hodiny | Dny (O350)", () => {
+  it("první záložka je vlevo a vybraná; jiná úprava vybranou záložku nepřepne", async () => {
+    const c = document.createElement("vi-weather-card") as Card;
+    c.hass = { language: "cs", states: { "weather.x": { entity_id: "weather.x", state: "cloudy", attributes: {} } }, entities: {}, devices: {}, areas: {} };
+    const cfg = { type: "custom:vi-weather-card", entity: "weather.x", forecast_view: "switch" };
+    c.setConfig(cfg);
+    document.body.append(c);
+    await c.updateComplete;
+    const tabs = () => [...c.shadowRoot!.querySelectorAll<HTMLButtonElement>(".lt-seg button")].map((b) => `${b.textContent!.trim()}${b.classList.contains("on") ? "*" : ""}`);
+    expect(tabs()).toEqual(["Hodiny*", "Dny"]);
+    c.setConfig({ ...cfg, forecast_first: "daily" });
+    await c.updateComplete;
+    expect(tabs()).toEqual(["Dny*", "Hodiny"]);
+    c.shadowRoot!.querySelectorAll<HTMLButtonElement>(".lt-seg button")[1].click();
+    c.setConfig({ ...cfg, forecast_first: "daily", days: 3 });
+    await c.updateComplete;
+    expect(tabs()).toEqual(["Dny", "Hodiny*"]);
+    c.remove();
+  });
+});

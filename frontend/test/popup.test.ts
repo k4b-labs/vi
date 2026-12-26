@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closePopup, isPopupOpen, openPopup, shareHass, type ViPopupWindow } from "../src/parts/popup";
 import { ViPopupCard, normalizeHash } from "../src/cards/vi-popup-card";
-import { _check, _resetPopupRouter, checkTriggers, dashboardPath, findPopupDef, listPopups, registerPopup, showPopupDef } from "../src/parts/popup-router";
+import { _check, _resetPopupRouter, checkTriggers, dashboardPath, findPopupDef, listAllPopups, listPopups, registerPopup, showPopupDef } from "../src/parts/popup-router";
 import type { HomeAssistant } from "../src/core/types";
 import { ViPopupPicker } from "../src/editor/vi-popup-picker";
 
@@ -109,6 +109,21 @@ describe("karta Popup", () => {
     const list = await listPopups(hass);
     expect(list.map((p) => p.hash)).toEqual(["#kuchyn", "#obyvak"]);
     expect(list[1].name).toBe("Obývák");
+  });
+
+  it("popupy z jiných panelů: ve výběru s názvem panelu, stejná adresa jen z tohoto, admin panel ne (O258)", async () => {
+    _resetPopupRouter();
+    const card = (hash: string) => ({ views: [{ cards: [{ type: "custom:vi-popup-card", hash, name: hash }] }] });
+    const callWS = vi.fn(async (m: { type: string; url_path?: string | null }) => {
+      if (m.type === "lovelace/dashboards/list") return [{ url_path: "tc", title: "TČ" }, { url_path: "same", title: "Same" }, { url_path: "adm", title: "Adm", require_admin: true }, { url_path: "bad", title: "Bad" }];
+      if (m.url_path === "tc") return card("#komfort");
+      if (m.url_path === "same") return card("#a");
+      if (m.url_path === "adm") return card("#tajne");
+      if (m.url_path === "bad") throw new Error("x");
+      return card("#a");
+    });
+    const list = await listAllPopups({ states: {}, user: { is_admin: false }, callWS } as unknown as HomeAssistant);
+    expect(list.map((p) => [p.hash, p.board])).toEqual([["#a", undefined], ["#komfort", "TČ"]]);
   });
 
   it("výběr adresy: klepnutí do pole nabídne popupy, výběr i ruční zápis pošle #nazev", async () => {

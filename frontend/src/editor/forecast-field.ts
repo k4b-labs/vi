@@ -5,6 +5,8 @@ import { entityField, segmentedField, selectField } from "./fields";
 import type { HomeAssistant } from "../core/types";
 
 export interface ForecastFieldOptions {
+  /** Název pole (výchozí „Předpověď“). */
+  label?: string;
   t: (key: string, vars?: Record<string, string>) => string;
   hass?: HomeAssistant;
   entity?: string;
@@ -21,7 +23,7 @@ export function forecastField(o: ForecastFieldOptions): TemplateResult {
   const { t } = o;
   const fe = o.entity;
   const attrs = fe && !fe.startsWith("weather.") ? Object.keys(o.hass?.states?.[fe]?.attributes ?? {}).filter((k) => typeof o.hass?.states?.[fe]?.attributes?.[k] === "object") : [];
-  return html`${entityField({ hass: o.hass, label: t("graph.ed_forecast"), value: fe, domains: ["weather", "sensor"], onChange: (v) => o.onChange({ forecast: v || undefined, forecast_attribute: undefined }) })}
+  return html`${entityField({ hass: o.hass, label: o.label ?? t("graph.ed_forecast"), value: fe, domains: ["weather", "sensor"], onChange: (v) => o.onChange({ forecast: v || undefined, forecast_attribute: undefined }) })}
     ${fe ? (o.hint ?? nothing) : nothing}
     ${fe?.startsWith("weather.")
       ? selectField({

@@ -18,10 +18,19 @@
 - vi/www/list            obrázky ve složce config/www pro výběr v editoru (jen správce, www.py)
 - vi/media/mkdir         nová složka v Médiích, např. pro fotky rámečku (jen správce, media.py)
 - vi/protect/day         události kamery UniFi Protect za den pro časovou osu (protect.py)
+- vi/kodi/subscribe      co hraje Kodi: pořad, časy, obrázek (kodi.py)
+- vi/kodi/channels       kanály televize v Kodi a co na nich běží (kodi.py)
+- vi/kodi/play           přepne Kodi na kanál, případně ho nejdřív spustí ovladačem TV (kodi.py)
+- vi/strip/get           délky a barvy segmentů WLED pro kartu LED pásek (strip.py)
+- vi/calendar/colors     barvy kalendářů ze zdroje, třeba z Googlu (calendar_colors.py)
+- vi/calendar/create       založí událost v Googlu s barvou a připomenutím
+- vi/calendar/event_colors  vlastní barvy událostí z Googlu (calendar_colors.py)
+- vi/strip/colors        nastaví segmentům WLED až tři barvy (strip.py)
 """
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -30,13 +39,18 @@ import time
 
 from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import websocket_api
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import HomeAssistant, callback
 
 from . import boost as vi_boost
+from . import calendar_colors as vi_calendar
+from . import charge as vi_charge
 from . import tvguard as vi_tvguard
 from . import log as vi_log
 from . import media as vi_media
 from . import protect as vi_protect
+from . import kodi as vi_kodi
+from . import strip as vi_strip
 from . import www as vi_www
 from .const import DOMAIN
 
@@ -75,11 +89,23 @@ def async_register(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_www_list)
     websocket_api.async_register_command(hass, ws_media_mkdir)
     websocket_api.async_register_command(hass, ws_protect_day)
+    websocket_api.async_register_command(hass, ws_kodi_subscribe)
+    websocket_api.async_register_command(hass, ws_kodi_channels)
+    websocket_api.async_register_command(hass, ws_kodi_play)
+    websocket_api.async_register_command(hass, ws_calendar_colors)
+    websocket_api.async_register_command(hass, ws_calendar_event_colors)
+    websocket_api.async_register_command(hass, ws_calendar_create)
+    websocket_api.async_register_command(hass, ws_strip_get)
+    websocket_api.async_register_command(hass, ws_strip_colors)
     websocket_api.async_register_command(hass, ws_log_get)
     websocket_api.async_register_command(hass, ws_log_set)
     websocket_api.async_register_command(hass, ws_boost_get)
     websocket_api.async_register_command(hass, ws_boost_start)
     websocket_api.async_register_command(hass, ws_boost_stop)
+    websocket_api.async_register_command(hass, ws_charge_subscribe)
+    websocket_api.async_register_command(hass, ws_charge_start)
+    websocket_api.async_register_command(hass, ws_charge_target)
+    websocket_api.async_register_command(hass, ws_charge_stop)
     hass.data[f"{DOMAIN}_ws_registered"] = True
 
 
@@ -431,6 +457,97 @@ async def ws_boost_stop(hass: HomeAssistant, connection: websocket_api.ActiveCon
     connection.send_result(msg["id"], {"timers": _timers(timers, connection), "now": time.time()})
 
 
+def _charge(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg_id: int):
+    manager = vi_charge.get(hass)
+    if manager is None:
+        connection.send_error(msg_id, "not_loaded", "Vi is not loaded")
+    return manager
+
+
+SOC = vol.Match(vi_charge.SOC_RE.pattern)
+TARGET = vol.All(vol.Coerce(float), vol.Range(min=1, max=100))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/charge/subscribe", vol.Required("entity"): SOC})
+@callback
+def ws_charge_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Ruční nabíjení baterie hned a pak při každé změně."""
+    if (manager := _charge(hass, connection, msg["id"])) is None:
+        return
+    entity = msg["entity"]
+    if not _may(connection, entity, POLICY_READ):
+        _denied(connection, msg["id"])
+        return
+
+    @callback
+    def _forward(changed: str) -> None:
+        if changed == entity:
+            connection.send_message(websocket_api.event_message(msg["id"], manager.snapshot(entity)))
+
+    connection.subscriptions[msg["id"]] = manager.async_listen(_forward)
+    connection.send_result(msg["id"])
+    _forward(entity)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/charge/start",
+        vol.Required("entity"): SOC,
+        vol.Required("target"): TARGET,
+        vol.Required("start"): list,
+        vol.Required("stop"): list,
+        vol.Optional("delay", default=5): vol.All(vol.Coerce(float), vol.Range(min=0, max=vi_charge.MAX_DELAY)),
+        vol.Optional("hold", default=vi_charge.HOLD_MIN): vol.All(vol.Coerce(float), vol.Range(min=0, max=vi_charge.MAX_HOLD)),
+    }
+)
+@websocket_api.async_response
+async def ws_charge_start(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _charge(hass, connection, msg["id"])) is None:
+        return
+    start, stop = vi_charge.clean_steps(msg["start"]), vi_charge.clean_steps(msg["stop"])
+    if not start or not stop:
+        connection.send_error(msg["id"], "invalid", "Steps not allowed")
+        return
+    # Vypnutí proběhne později bez uživatele, proto musí mít právo ke všem krokům hned.
+    if not _may(connection, msg["entity"], POLICY_READ) or not all(_may(connection, s["entity"], POLICY_CONTROL) for s in [*start, *stop]):
+        _denied(connection, msg["id"])
+        return
+    if err := await manager.async_start(msg["entity"], msg["target"], start, stop, msg["delay"], connection.context(msg), msg["hold"]):
+        connection.send_error(msg["id"], err, (manager.error.pop(msg["entity"], "") if err == "failed" else "") or f"Manual charge: {err}")
+        return
+    connection.send_result(msg["id"], manager.snapshot(msg["entity"]))
+
+
+def _may_charge(manager: vi_charge.ManualCharge, connection: websocket_api.ActiveConnection, entity: str) -> bool:
+    return _may(connection, entity, POLICY_READ) and all(_may(connection, e, POLICY_CONTROL) for e in manager.entities(entity))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/charge/target", vol.Required("entity"): SOC, vol.Required("target"): TARGET})
+@websocket_api.async_response
+async def ws_charge_target(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _charge(hass, connection, msg["id"])) is None:
+        return
+    if not _may_charge(manager, connection, msg["entity"]):
+        _denied(connection, msg["id"])
+        return
+    if not await manager.async_target(msg["entity"], msg["target"]):
+        connection.send_error(msg["id"], "not_running", "Manual charge is not running")
+        return
+    connection.send_result(msg["id"], manager.snapshot(msg["entity"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/charge/stop", vol.Required("entity"): SOC})
+@websocket_api.async_response
+async def ws_charge_stop(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _charge(hass, connection, msg["id"])) is None:
+        return
+    if not _may_charge(manager, connection, msg["entity"]):
+        _denied(connection, msg["id"])
+        return
+    await manager.async_stop(msg["entity"], connection.context(msg))
+    connection.send_result(msg["id"], manager.snapshot(msg["entity"]))
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "vi/protect/day",
@@ -457,3 +574,204 @@ async def ws_protect_day(hass: HomeAssistant, connection: websocket_api.ActiveCo
         connection.send_error(msg["id"], "not_found", "UniFi Protect camera not found")
         return
     connection.send_result(msg["id"], day)
+
+
+CALENDARS = vol.All([vol.Match(r"^calendar\.[a-z0-9_]+$")], vol.Length(min=1, max=200))
+LIGHTS = vol.All([vol.Match(r"^light\.[a-z0-9_]+$")], vol.Length(min=1, max=64))
+RGB = vol.All([vol.All(vol.Coerce(int), vol.Range(min=0, max=255))], vol.Length(min=3, max=3))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/kodi/subscribe", vol.Required("entity_id"): PLAYER})
+@callback
+def ws_kodi_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Co hraje Kodi, hned a při každé změně; přehrávač jiné integrace dostane prázdnou odpověď a nic se neděje."""
+    entity = msg["entity_id"]
+    if not _may(connection, entity, POLICY_READ):
+        _denied(connection, msg["id"])
+        return
+    manager = vi_kodi.get(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_loaded", "Vi is not loaded")
+        return
+    player = manager.player(entity)
+    if player is None:
+        connection.subscriptions[msg["id"]] = lambda: None
+        connection.send_result(msg["id"])
+        return
+    # Podpis se mění jen s obrázkem, jinak by ho prohlížeč načítal při každé zprávě znovu.
+    signed: dict[str, str | None] = {"key": None, "path": None}
+
+    @callback
+    def _forward() -> None:
+        if player.image_key != signed["key"]:
+            signed["key"] = player.image_key
+            path = f"{vi_kodi.IMAGE_URL.format(entity_id=entity)}?v={player.image_key}"
+            signed["path"] = async_sign_path(hass, path, timedelta(days=1), refresh_token_id=connection.refresh_token_id) if player.image_key else None
+        connection.send_message(websocket_api.event_message(msg["id"], {**vi_kodi.message(player, signed["path"]), "logo": _signed_art(hass, connection, entity, player.info.get("logo"))}))
+
+    connection.subscriptions[msg["id"]] = manager.listen(player, _forward)
+    connection.send_result(msg["id"])
+    if player.info:
+        _forward()
+
+
+# Podepsané adresy obrázků ze seznamu: stejný obrázek má pro stejné přihlášení půl dne stejnou adresu, ať ho prohlížeč nestahuje znovu.
+DATA_KODI_SIGNED = f"{DOMAIN}_kodi_signed"
+
+
+def _signed_art(hass: HomeAssistant, connection: websocket_api.ActiveConnection, entity: str, key: str | None) -> str | None:
+    if key is None:
+        return None
+    cache = hass.data.setdefault(DATA_KODI_SIGNED, {})
+    slot = (connection.refresh_token_id, entity, key)
+    known = cache.get(slot)
+    if known is None or known[0] < time.time():
+        if len(cache) > 5000:
+            cache.clear()
+        path = f"{vi_kodi.IMAGE_URL.format(entity_id=entity)}?k={key}"
+        known = cache[slot] = (time.time() + 43200, async_sign_path(hass, path, timedelta(days=1), refresh_token_id=connection.refresh_token_id))
+    return known[1]
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/kodi/channels", vol.Required("entity_id"): PLAYER})
+@websocket_api.async_response
+async def ws_kodi_channels(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Kanály a co na nich běží. Kodi, které neběží, dostane program z jiného Kodi (from)."""
+    entity = msg["entity_id"]
+    if not _may(connection, entity, POLICY_READ):
+        _denied(connection, msg["id"])
+        return
+    manager = vi_kodi.get(hass)
+    if manager is None:
+        connection.send_error(msg["id"], "not_loaded", "Vi is not loaded")
+        return
+    got = await manager.guide(entity, lambda i: _may(connection, i, POLICY_READ))
+    if got is None:
+        connection.send_result(msg["id"], {"from": None, "groups": [], "channels": [], "now": time.time() * 1000})
+        return
+    player, guide = got
+
+    def _show(p: dict[str, Any] | None) -> dict[str, Any] | None:
+        return p and {**p, "pic": _signed_art(hass, connection, player.entity_id, p["pic"])}
+
+    channels = [
+        {**c, "logo": _signed_art(hass, connection, player.entity_id, c["logo"]), "now": _show(c["now"])} for c in guide["channels"]
+    ]
+    connection.send_result(msg["id"], {"from": player.entity_id, "groups": guide["groups"], "channels": channels, "now": time.time() * 1000})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/kodi/play",
+        vol.Required("entity_id"): PLAYER,
+        vol.Required("channel"): vol.All(str, vol.Length(min=1, max=200)),
+        vol.Optional("remote"): vol.Match(vi_tvguard.REMOTE_RE.pattern),
+    }
+)
+@websocket_api.async_response
+async def ws_kodi_play(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    entity, remote = msg["entity_id"], msg.get("remote")
+    if not _may(connection, entity, POLICY_CONTROL) or (remote and not _may(connection, remote, POLICY_CONTROL)):
+        _denied(connection, msg["id"])
+        return
+    manager = vi_kodi.get(hass)
+    player = manager.player(entity) if manager is not None else None
+    if player is None:
+        connection.send_error(msg["id"], "not_found", "Not a Kodi player")
+        return
+
+    # Zamčená TV se nesmí spustit ani výběrem kanálu.
+    guard = vi_tvguard.get(hass)
+    if guard is not None and any(i["locked"] and (k == entity or (remote and i["remote"] == remote)) for k, i in guard.items.items()):
+        connection.send_error(msg["id"], "locked", "TV is locked")
+        return
+
+    async def _start() -> None:
+        tv = vi_kodi.launcher_of(hass, remote)
+        if tv is not None and _may(connection, tv, POLICY_CONTROL):
+            try:
+                await hass.services.async_call("media_player", "play_media", {"entity_id": tv, "media_content_type": "app", "media_content_id": vi_kodi.PHILIPS_KODI}, blocking=True, context=connection.context(msg))
+                return
+            except Exception:  # noqa: BLE001 – televize neodpověděla nebo Kodi nezná: zkusí to ovladač
+                pass
+        await hass.services.async_call("remote", "turn_on", {"entity_id": remote, "activity": vi_kodi.KODI_APP}, blocking=False, context=connection.context(msg))
+
+    st = hass.states.get(remote) if remote else None
+    shown = st.attributes.get("current_activity") if st is not None and st.state == "on" else None
+    connection.send_result(msg["id"], {"ok": await player.play(msg["channel"], _start if remote else None, start_first=shown != vi_kodi.KODI_APP)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/calendar/colors", vol.Required("entities"): CALENDARS})
+@websocket_api.async_response
+async def ws_calendar_colors(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Barvy kalendářů ze zdroje; jen kalendáře, které uživatel smí číst."""
+    may = [e for e in msg["entities"] if _may(connection, e, POLICY_READ)]
+    connection.send_result(msg["id"], {"colors": await vi_calendar.colors(hass, may)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/calendar/event_colors", vol.Required("entities"): CALENDARS, vol.Required("start"): str, vol.Required("end"): str})
+@websocket_api.async_response
+async def ws_calendar_event_colors(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Vlastní barvy událostí; jen z kalendářů, které uživatel smí číst."""
+    may = [e for e in msg["entities"] if _may(connection, e, POLICY_READ)]
+    connection.send_result(msg["id"], {"events": await vi_calendar.event_colors(hass, may, msg["start"], msg["end"])})
+
+
+EVENT = {
+    vol.Required("summary"): vol.All(str, vol.Length(min=1, max=1024)),
+    vol.Required("dtstart"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$")),
+    vol.Required("dtend"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2})?$")),
+    vol.Optional("rrule"): vol.All(str, vol.Match(r"^FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;[A-Z]+=[A-Z0-9,]+)*$")),
+    vol.Optional("color_id"): vol.All(int, vol.Range(min=1, max=11)),
+    vol.Optional("reminder"): vol.Any(None, vol.All(int, vol.Range(min=0, max=40320))),
+}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/calendar/create", vol.Required("entity"): vol.All(str, vol.Match(r"^calendar\.")), vol.Required("event"): EVENT})
+@websocket_api.async_response
+async def ws_calendar_create(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Událost v Googlu i s barvou a připomenutím; HA je při zakládání předat neumí."""
+    if not _may(connection, msg["entity"], POLICY_CONTROL):
+        _denied(connection, msg["id"])
+        return
+    try:
+        done = await vi_calendar.create_event(hass, msg["entity"], msg["event"])
+    except Exception as err:  # noqa: BLE001 – Google odmítl nebo neodpověděl; karta ukáže chybu
+        connection.send_error(msg["id"], "failed", f"Google Calendar: {type(err).__name__}")
+        return
+    if not done:
+        connection.send_error(msg["id"], "not_supported", "Not a writable Google calendar")
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "vi/strip/get", vol.Required("entities"): LIGHTS})
+@callback
+def ws_strip_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Délky a barvy segmentů WLED; jen světla, která uživatel smí číst."""
+    may = [e for e in msg["entities"] if _may(connection, e, POLICY_READ)]
+    connection.send_result(msg["id"], {"segments": vi_strip.info(hass, may)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "vi/strip/colors",
+        vol.Required("entities"): LIGHTS,
+        vol.Required("colors"): vol.All([vol.Any(None, RGB)], vol.Length(min=1, max=3)),
+    }
+)
+@websocket_api.async_response
+async def ws_strip_colors(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Druhá a třetí barva WLED: uživatel musí smět ovládat každé ze světel."""
+    if not all(_may(connection, e, POLICY_CONTROL) for e in msg["entities"]):
+        _denied(connection, msg["id"])
+        return
+    try:
+        done = await vi_strip.set_colors(hass, msg["entities"], msg["colors"])
+    except Exception as err:  # noqa: BLE001 – pásek neodpověděl; chybu ukáže karta
+        connection.send_error(msg["id"], "strip_failed", str(err) or type(err).__name__)
+        return
+    if not done:
+        connection.send_error(msg["id"], "not_found", "WLED segment not found")
+        return
+    connection.send_result(msg["id"], {"done": done})

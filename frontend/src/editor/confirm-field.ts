@@ -8,6 +8,9 @@ import type { ConfirmConfig, ConfirmHoursConfig } from "../parts/confirm";
 import { segmentedField, switchField, textField } from "./fields";
 
 export type ConfirmKey = "turn_on" | "turn_off" | "change";
+/** Vlastní texty vypnutých potvrzení (koment O272): zapnutí je do obnovení stránky vrátí. */
+const keptTexts = new Map<string, string>();
+
 type Mode = "none" | "on" | "off" | "both";
 
 export function confirmField(o: {
@@ -15,6 +18,8 @@ export function confirmField(o: {
   value: ConfirmConfig | undefined;
   /** Které potvrzení dává smysl: [turn_on, turn_off] u přepínání, jinak jedno. */
   keys: ConfirmKey[];
+  /** Čeho se potvrzení týká (entita, položka), ať se vrátí text té správné. */
+  id?: string;
   /** Výchozí texty (předvyplní se do pole). */
   defaults: Record<ConfirmKey, string>;
   hint?: string;
@@ -25,7 +30,14 @@ export function confirmField(o: {
   onChange: (v: ConfirmConfig | undefined) => void;
 }): TemplateResult {
   const v = o.value ?? {};
-  const textOf = (k: ConfirmKey) => (typeof v[k] === "string" && v[k] ? (v[k] as string) : o.defaults[k]);
+  const textOf = (k: ConfirmKey) => (typeof v[k] === "string" && v[k] ? (v[k] as string) : (keptTexts.get(`${o.id}|${k}`) ?? o.defaults[k]));
+  const change = (next: ConfirmConfig | undefined) => {
+    for (const k of o.keys) {
+      const old = v[k];
+      if (typeof old === "string" && old && !next?.[k] && o.id) keptTexts.set(`${o.id}|${k}`, old);
+    }
+    o.onChange(next);
+  };
   const fields = o.keys
     .filter((k) => v[k])
     .map(
@@ -51,7 +63,7 @@ export function confirmField(o: {
       value: mode,
       options: (["none", "on", "off", "both"] as Mode[]).map((m) => ({ value: m, label: o.t(`editor.confirm_${m}`) })),
       onChange: (m) =>
-        o.onChange(
+        change(
           m === "none"
             ? undefined
             : {
@@ -62,7 +74,7 @@ export function confirmField(o: {
     });
   } else {
     const k = o.keys[0];
-    control = switchField({ label: o.t("editor.confirm_change"), checked: !!v[k], onChange: (on) => o.onChange(on ? { [k]: textOf(k) } : undefined) });
+    control = switchField({ label: o.t("editor.confirm_change"), checked: !!v[k], onChange: (on) => change(on ? { [k]: textOf(k) } : undefined) });
   }
   return html`${control}${fields}${o.hint && o.keys.some((k) => v[k]) ? html`<span class="hint">${o.hint}</span>` : nothing}`;
 }

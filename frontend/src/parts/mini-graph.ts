@@ -1,9 +1,11 @@
 // Sdílený díl: graf na kartě (CLAUDE.md bod 8, 2. 12. 2026). Jeden kód pro graf Termostatu a Senzoru
 // (období, druh, vyhlazení, předpověď, osy, výška), malé grafy bez os (Režim, Přepínač, řádek Entit,
 // Okno nastavení, řádek Topení, buňky Senzoru) a osu času (Senzor, Topení). Kreslí parts/graph.ts.
+import { noNegZero } from "../core/format-number";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { graphRange, graphTicks, graphYPercent, renderGraph, type GraphKind, type GraphSeries, type ValueGradient } from "./graph";
 import type { Point } from "../core/history";
+import type { HomeAssistant } from "../core/types";
 import type { Threshold } from "../core/thresholds";
 import { futurePoints } from "../core/forecast";
 import { smoothSeries, type SmoothLevel } from "../core/series";
@@ -88,7 +90,7 @@ export function renderGraphBox(o: GraphBoxOptions): TemplateResult {
   const hasX = !!o.axis && g.x_axis === "time";
   const cur = o.cursor && g.cursor !== false ? o.cursor : undefined;
   const h = cur?.c.handlers(from, now + fut);
-  return html`<div class="vgraph ${o.cls} ${hasX ? "has-x" : ""}" part=${o.part ?? nothing} style=${height ? `height: ${height}px` : ""}>
+  return html`<div class="vgraph ${o.cls} ${hasX ? "has-x" : ""} ${ticks.length ? "has-y" : ""}" part=${o.part ?? nothing} style=${height ? `height: ${height}px` : ""}>
     <div
       class="gplot ${cur ? "gcurz" : ""}"
       @pointerdown=${h ? h.down : nothing}
@@ -140,12 +142,29 @@ export function renderTimeAxis(o: { hours: number; fut?: number; lang?: string; 
   return html`<div class=${cls} aria-hidden="true"><span>${fmt(now - span)}</span><span>${fmt(now - span / 2)}</span><span>${o.nowText}</span></div>`;
 }
 
+/** Hodnota v bublině malého grafu: číslo s jednotkou entity. */
+export function sparkValue(hass: HomeAssistant | undefined, entity: string | undefined): (v: number) => string {
+  const st = entity ? hass?.states?.[entity] : undefined;
+  const unit = String(st?.attributes?.unit_of_measurement ?? "");
+  return (v) => `${noNegZero(v, 1).toLocaleString(hass?.language, { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 1 })}${unit ? ` ${unit}` : ""}`;
+}
+
 /** Malý graf bez os (hladká čára nebo plocha): Režim, Přepínač, řádek Entit, Okno nastavení, Topení, Senzor. */
-export function renderSpark(o: { cls: string; part?: string; tag?: "div" | "span"; id: string; points: Point[]; hours: number; kind?: GraphKind; smooth?: GraphLook["smooth"]; pph?: number; raw?: boolean; color?: string; label: string }): TemplateResult {
+export function renderSpark(o: { cls: string; part?: string; tag?: "div" | "span"; id: string; points: Point[]; hours: number; kind?: GraphKind; smooth?: GraphLook["smooth"]; pph?: number; raw?: boolean; color?: string; label: string; /** Hodnota při najetí myší nebo tahu prstem (koment O206); `small` = graf v řádku: bublina nad ním a jen myš. */ cursor?: { c: GraphCursor; fmt: (v: number) => string; lang?: string; small?: boolean } }): TemplateResult {
   const now = Date.now();
   const pts = o.raw ? o.points : smoothSeries(o.points, now - o.hours * 3600_000, now, smoothOf(o.smooth), o.pph);
   const g = renderGraph({ id: o.id, series: [{ points: pts, color: o.color }], kind: o.kind ?? "area", hours: o.hours, now, mono: !o.raw, smooth: !o.raw, label: o.label });
-  return o.tag === "span" ? html`<span class="vgraph ${o.cls}" part=${o.part ?? nothing}>${g}</span>` : html`<div class="vgraph ${o.cls}" part=${o.part ?? nothing}>${g}</div>`;
+  const cur = o.cursor;
+  if (!cur) return o.tag === "span" ? html`<span class="vgraph ${o.cls}" part=${o.part ?? nothing}>${g}</span>` : html`<div class="vgraph ${o.cls}" part=${o.part ?? nothing}>${g}</div>`;
+  const from = now - o.hours * 3600_000;
+  const h = cur.c.handlers(from, now, o.id);
+  const only = (f: (e: PointerEvent) => void) => (e: PointerEvent) => (cur.small && e.pointerType !== "mouse" ? undefined : f(e));
+  const tip = cur.c.key === o.id ? cur.c.render(from, now, [{ name: o.label, points: pts, fmt: cur.fmt }], (t) => cursorTime(t, cur.lang)) : nothing;
+  const cls = `vgraph ${o.cls} gspark ${cur.small ? "gsmall" : "gcurz"}`;
+  const click = (e: Event) => cur.c.consumeClick() && e.stopPropagation();
+  return o.tag === "span"
+    ? html`<span class=${cls} part=${o.part ?? nothing} @pointerdown=${only(h.down)} @pointermove=${only(h.move)} @pointerup=${only(h.up)} @pointercancel=${h.cancel} @pointerleave=${h.leave} @click=${click}>${g}${tip}</span>`
+    : html`<div class=${cls} part=${o.part ?? nothing} @pointerdown=${only(h.down)} @pointermove=${only(h.move)} @pointerup=${only(h.up)} @pointercancel=${h.cancel} @pointerleave=${h.leave} @click=${click}>${g}${tip}</div>`;
 }
 
 /** Vzhled čar grafu (dřív zvlášť v kartách Senzor, Termostat, Režim, Entity, Okno nastavení, Topení). */
@@ -155,6 +174,16 @@ export const graphStyles = css`
     position: relative;
     flex: 1;
     min-height: 0;
+  }
+  .vgraph.gspark {
+    position: relative;
+  }
+  /* Malý graf v řádku: bublina nad grafem, ať nezakryje čáru ani nepřeteče řádek. */
+  .vgraph.gsmall .ctip {
+    top: auto;
+    bottom: 100%;
+    max-width: none;
+    width: max-content;
   }
   .vgraph .graph {
     display: block;

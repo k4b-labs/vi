@@ -37,7 +37,8 @@ The pencil on the card → the section → the field:
 - **Entities:** Header entity (optional).
 - **Rows:** + Row, + Heading, + Divider.
 - **Behaviour:** Run feedback (✓), Light transition (s), Confirm switch-all, Switch all.
-- **Layout:** Chips, Row columns (on a wide card), Header, Switch all.
+- **Content → Card elements:** Header, Switch all.
+- **Layout:** Chips, Row columns (on a wide card).
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -111,7 +112,8 @@ Tužka na kartě → sekce → pole:
 - **Entity:** Entita záhlaví (nepovinné).
 - **Řádky:** + Řádek, + Nadpis, + Oddělovač.
 - **Chování:** Odezva spuštění (✓), Přechod světel (s), Potvrzení přepínače všeho, Přepínač všeho.
-- **Rozložení:** Čipy, Sloupce řádků (na široké kartě), Záhlaví, Přepínač všeho.
+- **Obsah → Prvky karty:** Záhlaví, Přepínač všeho.
+- **Rozložení:** Čipy, Sloupce řádků (na široké kartě).
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

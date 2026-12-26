@@ -34,7 +34,7 @@ An area as a tile: temperature and humidity, values, presence, open windows and 
 The pencil on the card → the section → the field:
 
 - **Entities:** Area, Temperature, Humidity, + Add switch, Exclude.
-- **Layout:** Occupied, Open windows, Open doors, Lights on (compact), Playing.
+- **Content → Card elements:** Occupied, Open windows, Open doors, Lights on (compact), Playing.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -124,7 +124,7 @@ Oblast jako dlaždice: teplota a vlhkost, hodnoty, přítomnost, otevřená okna
 Tužka na kartě → sekce → pole:
 
 - **Entity:** Oblast, Teplota, Vlhkost, + Přidat přepínač, Výjimky.
-- **Rozložení:** Obsazeno, Otevřená okna, Otevřené dveře, Svítí (zjednodušená), Hraje.
+- **Obsah → Prvky karty:** Obsazeno, Otevřená okna, Otevřené dveře, Svítí (zjednodušená), Hraje.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

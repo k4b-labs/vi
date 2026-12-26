@@ -36,7 +36,8 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Switch (on / off), Dial (number, brightness, position…), Slider (number, brightness, position…).
 - **Presets and values:** Show presets, + Add preset, + Mode group, + Add value.
-- **Layout:** Round slider, Classic slider, Vertical slider.
+- **Content → Card elements:** Vertical slider.
+- **Layout:** Round slider, Classic slider.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -64,6 +65,7 @@ More examples (a light with brightness and color temperature, the simple layout 
 | `name`, `subtitle`, `icon`, `image` | The card's name, subtitle, icon or image. |
 | `dial_name`, `dial_min_label`, `dial_max_label`, `slider_name` | Labels for the dial and the slider. |
 | `presets` | `false` = no presets, or a list: `type` (`slider`, `dial`, `entity`, `state`), `name`, `value`, `entity`, `action`, `icon`, `confirm`, `tap_action`, `hold_action`, `animation_rules`. |
+| `presets` → `state_entity` | A button by the state of another entity: on = lit and does its action (*Turn off*); off = `name_off`, `icon_off`, runs `entity_off` with `confirm_off` (*Turn on*). Without `entity_off` the button is inactive while off. |
 | `layout` | `normal` or `compact` (the simple layout: sliders, no presets). |
 | `minimal.height` | `low` = lower minimal layout: name and value in one line, slider below next to a smaller icon. |
 | `dial_type` | `round` (round dial) or `slider` (a classic slider instead of the dial). |
@@ -145,7 +147,8 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Vypínač (zapnuto / vypnuto), Kruhový ovladač (číslo, jas, poloha…), Posuvník (číslo, jas, poloha…).
 - **Předvolby a hodnoty:** Zobrazit předvolby, + Přidat předvolbu, + Skupina režimů, + Přidat hodnotu.
-- **Rozložení:** Kruhový posuvník, Klasický posuvník, Posuvník svisle.
+- **Obsah → Prvky karty:** Posuvník svisle.
+- **Rozložení:** Kruhový posuvník, Klasický posuvník.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -173,6 +176,7 @@ Další příklady (světlo s jasem a teplotou barvy, jednoduchá podoba se svis
 | `name`, `subtitle`, `icon`, `image` | Název, podtitul, ikona nebo obrázek karty. |
 | `dial_name`, `dial_min_label`, `dial_max_label`, `slider_name` | Popisky ovladače a posuvníku. |
 | `presets` | `false` = bez předvoleb, nebo seznam: `type` (`slider`, `dial`, `entity`, `state`), `name`, `value`, `entity`, `action`, `icon`, `confirm`, `tap_action`, `hold_action`, `animation_rules`. |
+| `presets` → `state_entity` | Tlačítko podle stavu jiné entity: zapnutá = svítí a dělá svou akci (*Vypnout*); vypnutá = platí `name_off`, `icon_off` a spustí se `entity_off` s potvrzením `confirm_off` (*Zapnout*). Bez `entity_off` je ve vypnutém stavu neaktivní. |
 | `layout` | `normal` nebo `compact` (jednoduchá podoba: posuvníky, bez předvoleb). |
 | `minimal.height` | `low` = nižší minimalistická podoba: název a hodnota v jednom řádku, pod nimi posuvník vedle menší ikony. |
 | `dial_type` | `round` (kruhový) nebo `slider` (klasický posuvník místo ovladače). |

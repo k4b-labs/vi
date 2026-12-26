@@ -38,7 +38,8 @@ The pencil on the card → the section → the field:
 - **Content:** Last changed, Changed by.
 - **Behaviour:** Open a window on alarm, Confirm arming and disarming.
 - **Presets and values:** Modes on the card.
-- **Layout:** Keypad, In a window, On the card, Buttons show.
+- **Content → Card elements:** Buttons show.
+- **Layout:** Keypad, In a window, On the card.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -117,7 +118,8 @@ Tužka na kartě → sekce → pole:
 - **Obsah:** Kdy naposledy, Kdo naposledy.
 - **Chování:** Při poplachu otevřít okno, Potvrzení zajištění a odjištění.
 - **Předvolby a hodnoty:** Režimy na kartě.
-- **Rozložení:** Klávesnice, V okně, Na kartě, Tlačítka ukazují.
+- **Obsah → Prvky karty:** Tlačítka ukazují.
+- **Rozložení:** Klávesnice, V okně, Na kartě.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

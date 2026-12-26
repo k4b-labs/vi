@@ -14,6 +14,7 @@ import { CLIMATE } from "./climate";
 import { HEATING } from "./heating";
 import { POOL } from "./pool";
 import { COVERS } from "./covers";
+import { NETWORK } from "./network";
 import { SENSORS } from "./sensors";
 import { WEATHER } from "./weather";
 import { BRANDS } from "./brands";
@@ -61,7 +62,7 @@ export interface IconDef {
   draw: () => SVGTemplateResult;
 }
 
-const ALL: IconDef[] = [...GENERIC, ...LIGHTS, ...LIGHTS_MORE, ...HUE, ...HUE_LAMPS, ...APPLIANCES, ...CLIMATE, ...HEATING, ...POOL, ...COVERS, ...SENSORS, ...WEATHER, ...BRANDS, ...HUE_STRIPS, ...HUE_PLAY, ...HUE_CEILING, ...HUE_SPOTS, ...HUE_FILAMENT, ...HUE_WALL, ...HUE_CONTROLS, ...BRANDS_MORE, ...BRANDS_IKEA, ...COMPUTERS, ...BRANDS_AQARA, ...BRANDS_UBIQUITI, ...BRANDS_APPLE, ...BRANDS_XIAOMI, ...BRANDS_SHELLY, ...BRANDS_GOOGLE, ...BRANDS_NANOLEAF, ...BRANDS_SWITCHBOT, ...BRANDS_SONOFF, ...BRANDS_SHELLY_MORE, ...BRANDS_APPLE_MORE, ...BRANDS_UBIQUITI_MORE];
+const ALL: IconDef[] = [...GENERIC, ...LIGHTS, ...LIGHTS_MORE, ...HUE, ...HUE_LAMPS, ...APPLIANCES, ...CLIMATE, ...HEATING, ...POOL, ...COVERS, ...SENSORS, ...NETWORK, ...WEATHER, ...BRANDS, ...HUE_STRIPS, ...HUE_PLAY, ...HUE_CEILING, ...HUE_SPOTS, ...HUE_FILAMENT, ...HUE_WALL, ...HUE_CONTROLS, ...BRANDS_MORE, ...BRANDS_IKEA, ...COMPUTERS, ...BRANDS_AQARA, ...BRANDS_UBIQUITI, ...BRANDS_APPLE, ...BRANDS_XIAOMI, ...BRANDS_SHELLY, ...BRANDS_GOOGLE, ...BRANDS_NANOLEAF, ...BRANDS_SWITCHBOT, ...BRANDS_SONOFF, ...BRANDS_SHELLY_MORE, ...BRANDS_APPLE_MORE, ...BRANDS_UBIQUITI_MORE];
 const BY_ID = new Map(ALL.map((d) => [d.id, d]));
 const BY_ALIAS = new Map(ALL.flatMap((d) => (d.aliases ?? []).map((a) => [a, d] as const)));
 

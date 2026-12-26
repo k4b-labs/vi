@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Entiteiten voor Kodi maken (afbeelding, titel, zender, tijden, volgend programma…)",
           "support_reminder": "Herinner me aan het steunen van het project (eens per maand)"
         },
         "data_description": {
+          "kodi_entities": "Vi voegt aan elke Kodi in Home Assistant een afbeelding en sensoren toe. De mediakaart toont de afbeelding ook zonder.",
           "support_reminder": "Een melding met een link naar GitHub Sponsors, hoogstens eens per 30 dagen."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Afbeelding van het programma"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Speelt nu"
+      },
+      "kodi_channel": {
+        "name": "Zender"
+      },
+      "kodi_source": {
+        "name": "Bron"
+      },
+      "kodi_episode": {
+        "name": "Aflevering"
+      },
+      "kodi_plot": {
+        "name": "Beschrijving"
+      },
+      "kodi_genre": {
+        "name": "Genre"
+      },
+      "kodi_year": {
+        "name": "Jaar"
+      },
+      "kodi_start": {
+        "name": "Begin van het programma"
+      },
+      "kodi_end": {
+        "name": "Einde van het programma"
+      },
+      "kodi_next_title": {
+        "name": "Volgend programma"
+      },
+      "kodi_next_start": {
+        "name": "Begin van het volgende programma"
+      },
+      "kodi_video": {
+        "name": "Resolutie"
+      },
+      "kodi_audio": {
+        "name": "Audiospoor"
+      },
+      "kodi_subtitle": {
+        "name": "Ondertiteling"
       }
     }
   }

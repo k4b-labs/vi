@@ -5,14 +5,18 @@
 // Až 4 senzory v jedné kartě: čáry v jednom grafu, vedle sebe, nebo pod sebou.
 // Podoby: normální, zjednodušená (jeden řádek s malým grafem), minimalistická (dlaždice s hodnotou).
 // Vychází z karty Režim (stejné bloky: texty, ťuknutí a podržení, Další hodnoty, záře, animace…).
-import { graphStyles, renderGraphBox, renderSpark } from "../parts/mini-graph";
+import { changedAt } from "../core/last-change";
+import { stateColorVars } from "../core/state-color";
+import { fmtDecimals, noNegZero } from "../core/format-number";
+import { stillAtZero } from "../core/zero-still";
+import { graphStyles, renderGraphBox, renderSpark, sparkValue } from "../parts/mini-graph";
 import type { SmoothLevel } from "../core/series";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { GraphCursor } from "../parts/graph-cursor";
-import { ViModeCard, partOrder, type ModeCardConfig } from "./vi-mode-card";
+import { ViModeCard, blockPart, cardBlocks, partOrder, type ModeCardConfig } from "./vi-mode-card";
 import type { HassEntity, HomeAssistant } from "../core/types";
 import { autoColumns, textPx, WIDTH_COLUMNS, withWidth, type EntityStatus } from "../core/card-base";
-import { loadHistory, statsOf, withCurrent, type Point } from "../core/history";
+import { lastHistory, loadHistory, statsOf, withCurrent, type Point } from "../core/history";
 import { ForecastLoader } from "../core/forecast";
 import { cleanThresholds, thresholdFor, type Threshold } from "../core/thresholds";
 import { relTime } from "../core/value-items";
@@ -23,7 +27,7 @@ import { renderTile } from "../parts/header";
 import { press } from "../parts/press";
 import { ruleStyle } from "../core/anim-rules";
 import type { TextSpec } from "../core/text-styles";
-import { stateText, tv } from "../tokens/tokens";
+import { stateText, stateTextStr, tv } from "../tokens/tokens";
 import { rangeSpecFor, rangeStyles, renderRangeBar, type RangeOverride } from "../parts/range-bar";
 
 export const SENSOR_CARD_TYPE = "vi-sensor-card";
@@ -240,7 +244,7 @@ export class ViSensorCard extends ViModeCard {
 
   private pointsOf(id: string | undefined): Point[] {
     if (!id) return [];
-    return withCurrent(this.hist.get(id) ?? [], this.hass?.states?.[id]?.state, this.hours());
+    return withCurrent(this.hist.get(id) ?? lastHistory(id, this.hours()), this.hass?.states?.[id]?.state, this.hours());
   }
 
   protected valueStats(entity: string) {
@@ -258,7 +262,7 @@ export class ViSensorCard extends ViModeCard {
     const n = Number(st.state);
     if (st.state.trim() !== "" && Number.isFinite(n)) {
       const lang = this.hass?.locale?.language ?? this.hass?.language;
-      const text = decimals === undefined ? n.toLocaleString(lang) : n.toLocaleString(lang, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      const text = decimals === undefined ? noNegZero(n).toLocaleString(lang) : fmtDecimals(n, lang, decimals);
       return { value: text, unit: this.unitOf(st, unit), num: n };
     }
     return { value: entityStateText(st, this.hass), unit: "" };
@@ -267,7 +271,7 @@ export class ViSensorCard extends ViModeCard {
   /** Trend: šipka a změna za období. */
   private trendText(id: string | undefined, decimals?: number, unit?: string): string {
     const s = statsOf(this.pointsOf(id));
-    if (!s || this.hist.get(id ?? "") === undefined) return "";
+    if (!s || (this.hist.get(id ?? "") === undefined && !lastHistory(id ?? "", this.hours()).length)) return "";
     const d = s.last - s.first;
     const lang = this.hass?.locale?.language ?? this.hass?.language;
     const abs = Math.abs(d).toLocaleString(lang, { maximumFractionDigits: decimals ?? 1 });
@@ -312,7 +316,7 @@ export class ViSensorCard extends ViModeCard {
         { points: this.pointsOf(c.entity), color: gc && gc !== "auto" && !(th.length && c.threshold_targets?.graph !== false) ? gc : undefined },
         ...extras.map((x, i) => ({ points: this.pointsOf(x.entity), color: x.color ?? SERIES_COLORS[i % SERIES_COLORS.length] })),
       ],
-      forecast: fut ? this.fc.points(this.hass, g.forecast, g.forecast_attribute) : undefined,
+      forecast: fut ? this.fc.points(this.hass, g.forecast, g.forecast_attribute, String(this.stateOf(this.sc.entity)?.attributes?.unit_of_measurement ?? "")) : undefined,
       thresholds: c.threshold_targets?.graph === false ? undefined : th,
       fmt: (v, lo, hi) => `${v.toLocaleString(lang, { maximumFractionDigits: Math.abs(hi - lo) < 10 ? 1 : 0 })}${unit ? ` ${unit}` : ""}`,
       axis: compact ? undefined : { lang, nowText: this.t("sensor.now") },
@@ -374,10 +378,10 @@ export class ViSensorCard extends ViModeCard {
           @contextmenu=${p.contextmenu}
         >
           <span class="cn">${x.name || entityName(st, x.entity)}</span>
-          <span class="cv" style=${th?.color && c.threshold_targets?.value !== false ? `color: ${th.color}` : ""}><b class="sv">${v.value}</b>${v.unit ? html`<span class="su">${v.unit}</span>` : nothing}</span>
+          <span class="cv" style=${th?.color && c.threshold_targets?.value !== false ? `color: ${stateTextStr(th.color)}` : ""}><b class="sv">${v.value}</b>${v.unit ? html`<span class="su">${v.unit}</span>` : nothing}</span>
           ${isBinary(x.entity) ? nothing : this.renderRange(x.entity, x.range, v.num, `${v.value} ${v.unit}`)}
           ${this.graphShown() && !isBinary(x.entity)
-            ? renderSpark({ cls: "cg", tag: "span", id: `c${i}`, points: this.pointsOf(x.entity), hours: this.hours(), kind: "line", smooth: this.sc.graph?.smooth, pph: this.sc.graph?.points_per_hour, color: x.color ?? (i === 0 ? undefined : SERIES_COLORS[(i - 1) % SERIES_COLORS.length]), label: x.entity })
+            ? renderSpark({ cls: "cg", tag: "span", id: `c${i}`, points: this.pointsOf(x.entity), hours: this.hours(), kind: "line", smooth: this.sc.graph?.smooth, pph: this.sc.graph?.points_per_hour, color: x.color ?? (i === 0 ? undefined : SERIES_COLORS[(i - 1) % SERIES_COLORS.length]), label: x.name || entityName(st, x.entity), cursor: { c: this.sparkCursor, fmt: sparkValue(this.hass, x.entity), lang: this.hass?.language, small: true } })
             : nothing}
         </button>`;
       })}
@@ -403,7 +407,7 @@ export class ViSensorCard extends ViModeCard {
 
   protected cardStyle(): string {
     const th = this.thresholdNow();
-    return th?.color && this.sc.threshold_targets?.icon !== false ? `--vi-state-color: ${th.color}` : "";
+    return th?.color && this.sc.threshold_targets?.icon !== false ? stateColorVars(th.color) : "";
   }
 
   protected renderCard(): TemplateResult {
@@ -441,7 +445,7 @@ export class ViSensorCard extends ViModeCard {
     const valueText = c.state_text && !unavailable ? c.state_text.replace(/\{state\}/g, v.value) : v.value;
     const showValue = c.texts?.value !== false && !binary;
     const changed = c.texts?.changed ?? binary;
-    const ago = changed ? relTime(st?.last_changed, this.hass) : "";
+    const ago = changed ? relTime(changedAt(st, this.hass), this.hass) : "";
     const dc = typeof st?.attributes?.device_class === "string" ? (st.attributes.device_class as string) : "";
     const dcName = dc ? this.hass?.localize?.(`component.${binary ? "binary_sensor" : "sensor"}.entity_component.${dc}.name`) ?? "" : "";
     const sub = c.subtitle ?? ((c.entity ? entityArea(this.hass, c.entity) : "") || dcName);
@@ -459,6 +463,8 @@ export class ViSensorCard extends ViModeCard {
             icon,
             tileOn: on,
             iconOn: on,
+            // Při nule ikona svítí, ale nehýbe se (koment O256).
+            tileAnimation: !binary && stillAtZero(v.num, c.decimals, v.unit) ? "none" : undefined,
             tileRanim: this.iconRanim() ?? thAnim,
             classicIcons: this.tokenValue("icon-style") === "classic",
             image: c.image,
@@ -487,7 +493,7 @@ export class ViSensorCard extends ViModeCard {
           @contextmenu=${vp.contextmenu}
           @keydown=${vp.keydown}
         >
-          <span class="vline" style=${th?.color && c.threshold_targets?.value !== false ? `color: ${th.color}` : ""}><b class="sv" part="value">${valueText}</b>${v.unit ? html`<span class="su" part="unit">${v.unit}</span>` : nothing}</span>
+          <span class="vline" style=${th?.color && c.threshold_targets?.value !== false ? `color: ${stateTextStr(th.color)}` : ""}><b class="sv" part="value">${valueText}</b>${v.unit ? html`<span class="su" part="unit">${v.unit}</span>` : nothing}</span>
           ${c.texts?.trend !== false && !compact && !minimal && !multiCells ? html`<span class="trend" part="trend">${this.trendText(c.entity, c.decimals, v.unit)}</span>` : nothing}
         </div>`
       : nothing;
@@ -510,7 +516,7 @@ export class ViSensorCard extends ViModeCard {
         : nothing}
     </div>`;
     const graphTpl = html`<div class="gtap" role=${graphG.tap || graphG.hold ? "button" : nothing} tabindex=${graphG.tap || graphG.hold ? 0 : nothing} aria-label=${graphG.tap || graphG.hold ? this.cardTitle() : nothing} @keydown=${graphG.tap || graphG.hold ? gp.keydown : nothing} @pointerdown=${gp.down} @pointermove=${gp.move} @pointerup=${gp.up} @pointercancel=${gp.up} @click=${gp.click} @contextmenu=${gp.contextmenu}>${this.renderGraphPart(compact)}</div>`;
-    const order = partOrder(c.order, ["graph" as never, "values"]).filter((p) => (p as string) === "graph" || p === "values");
+    const order = partOrder(c.order, ["graph" as never, "values", ...cardBlocks(c.blocks).map(blockPart)]).filter((p) => (p as string) === "graph" || p === "values" || p.startsWith("block:"));
     return html`<div
       class="card sensor ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""} ${compact ? "compact" : ""} ${minimal ? "min" : ""} ${multiCells ? "multi" : ""}"
       part="card"
@@ -519,7 +525,7 @@ export class ViSensorCard extends ViModeCard {
       ${this.statusAt("top", minimal)}
       ${minimal
         ? html`<div class="mincol">${tile}${valueTpl}${titles}</div>`
-        : html`<div class="head shead" part="head">
+        : html`<div class="head shead ${this.tokenValue("icon-visible") === "off" ? "noicon" : ""}" part="head">
             <div class="info">${tile}${titles}</div>
             ${multiCells ? nothing : compact ? html`${valueTpl}${graphTpl}` : valueTpl}
           </div>`}
@@ -527,8 +533,9 @@ export class ViSensorCard extends ViModeCard {
       ${!multiCells && !minimal && !compact && showValue ? this.renderRange(c.entity, c.range, v.num, `${valueText} ${v.unit}`) : nothing}
       ${compact || minimal || multiCells
         ? nothing
-        : order.map((p) => ((p as string) === "graph" ? html`${graphTpl}${this.renderLegend()}` : this.extraPart("values")))}
-      ${multiCells && !compact && !minimal ? this.extraPart("values") : nothing}
+        : order.map((p) => ((p as string) === "graph" ? html`${graphTpl}${this.renderLegend()}` : p === "values" ? this.extraPart("values") : this.blockRows(p)))}
+      ${multiCells && !compact && !minimal ? html`${this.extraPart("values")}${this.blockRows()}` : nothing}
+      ${this.blockError()}
       ${status === "missing" ? html`<div class="err" part="error" role="alert">${this.t("card.missing", { entity: c.entity ?? "" })}</div>` : nothing}
     </div>`;
   }

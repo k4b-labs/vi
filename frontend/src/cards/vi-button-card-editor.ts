@@ -17,6 +17,10 @@ import type { TextSpec } from "../core/text-styles";
 import type { TokenGroup, TokenName } from "../tokens/tokens";
 
 export class ViButtonCardEditor extends ViModeCardEditor {
+  protected hasBlocks(): boolean {
+    return false;
+  }
+
   /** Tlačítko unese i čtvrtinu šířky. */
   protected minWidth(): CardWidth {
     return "quarter";
@@ -143,6 +147,7 @@ export class ViButtonCardEditor extends ViModeCardEditor {
             : nothing}
           ${confirmField({
             t,
+            id: c.entity,
             value: c.confirm,
             keys: ["turn_on", "turn_off"],
             defaults: c.entity?.startsWith("lock.")
@@ -163,6 +168,8 @@ export class ViButtonCardEditor extends ViModeCardEditor {
         `;
       case "values":
         return this.valuesBlock();
+      case "parts":
+        return undefined;
       case "layout":
         return html`${this.widthField()}<p class="hint">${t("width.hint")}</p>`;
       default:

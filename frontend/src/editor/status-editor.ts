@@ -5,9 +5,13 @@ import { html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../core/types";
 import { actionField } from "./action-field";
 import { colorField, entityField, iconField, numberField, segmentedField, selectField, textField } from "./fields";
-import { STATUS_GUESS, STATUS_PRESETS, type StatusChip, type StatusConfig, type StatusKind } from "../parts/status-chips";
+import { RULE_OPS, type RuleOp } from "../core/anim-rules";
+import { STATUS_GUESS, STATUS_PRESETS, chipCond, chipCondText, type StatusChip, type StatusConfig, type StatusKind } from "../parts/status-chips";
 
 const DEFAULT_KINDS: StatusKind[] = ["compressor", "defrost", "tariff", "fault", "custom"];
+
+/** Štítky přepnuté na „je rovno“, dokud hodnota není vyplněná (jen po dobu otevřené stránky). */
+const asState = new Set<string>();
 
 export function statusEditor(o: {
   t: (k: string, v?: Record<string, string>) => string;
@@ -67,6 +71,24 @@ export function statusEditor(o: {
     save([...list, { kind, ...(entity ? { entity } : {}) }]);
     if (kind === "fault" && entity) o.onFaultRule?.(entity);
   };
+  /** Kdy je štítek aktivní (koment O305): samo, stav, nebo porovnání čísla (< 20). */
+  const whenField = (c: StatusChip, put: (p: Partial<StatusChip>) => void) => {
+    const cond = chipCond(c.state);
+    const id = c.entity ?? "";
+    const value = cond ? cond.op : c.state !== undefined || asState.has(id) ? "eq" : "auto";
+    const plain = cond ? cond.value : typeof c.state === "string" ? c.state : "";
+    return html`${selectField({
+      label: t("heat.ed_st_state"),
+      value,
+      options: [{ value: "auto", label: t(c.kind === "fault" ? "heat.st_when_auto_fault" : "heat.st_when_auto") }, ...RULE_OPS.map((op) => ({ value: op as string, label: t(`looks.op_${op}`) }))],
+      onChange: (v) => {
+        if (v === "eq") asState.add(id);
+        else asState.delete(id);
+        put({ state: v === "auto" ? undefined : v === "eq" ? plain || undefined : chipCondText(v as RuleOp, plain) });
+      },
+    })}
+    ${cond ? textField({ label: t("looks.rules_value"), value: cond.value, placeholder: "20", onChange: (v) => put({ state: chipCondText(cond.op, v) }) }) : nothing}`;
+  };
   const nameOf = (c: StatusChip) => c.name || t(`heat.st_${c.kind ?? "custom"}`);
   const act = (label: string, value: StatusChip["tap_action"], def: string, onChange: (v: StatusChip["tap_action"]) => void) => actionField({ t, hass: o.hass, label, value, defaultLabel: def, onChange });
   const pos = o.config.status_pos ?? "top";
@@ -82,7 +104,8 @@ export function statusEditor(o: {
               if (x.kind === "fault" && old) o.onFaultEntity?.(old, v || undefined);
             } })}
             ${x.kind === "rain" && o.rainHint ? html`<span class="hint">${t(o.rainHint)}</span>` : nothing}
-            ${textField({ label: t("heat.ed_st_state"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, placeholder: "on / > 0", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
+            ${whenField(x, upd)}
+            ${chipCond(x.state) || (x.state === undefined && !asState.has(x.entity ?? "")) ? nothing : textField({ label: t("looks.rules_value"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, placeholder: "on", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
             ${o.forHours ? numberField({ label: t("heat.ed_st_for_hours"), value: x.for_hours, min: 0.5, max: 72, step: 0.5, hint: t("heat.ed_st_for_hours_hint"), onChange: (v) => upd({ for_hours: v }) }) : nothing}`}
         ${textField({ label: t("editor.text_name"), value: x.name, placeholder: t(`heat.st_${x.kind ?? "custom"}`), onChange: (v) => upd({ name: v || undefined }) })}
         ${x.kind === "fault" ? textField({ label: t("heat.ed_st_attr"), value: x.text_attr, hint: t("heat.ed_st_attr_hint"), onChange: (v) => upd({ text_attr: v || undefined }) }) : nothing}

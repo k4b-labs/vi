@@ -13,10 +13,15 @@ import type { SectionId } from "../editor/editor-base";
 import type { ActionItem } from "../core/entity-actions";
 import { renderAnimRules } from "../editor/anim-rules-editor";
 import { listRow, moveItem, switchBlock } from "../editor/row-drag";
+import { LOCK_BUTTONS } from "../parts/lock-control";
 import { entityField, segmentedField, switchField, textField } from "../editor/fields";
 import { batteryLowField, deviceBatteryBlock, pictureSizeField } from "../editor/device-blocks";
 
 export class ViLockCardEditor extends ViCoverCardEditor {
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   private get lc(): LockCardConfig {
     return (this.config ?? {}) as LockCardConfig;
   }
@@ -76,7 +81,7 @@ export class ViLockCardEditor extends ViCoverCardEditor {
     const c = this.lc;
     if (c.elements?.buttons === false) return nothing;
     const canOpen = lockCanOpen(this.hass?.states?.[c.entity ?? ""]?.attributes as Record<string, unknown> | undefined);
-    const cmds: LockCmd[] = ["lock", "unlock", ...(canOpen ? (["open"] as LockCmd[]) : [])];
+    const cmds: LockCmd[] = [...LOCK_BUTTONS, ...(canOpen ? (["open"] as LockCmd[]) : [])];
     const count = (r: unknown) => (Array.isArray(r) && r.length ? html`<span class="badge custom">${r.length}</span>` : nothing);
     return html`<p class="group-title">${this.t("lock.buttons")}</p>
       ${cmds.map(
@@ -150,7 +155,11 @@ export class ViLockCardEditor extends ViCoverCardEditor {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     if (!this.isLock()) {
       // Vrata a brány: jako Rolety, navíc čidlo (třeba kontakt vrat, když motor stav nehlásí).
-      if (id === "entity") return html`${super.renderSection(id) ?? nothing}${this.doorField()}`;
+      if (id === "entity") return html`${super.renderSection(id) ?? nothing}
+        ${entityField({ hass: this.hass, label: t("lock.ed_state_entity"), value: c.state_entity, domains: ["input_select", "select", "sensor", "binary_sensor", "input_boolean", "cover"], onChange: (v) => this.set("state_entity", v || undefined) })}
+        <span class="hint">${t("lock.ed_state_entity_hint")}</span>
+        ${switchField({ label: t("lock.ed_single_button"), checked: c.single_button === true, hint: t("lock.ed_single_button_hint"), onChange: (v) => this.set("single_button", v || undefined) })}
+        ${this.doorField()}`;
       return super.renderSection(id);
     }
     const st = c.entity ? this.hass?.states?.[c.entity] : undefined;
@@ -161,7 +170,7 @@ export class ViLockCardEditor extends ViCoverCardEditor {
           ${entityField({ hass: this.hass, label: t("lock.ed_entity"), value: c.entity, domains: LOCK_DOMAINS, onChange: (v) => this.set("entity", v || undefined) })}
           ${st
             ? html`<span class="hint">${t("lock.ed_features", {
-                list: [t("lock.lock"), t("lock.unlock"), canOpen ? t("lock.open") : "", typeof st.attributes?.code_format === "string" ? t("lock.code") : ""].filter(Boolean).join(", "),
+                list: [t("lock.unlock"), t("lock.lock"), canOpen ? t("lock.open") : "", typeof st.attributes?.code_format === "string" ? t("lock.code") : ""].filter(Boolean).join(", "),
               })}</span>`
             : html`<span class="hint">${t("lock.ed_entity_optional")}</span>`}
           ${this.doorField()} ${this.locksBlock()}
@@ -179,29 +188,13 @@ export class ViLockCardEditor extends ViCoverCardEditor {
       case "behavior":
         return html`${c.device_chips !== false ? batteryLowField(t, c, (p, v) => this.set(p, v)) : nothing}${(ViModeCardEditor.prototype as unknown as { renderSection(i: SectionId): TemplateResult | undefined }).renderSection.call(this, id) ?? nothing}`;
       case "values":
-        return this.valuesBlock();
-      case "layout": {
+        return this.blocksBlock();
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const small = c.layout === "compact" || c.layout === "minimal";
         const hasList = Array.isArray(c.locks) && c.locks.length > 0;
         return html`
-          ${this.widthField()}
-          ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
-            ess: true, label: t("editor.layout"),
-            value: c.layout === "compact" || c.layout === "minimal" || c.layout === "picture" ? c.layout : "normal",
-            options: [
-              { value: "normal", label: t("editor.layout_normal") },
-              { value: "picture", label: t("editor.layout_picture") },
-              { value: "compact", label: t("editor.layout_compact") },
-              { value: "minimal", label: t("editor.layout_minimal") },
-            ],
-            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
-          })}
-          <span class="hint">${t("lock.layout_hint")}</span>
-          ${c.layout === "picture" ? switchField({ label: t("editor.picture_name"), checked: (c.texts as { name?: unknown } | undefined)?.name === true, hint: t("editor.picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
-          ${c.layout === "picture" ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
-          ${small ? nothing : this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
           ${switchField({ label: t("lock.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
           ${el("buttons") !== false && !small
             ? segmentedField<"both" | "icon" | "text">({
@@ -223,6 +216,26 @@ export class ViLockCardEditor extends ViCoverCardEditor {
           ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           ${!small && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        return html`
+          ${this.widthField()}
+          ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
+            ess: true, label: t("editor.layout"),
+            value: c.layout === "compact" || c.layout === "minimal" || c.layout === "picture" ? c.layout : "normal",
+            options: [
+              { value: "normal", label: t("editor.layout_normal") },
+              { value: "picture", label: t("editor.layout_picture") },
+              { value: "compact", label: t("editor.layout_compact") },
+              { value: "minimal", label: t("editor.layout_minimal") },
+            ],
+            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
+          })}
+          <span class="hint">${t("lock.layout_hint")}</span>
+          ${c.layout === "picture" ? switchField({ label: t("editor.picture_name"), checked: (c.texts as { name?: unknown } | undefined)?.name === true, hint: t("editor.picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
+          ${c.layout === "picture" ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

@@ -2,7 +2,7 @@
 // Nový díl (CLAUDE.md bod 9): žádný hotový díl neukazuje řadu sloupců s nejnižším a nejvyšším článkem. Souhrn
 // (počet, Δ mV, min a max) je jedno tlačítko 44 px, které rozbalí hodnoty článků. Hodí se i kartě Auto.
 import { css, html, nothing, type TemplateResult } from "lit";
-import { tv } from "../tokens/tokens";
+import { stateText, tv } from "../tokens/tokens";
 import type { HomeAssistant } from "../core/types";
 
 export interface Cell {
@@ -103,14 +103,14 @@ export const cellsStyles = css`
   }
   .cl-title b {
     font-weight: inherit;
-    color: ${tv("status-ok")};
+    color: ${stateText("status-ok")};
   }
   .cl-delta {
     color: ${tv("color-text")};
     font-variant-numeric: tabular-nums;
   }
   .cl-warn .cl-delta {
-    color: ${tv("status-warn")};
+    color: ${stateText("status-warn")};
   }
   .cl-bars {
     grid-column: 1 / -1;
@@ -163,9 +163,9 @@ export const cellsStyles = css`
     color: ${tv("color-text")};
   }
   .cl-cell.lo b {
-    color: ${tv("status-warn")};
+    color: ${stateText("status-warn")};
   }
   .cl-cell.hi b {
-    color: ${tv("status-ok")};
+    color: ${stateText("status-ok")};
   }
 `;

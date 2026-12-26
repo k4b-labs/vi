@@ -53,7 +53,10 @@ The phone battery is found at the location source of each person. More examples 
 
 | Option | Description |
 | --- | --- |
-| `entities` | People: `person` entity ids or `{ entity, name, battery_entity }`. |
+| `entities` | People: `person` entity ids or `{ entity, name, battery_entity, place_entity }`. |
+| `place_entity` | Address sensor of the phone (*Geocoded location* in the HA app); shown below the person while away. |
+| `look` | `large` = large photos with the name and place below (Layout → People view). |
+| `people_rows` | People per row, e.g. `"2, 3"` = two, three below (Layout → People per row → Custom). |
 | `name`, `icon` | Own title and icon. |
 | `show_battery` | Show the phone battery (default `true`). |
 | `show_since` | Show since when the person is in the current place (default `true`). |
@@ -138,7 +141,10 @@ Baterie telefonu se najde u zdroje polohy každé osoby. Další příklady (cel
 
 | Volba | Popis |
 | --- | --- |
-| `entities` | Osoby: id entit `person` nebo `{ entity, name, battery_entity }`. |
+| `entities` | Osoby: id entit `person` nebo `{ entity, name, battery_entity, place_entity }`. |
+| `place_entity` | Senzor adresy z telefonu (*Geocoded location* v aplikaci HA); ukáže se u osoby, která je pryč. |
+| `look` | `large` = velké fotky, pod nimi jméno a místo (Rozložení → Zobrazení osob). |
+| `people_rows` | Osoby v řadách, např. `"2, 3"` = dvě a pod nimi tři (Rozložení → Osoby v řadách → Vlastní). |
 | `name`, `icon` | Vlastní název a ikona. |
 | `show_battery` | Ukázat baterii telefonu (výchozí `true`). |
 | `show_since` | Ukázat, od kdy je osoba na místě (výchozí `true`). |

@@ -8,7 +8,8 @@ import { pageBackground } from "../tokens/page-bg";
 import { TOKENS_EVENT, backgroundOf } from "../tokens/engine";
 import type { HomeAssistant } from "../core/types";
 import { localize } from "../core/localize";
-import { readableTokens } from "../tokens/readable";
+import { css as toCss, readableTokens } from "../tokens/readable";
+import { haScheme, haThemeOn } from "../tokens/ha-theme";
 
 export const PANEL_PREVIEW = "vi-panel-preview";
 type Card = HTMLElement & { hass?: unknown; setConfig(c: Record<string, unknown>): void };
@@ -93,9 +94,28 @@ export class ViPanelPreview extends LitElement {
     window.dispatchEvent(new Event(TOKENS_EVENT));
   }
 
+  /** Zmenšené HA (menu, lišta, vestavěná karta) v barvách návrhu, když je zapnuté Celé HA podle Vi. */
+  private renderHa(): TemplateResult {
+    const s = haScheme({ ...this.tokens, ...readableTokens(this.tokens, backgroundOf(this.tokens)) } as TokenValues);
+    const c = toCss;
+    return html`<div class="ha" aria-hidden="true" style="background:${c(s.page)};color:${c(s.text)}">
+      <div class="ha-menu" style="background:${c(s.bar)}">
+        <i style="background:${c(s.accent)}"></i><i style="background:${c(s.muted)}"></i><i style="background:${c(s.muted)}"></i>
+      </div>
+      <div class="ha-main">
+        <div class="ha-bar" style="background:${c(s.bar)}">Home Assistant</div>
+        <div class="ha-card" style="background:${c(s.card)}">
+          <i style="background:${c(s.accent)}"></i>
+          <span>${localize(this.hass, "preview.light")}<small style="color:${c(s.muted)}">70 %</small></span>
+        </div>
+      </div>
+    </div>`;
+  }
+
   render(): TemplateResult {
     const t = (k: string) => localize(this.hass, k);
-    const bg = pageBackground(this.tokens) ?? "var(--lovelace-background, var(--primary-background-color, #111))";
+    // Pozadí podle návrhu, ne podle toho, co je zrovna v HA uložené (O263).
+    const bg = pageBackground(this.tokens) ?? `var(--lovelace-background, ${backgroundOf(this.tokens) ?? "#111"})`;
     return html`
       <div class="bar" role="radiogroup" aria-label=${t("panel2.preview_width")}>
         ${(Object.keys(WIDTHS) as Width[]).map(
@@ -105,6 +125,7 @@ export class ViPanelPreview extends LitElement {
         )}
       </div>
       <div class="stage" style="background:${bg}">
+        ${haThemeOn(this.tokens) ? this.renderHa() : ""}
         <div class="cards" style="max-width:${WIDTHS[this.width]}">
           <div class="full">${this.cards[0]}</div>
           <div class="full">${this.cards[1]}</div>
@@ -145,6 +166,41 @@ export class ViPanelPreview extends LitElement {
       overflow: hidden;
       background-size: cover;
       background-attachment: scroll !important;
+    }
+    .ha {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      margin-bottom: 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .ha-menu {
+      display: grid;
+      align-content: start;
+      justify-items: center;
+      gap: 9px;
+      padding: 12px 0;
+    }
+    .ha i {
+      width: 14px;
+      height: 14px;
+      border-radius: 5px;
+    }
+    .ha-bar {
+      padding: 9px 12px;
+      font-weight: 600;
+    }
+    .ha-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+    .ha-card small {
+      display: block;
     }
     .cards {
       display: grid;

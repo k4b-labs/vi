@@ -6,7 +6,7 @@ import { property, state } from "lit/decorators.js";
 import { normalizeHash } from "../core/actions";
 import { localize } from "../core/localize";
 import type { HomeAssistant } from "../core/types";
-import { listPopups, type PopupDef } from "../parts/popup-router";
+import { listAllPopups, type PopupDef } from "../parts/popup-router";
 import { ViEntityPicker } from "./vi-entity-picker";
 
 let uid = 0;
@@ -28,12 +28,12 @@ export class ViPopupPicker extends LitElement {
   private get options(): PopupDef[] {
     const q = this.query.trim().toLowerCase().replace(/^#/, "");
     if (!q) return this.popups;
-    return this.popups.filter((p) => `${p.hash} ${p.name ?? ""}`.toLowerCase().includes(q));
+    return this.popups.filter((p) => `${p.hash} ${p.name ?? ""} ${p.board ?? ""}`.toLowerCase().includes(q));
   }
 
   private async load(): Promise<void> {
     try {
-      this.popups = await listPopups(this.hass);
+      this.popups = await listAllPopups(this.hass);
     } catch {
       this.popups = [];
     }
@@ -133,7 +133,7 @@ export class ViPopupPicker extends LitElement {
                   @pointerdown=${(e: Event) => e.preventDefault()}
                   @click=${() => this.choose(String(p.hash))}
                 >
-                  <span class="name">${p.name || p.hash}</span><span class="id">${p.hash} · ${t("popup.cards_short")}: ${p.cards?.length ?? 0}</span>
+                  <span class="name">${p.name || p.hash}</span><span class="id">${p.hash} · ${t("popup.cards_short")}: ${p.cards?.length ?? 0}${p.board ? ` · ${p.board}` : ""}</span>
                 </li>
               `,
             )

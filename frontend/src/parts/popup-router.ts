@@ -2,7 +2,8 @@
 // otevře popup s tou adresou, když ji ztratí, zavře ho. Popup se hledá:
 //  1. mezi kartami Vi – Popup na právě zobrazené stránce dashboardu (registerPopup),
 //  2. v celé konfiguraci dashboardu (lovelace/config) – takže tlačítko na stránce Obývák otevře popup
-//     nadefinovaný na stránce Kuchyň, i když se ta stránka nevykresluje.
+//     nadefinovaný na stránce Kuchyň, i když se ta stránka nevykresluje,
+//  3. v ostatních panelech (koment O258).
 import type { TextStyle } from "../core/text-styles";
 import { navigateToPopup, normalizeHash, runHaAction, type HaAction } from "../core/actions";
 import type { HomeAssistant } from "../core/types";
@@ -12,6 +13,8 @@ export const POPUP_CARD = "vi-popup-card";
 
 export interface PopupDef {
   hash?: string;
+  /** Název panelu, na kterém popup je (jen ve výběru adresy, u jiného než otevřeného panelu). */
+  board?: string;
   name?: string;
   icon?: string;
   cards?: Record<string, unknown>[];
@@ -104,6 +107,42 @@ export async function listPopups(hass?: HomeAssistant): Promise<PopupDef[]> {
   return [...byHash.values()].sort((x, y) => String(x.hash).localeCompare(String(y.hash)));
 }
 
+interface Board {
+  url_path: string | null;
+  title?: string;
+}
+
+/** Ostatní panely, které smí uživatel vidět (bez právě otevřeného). */
+async function otherBoards(hass: HomeAssistant): Promise<Board[]> {
+  const here = dashboardPath(location.pathname);
+  const list = (await hass.callWS!({ type: "lovelace/dashboards/list" }).catch(() => [])) as { url_path?: string; title?: string; require_admin?: boolean }[];
+  const boards: Board[] = [{ url_path: null }];
+  for (const d of Array.isArray(list) ? list : []) if (d?.url_path && (!d.require_admin || hass.user?.is_admin)) boards.push({ url_path: d.url_path, title: d.title });
+  return boards.filter((b) => b.url_path !== here && !(b.url_path === "lovelace" && here === null));
+}
+
+/** Popupy z ostatních panelů (koment O258); při stejné adrese platí první. */
+async function popupsElsewhere(hass?: HomeAssistant): Promise<PopupDef[]> {
+  if (!hass?.callWS) return [];
+  const boards = await otherBoards(hass);
+  const configs = await Promise.all(boards.map((b) => boardConfig(hass, b.url_path)));
+  return configs.flatMap((c, i) => collectPopupDefs(c).map((d) => ({ ...d, board: boards[i].title ?? boards[i].url_path ?? "Home Assistant" })));
+}
+
+/** Výběr adresy v editoru: popupy tohoto panelu a za nimi popupy z ostatních panelů. */
+export async function listAllPopups(hass?: HomeAssistant): Promise<PopupDef[]> {
+  const here = await listPopups(hass);
+  const seen = new Set(here.map((d) => String(d.hash)));
+  const rest: PopupDef[] = [];
+  for (const d of await popupsElsewhere(hass)) {
+    const hash = normalizeHash(d.hash);
+    if (!hash || seen.has(hash)) continue;
+    seen.add(hash);
+    rest.push({ ...d, hash });
+  }
+  return [...here, ...rest];
+}
+
 const cache = new Map<string, { at: number; config: Promise<unknown> }>();
 
 /** Zahodí uloženou konfiguraci dashboardu: příští čtení ji načte znovu (např. po odebrání karty). */
@@ -114,11 +153,14 @@ export function invalidateDashboardConfig(): void {
 export async function dashboardConfig(given?: HomeAssistant): Promise<unknown> {
   const hass = given ?? currentHass();
   if (!hass?.callWS) return undefined;
-  const url = dashboardPath(location.pathname);
+  return boardConfig(hass, dashboardPath(location.pathname));
+}
+
+async function boardConfig(hass: HomeAssistant, url: string | null): Promise<unknown> {
   const key = url ?? "";
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < 30_000) return hit.config;
-  const config = hass.callWS({ type: "lovelace/config", url_path: url }).catch(() => undefined);
+  const config = hass.callWS!({ type: "lovelace/config", url_path: url }).catch(() => undefined);
   cache.set(key, { at: Date.now(), config });
   return config;
 }
@@ -199,7 +241,10 @@ async function check(): Promise<void> {
   // Zavřít popupy z adresy, která už neplatí.
   for (const id of openPopupIds()) if (id.startsWith("hash:") && id !== popupId(hash)) closePopup(id);
   if (!hash || isPopupOpen(popupId(hash))) return;
-  const def = registry.get(hash) ?? findPopupDef(await dashboardConfig(), hash);
+  const def =
+    registry.get(hash) ??
+    findPopupDef(await dashboardConfig(), hash) ??
+    (await popupsElsewhere(currentHass())).find((d) => normalizeHash(d.hash) === hash);
   if (!def || currentHash() !== hash || isPopupOpen(popupId(hash))) return;
   showPopupDef(def, { byNavigation });
 }

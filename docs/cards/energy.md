@@ -41,7 +41,7 @@ Draw the energy flow right on a photo of **your** house. In the editor choose *D
 
 The pencil on the card → the section → the field:
 
-- **Diagram:** Simplified, Custom (image), Flow animation, Animation speed, Flow width, ✎ Edit schema, Power entity, A positive value means.
+- **Diagram:** Simplified, Custom (image), Flows (animation; speed by power, summed where flows join, or constant; speed multiplier; width), ✎ Edit schema, Power entity, A positive value means.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -59,7 +59,22 @@ parts:
   - { id: ev, type: load, name: Car, icon: "vi:ev-charger", value: { entity: sensor.wallbox_power } }
 energy_graph: { show: true, period: today }
 view: schema        # schema / list / compact / minimal
+value_gap: 12       # extra px between icon and value (0–40); one tile: tile: { value_gap: 12 }
+schema_marks:       # value pills in the schema
+  - id: s1
+    x: 260
+    y: 90
+    size: 200       # 20–600 %
+    own: true
+    entity: sensor.pv_power
+    rows:           # more rows below the first one
+      - { own: true, entity: sensor.house_power }
+  - { id: s2, x: 260, y: 640, part: bat, free: true, battery: time }   # when the battery is full / how long it lasts
 ```
+
+**Battery time in a pill** (*Edit schema* → Pills → Value from: a device → Battery → *Show: Time to full and empty*): while charging it shows the time when the battery will be full, while discharging how long until the reserve. It needs the battery's power entity and its capacity (`capacity: 11.6` in the battery part, kWh or an entity); `battery_reserve` is a number or an entity.
+
+**Whole numbers** are shown without decimals (0 W, 5 kW); other numbers use the decimals you set (2.50 kW).
 
 Without any configuration, the card finds the usual power entities by itself (PV, grid, battery, house).
 
@@ -121,7 +136,7 @@ Tok energie nakreslíte přímo na fotku **svého** domu. V editoru zvolte *Sch�
 
 Tužka na kartě → sekce → pole:
 
-- **Schéma:** Zjednodušená, Vlastní (obrázek), Animace toku, Rychlost animace, Tloušťka toku, ✎ Upravit schéma, Entita výkonu, Kladná hodnota znamená.
+- **Schéma:** Zjednodušená, Vlastní (obrázek), Toky (animace; rychlost podle výkonu, ve spojených tocích podle součtu, nebo stálá; násobek; tloušťka), ✎ Upravit schéma, Entita výkonu, Kladná hodnota znamená.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -139,7 +154,22 @@ parts:
   - { id: ev, type: load, name: Auto, icon: "vi:ev-charger", value: { entity: sensor.wallbox_vykon } }
 energy_graph: { show: true, period: today }
 view: schema        # schema / list / compact / minimal
+value_gap: 12       # px navíc mezi ikonou a hodnotou (0–40); jedna dlaždice: tile: { value_gap: 12 }
+schema_marks:       # pilulky s hodnotou ve schématu
+  - id: s1
+    x: 260
+    y: 90
+    size: 200       # 20–600 %
+    own: true
+    entity: sensor.pv_power
+    rows:           # další řádky pod prvním
+      - { own: true, entity: sensor.house_power }
+  - { id: s2, x: 260, y: 640, part: bat, free: true, battery: time }   # kdy bude baterie nabitá / na jak dlouho vystačí
 ```
+
+**Čas baterie v pilulce** (*Upravit schéma* → Pilulky → Hodnota ze: zařízení → Baterie → *Ukázat: Čas nabití a vybití*): při nabíjení ukáže, v kolik bude nabito, při vybíjení, za jak dlouho klesne na rezervu. Potřebuje entitu výkonu baterie a kapacitu (`capacity: 11.6` u části baterie, kWh nebo entita); `battery_reserve` je číslo nebo entita.
+
+**Celá čísla** se ukazují bez desetinných míst (0 W, 5 kW), ostatní s nastaveným počtem (2,50 kW).
 
 Bez nastavení karta sama najde obvyklé entity výkonu (FVE, síť, baterie, dům).
 

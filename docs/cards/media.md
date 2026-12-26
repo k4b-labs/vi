@@ -40,7 +40,12 @@ The pencil on the card → the section → the field:
 - **Behaviour:** Highest volume (%), − / + step (%), Add volume preset, Sleep timer.
 - **Presets and values:** Show sources, Sources display, Sources to show.
 - **Playback:** Show playback, Album art, Track progress, Next track from queue, + Add item.
-- **Layout:** Player, Round slider, Classic slider, Sources, Sound modes, Playback.
+- **Playback, Kodi only:** Next programme, Programme description, Where it plays from (`playback: { next: true, plot: true, source: true }`). Picture, channel, progress and seeking of live TV work by themselves. Entities for Kodi: Settings → Devices & services → Vi → Configure.
+- **Playback → Channel list (Kodi):** what is on every channel and how far it is; a tap switches, a hold shows the description. Where: in a window (default), expand on the card, always on the card. Look: rows, narrow rows, tiles. Also visible rows, next programme, first group and the TV remote that starts Kodi (Android TV). `channels: { show: true, display: popup | expand | card, view: list | compact | tiles, rows: 5, next: true, group: Movies, remote: remote.tv }`. Not in the compact and minimal layouts.
+- **TV:** when it is on and reports no title, the card shows TV or HDMI, the home screen or the running app.
+- **Everything on the TV in one place:** main player Kodi, `players: [YouTube, TV]`, `elements: { players: false }`; the card always shows what is playing, otherwise the running app.
+- **Content → Card elements:** Sources, Sound modes, Playback.
+- **Layout:** Player, Round slider, Classic slider.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -135,7 +140,12 @@ Tužka na kartě → sekce → pole:
 - **Chování:** Nejvyšší hlasitost (%), Krok − / + (%), Přidat předvolbu hlasitosti, Časovač vypnutí.
 - **Předvolby a hodnoty:** Zobrazit zdroje, Zobrazení zdrojů, Kolik zdrojů ukázat.
 - **Přehrávání:** Přehrávání ukázat, Obal alba, Průběh skladby, Další skladba z fronty, + Přidat položku.
-- **Rozložení:** Přehrávač, Kruhový posuvník, Klasický posuvník, Zdroje, Zvukové režimy, Přehrávání.
+- **Přehrávání, jen Kodi:** Další pořad, Popis pořadu, Odkud se hraje (`playback: { next: true, plot: true, source: true }`). Obrázek, kanál, průběh a posun živého vysílání fungují samy. Entity pro Kodi: Nastavení → Zařízení a služby → Vi → Nastavit.
+- **Přehrávání → Seznam kanálů (Kodi):** co na kterém kanálu běží a jak daleko pořad je; ťuknutí přepne, podržení ukáže popis. Kde: v okně (výchozí), rozbalit na kartě, stále na kartě. Podoba: řádky, úzké řádky, dlaždice. Dále počet řádků, další pořad, první skupina a ovladač TV, který Kodi spustí (Android TV). `channels: { show: true, display: popup | expand | card, view: list | compact | tiles, rows: 5, next: true, group: Filmové, remote: remote.tv }`. Ve zjednodušené a minimalistické podobě není.
+- **Televize:** když je zapnutá a nehlásí název, karta ukáže Televize nebo HDMI, domovskou obrazovku nebo spuštěnou aplikaci.
+- **Vše z televize na jednom místě:** hlavní přehrávač Kodi, `players: [YouTube, TV]`, `elements: { players: false }`; karta ukáže vždy to, co hraje, jinak spuštěnou aplikaci.
+- **Obsah → Prvky karty:** Zdroje, Zvukové režimy, Přehrávání.
+- **Rozložení:** Přehrávač, Kruhový posuvník, Klasický posuvník.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

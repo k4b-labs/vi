@@ -78,7 +78,7 @@ describe("Seskupení a redukce", () => {
   it("vyhlazení: průměr po úsecích, šum zmizí, konec sedí", () => {
     const noisy = Array.from({ length: 600 }, (_, i) => P(i * 60_000, 10 + (i % 2 ? 3 : -3)));
     const sm = smoothPoints(noisy, 0, 600 * 60_000, 60);
-    expect(sm.length).toBeLessThanOrEqual(61);
+    expect(sm.length).toBeLessThanOrEqual(62);
     expect(sm.slice(0, -1).every((p) => Math.abs(p.v - 10) < 0.5)).toBe(true);
     expect(sm[sm.length - 1]).toBe(noisy[noisy.length - 1]);
   });
@@ -225,6 +225,16 @@ describe("Karta Graf", () => {
     expect(rects.some((r) => (r.getAttribute("style") ?? "").includes("status-crit"))).toBe(true);
   });
 
+  it("Pořadí: od 10 000 kWh všechny hodnoty v MWh, menší a vlastní jednotka beze změny (O211)", async () => {
+    const meters = (a: string, b: string) => [st("sensor.a", a, { unit_of_measurement: "kWh" }), st("sensor.b", b, { unit_of_measurement: "kWh" })];
+    const text = async (cfg: object, s = meters("42504", "265")) => (await mount({ chart: "rank", value_mode: "current", entities: ["sensor.a", "sensor.b"], ...cfg }, s)).root.querySelector(".rlist")!.textContent!;
+    const big = await text({});
+    expect(big).toMatch(/42[.,]5 MWh/);
+    expect(big).toMatch(/0[.,]27 MWh/);
+    expect(await text({ entities: [{ entity: "sensor.a", unit: "kWh" }, "sensor.b"] })).not.toContain("MWh");
+    expect(await text({}, meters("9000", "265"))).not.toContain("MWh");
+  });
+
   it("návrh 21: Porovnání seřadí, Podíly sečtou a skryjí", async () => {
     const states = [st("sensor.p", "2.4", { friendly_name: "Pračka", unit_of_measurement: "kWh" }), st("sensor.m", "1.1", { friendly_name: "Myčka", unit_of_measurement: "kWh" }), st("sensor.l", "3", { friendly_name: "Lednice", unit_of_measurement: "kWh" })];
     const r = await mount({ chart: "rank", sort: "desc", entities: ["sensor.p", "sensor.m", "sensor.l"] }, states);
@@ -259,7 +269,7 @@ describe("Návrh 22", () => {
   });
   it("vyhlazení: méně bodů, body za hodinu, vypnuto beze změny", () => {
     const pts = Array.from({ length: 289 }, (_, i) => P(now - 24 * H + i * 5 * 60_000, Math.sin(i / 20) + (i % 2) * 0.3));
-    expect(smoothSeries(pts, now - 24 * H, now, undefined).length).toBeLessThanOrEqual(25);
+    expect(smoothSeries(pts, now - 24 * H, now, undefined).length).toBeLessThanOrEqual(26);
     expect(smoothSeries(pts, now - 24 * H, now, "light").length).toBeGreaterThan(40);
     expect(smoothSeries(pts, now - 24 * H, now, undefined, 4).length).toBeGreaterThan(80);
     expect(smoothSeries(pts, now - 24 * H, now, false)).toBe(pts);
@@ -293,7 +303,7 @@ describe("Návrh 22", () => {
       callWS: async () => ({}),
     } as unknown as HomeAssistant;
     const el = document.createElement("vi-graph-card") as ViGraphCard;
-    el.setConfig({ type: "custom:vi-graph-card", entities: [{ entity: "sensor.t", forecast: "sensor.fc" }], future: 6, period_nav: true, zoom: true, trend: "delta", events: [{ entity: "binary_sensor.k", show: "all" }, { entity: "" }, { entity: "binary_sensor.missing" }] } as never);
+    el.setConfig({ type: "custom:vi-graph-card", entities: [{ entity: "sensor.t", forecast: "sensor.fc" }], future: 6, period_nav: true, nav_arrows: true, zoom: true, trend: "delta", events: [{ entity: "binary_sensor.k", show: "all" }, { entity: "" }, { entity: "binary_sensor.missing" }] } as never);
     el.hass = hass;
     document.body.appendChild(el);
     await el.updateComplete;

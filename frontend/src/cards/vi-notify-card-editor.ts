@@ -70,6 +70,8 @@ export class ViNotifyCardEditor extends ViModeCardEditor {
       case "content":
         return html`${textField({ ess: true, label: t("editor.text_name"), value: c.name, placeholder: t("notify.title"), onChange: (v) => this.set("name", v) })}
           ${textField({ label: t("editor.text_state"), value: c.state_text, placeholder: "{state}", hint: t("editor.state_text_hint"), onChange: (v) => this.set("state_text", v) })}`;
+      case "parts":
+        return undefined;
       case "layout":
         return html`
           ${this.widthField()}

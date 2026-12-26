@@ -37,7 +37,8 @@ The pencil on the card → the section → the field:
 - **Entities:** + Pick a folder, + Pick photos from Media, + Add picture.
 - **Content:** Next photo after (s), Order, Transition, Fit, Aspect ratio, Clock on the photo, Photo caption, Weather on the photo.
 - **Behaviour:** Memories, Screensaver after (min).
-- **Layout:** Header, Title on photo, Buttons on the photo.
+- **Content → Card elements:** Buttons on the photo.
+- **Layout:** Header, Title on photo.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -129,7 +130,8 @@ Tužka na kartě → sekce → pole:
 - **Entity:** + Vybrat složku, + Vybrat fotky z Médií, + Přidat obrázek.
 - **Obsah:** Další fotka po (s), Pořadí, Přechod, Výplň, Poměr stran, Hodiny na fotce, Popisek fotky, Počasí na fotce.
 - **Chování:** Vzpomínky, Spořič po nečinnosti (min).
-- **Rozložení:** Záhlaví, Název na fotce, Tlačítka na fotce.
+- **Obsah → Prvky karty:** Tlačítka na fotce.
+- **Rozložení:** Záhlaví, Název na fotce.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

@@ -7,6 +7,7 @@
 // Návrh 38: ovládání ústředny je sdílený díl parts/alarm-control.ts (i pro Entity a Tlačítko); kdy a kdo
 // naposledy ve stavu, klávesnice natrvalo na kartě (keypad: card), poplach otevře okno (alarm_popup, Vi Popup),
 // na úzké kartě nápisy pod ikonou.
+import { changedAt } from "../core/last-change";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViCoverCard, type CoverCardConfig } from "./vi-cover-card";
 import type { CardSection } from "./vi-mode-card";
@@ -208,7 +209,7 @@ export class ViAlarmCard extends ViCoverCard {
     const open = all.filter((id) => !this.isMotion(id)).length;
     const motion = all.length - open;
     // Kdy a kdo naposledy (návrh 38, bod 1): „· před 2 h · Eva“; kdo jen, když ho ústředna hlásí.
-    const ago = c.texts?.changed !== false ? relTime(st?.last_changed, this.hass) : "";
+    const ago = c.texts?.changed !== false ? relTime(changedAt(st, this.hass), this.hass) : "";
     // Kdo a čím (sdílené se Zámkem): z entity hlášení `by_entity`, jinak changed_by / user / method ústředny.
     const by = c.texts?.changed_by !== false ? lockByText((k) => this.t(k), st, c.by_entity ? this.stateOf(c.by_entity) : undefined) : "";
     const text = [this.alarm.word(c.entity), next ? this.t(`alarm.${next}`) : "", open ? this.t("alarm.open_short", { n: String(open) }) : "", motion ? this.t("alarm.motion").toLowerCase() : "", ago, by].filter(Boolean).join(" · ");

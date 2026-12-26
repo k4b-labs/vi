@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Criar entidades para o Kodi (imagem, título, canal, horários, programa seguinte…)",
           "support_reminder": "Lembrar-me de apoiar o projeto (uma vez por mês)"
         },
         "data_description": {
+          "kodi_entities": "O Vi adiciona uma imagem e sensores a cada Kodi no Home Assistant. O cartão Multimédia mostra a imagem mesmo sem eles.",
           "support_reminder": "Uma notificação com um link para o GitHub Sponsors, no máximo uma vez a cada 30 dias."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Imagem do programa"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Em reprodução"
+      },
+      "kodi_channel": {
+        "name": "Canal"
+      },
+      "kodi_source": {
+        "name": "Origem"
+      },
+      "kodi_episode": {
+        "name": "Episódio"
+      },
+      "kodi_plot": {
+        "name": "Descrição"
+      },
+      "kodi_genre": {
+        "name": "Género"
+      },
+      "kodi_year": {
+        "name": "Ano"
+      },
+      "kodi_start": {
+        "name": "Início do programa"
+      },
+      "kodi_end": {
+        "name": "Fim do programa"
+      },
+      "kodi_next_title": {
+        "name": "Programa seguinte"
+      },
+      "kodi_next_start": {
+        "name": "Início do programa seguinte"
+      },
+      "kodi_video": {
+        "name": "Resolução"
+      },
+      "kodi_audio": {
+        "name": "Faixa de áudio"
+      },
+      "kodi_subtitle": {
+        "name": "Legendas"
       }
     }
   }

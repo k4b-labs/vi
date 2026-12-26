@@ -76,12 +76,12 @@ Options shared by all Vi cards are described in [Common to all cards](common.md)
 
 - Use one popup per room and open it from the Room card with `tap_action: navigate` to `#room`.
 - A popup triggered by a doorbell or motion sensor works on all open devices.
-- Keep the address unique per dashboard; it must start with `#`.
+- Keep the address unique in the whole of Home Assistant; it must start with `#`.
 
 ## Questions and answers
 
 **The popup does not open.**<br>
-The address in the action must be exactly the same as `hash`, including `#`, and the popup must be on the same dashboard (any of its pages).
+The address in the action must be exactly the same as `hash`, including `#`, and the popup must exist on one of your dashboards. It opens from anywhere: from another page or another dashboard.
 
 **I can't see the card on the dashboard.**<br>
 That is right; it shows only while editing the dashboard.
@@ -171,12 +171,12 @@ Volby společné všem kartám Vi popisuje návod [Společné všem kartám](com
 
 - Pro každou místnost jeden popup; otevři ho z karty Místnost akcí `tap_action: navigate` na `#mistnost`.
 - Popup spuštěný zvonkem nebo čidlem pohybu se otevře na všech otevřených zařízeních.
-- Adresa musí být na nástěnce jedinečná a začínat `#`.
+- Adresa musí být jedinečná v celém Home Assistantu a začínat `#`.
 
 ## Časté otázky
 
 **Popup se neotevře.**<br>
-Adresa v akci musí být úplně stejná jako `hash`, i s `#`, a popup musí být na stejné nástěnce (na kterékoli její stránce).
+Adresa v akci musí být úplně stejná jako `hash`, i s `#`, a popup musí být na některé z tvých nástěnek. Otevře se odkudkoli: z jiné stránky i z jiné nástěnky.
 
 **Na nástěnce kartu nevidím.**<br>
 To je správně; vidět je jen při úpravě nástěnky.

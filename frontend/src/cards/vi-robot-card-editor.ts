@@ -43,6 +43,10 @@ import { entityListBlock } from "../editor/entity-list";
 const isMowerId = (id: string | undefined): boolean => (id ?? "").startsWith("lawn_mower.");
 
 export class ViRobotCardEditor extends ViCoverCardEditor {
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   private get rc(): RobotCardConfig {
     return (this.config ?? {}) as RobotCardConfig;
   }
@@ -406,7 +410,7 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
   /** Vlastní půdorys: Obrázková karta i s editorem (návrh 45 bod 6). */
   private planBlock(): TemplateResult {
     const c = this.rc;
-    return html`${switchField({ label: this.t("robot.ed_plan"), checked: !!c.picture_card, hint: this.t("robot.ed_plan_hint"), onChange: (v) => this.set("picture_card", v ? { image: PICTURE_SAMPLE } : undefined) })}
+    return html`${switchField({ label: this.t("robot.ed_plan"), checked: !!c.picture_card, hint: this.t("robot.ed_plan_hint"), onChange: (v) => this.keepSwitch("picture_card", v, () => ({ image: PICTURE_SAMPLE })) })}
       ${c.picture_card
         ? html`${textField({ label: this.t("heat.img_path"), value: c.picture_card.image as string | undefined, placeholder: "/local/vi/pudorys.jpg", onChange: (v) => this.set("picture_card", { ...c.picture_card, image: v.trim() || PICTURE_SAMPLE }) })}
             <div class="row-buttons"><button type="button" class="secondary" @click=${() => this.planEditor.open()}>✎ ${this.t("robot.ed_plan_edit")}</button></div>`
@@ -451,43 +455,14 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
           ${numberField({ label: t("robot.ed_parts_low"), value: c.consumables_low, min: 0, max: 100, step: 5, placeholder: 10, onChange: (v) => this.set("consumables_low", v) })}
           ${(ViModeCardEditor.prototype as unknown as { renderSection(i: SectionId): TemplateResult | undefined }).renderSection.call(this, id) ?? nothing}`;
       case "values":
-        return html`${this.commandsBlock()}${this.roomsBlock()}${isMowerId(c.entity) ? nothing : this.programsBlock()}${this.valuesBlock()}`;
-      case "layout": {
+        return html`${this.commandsBlock()}${this.roomsBlock()}${isMowerId(c.entity) ? nothing : this.programsBlock()}${this.blocksBlock()}`;
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const small = c.layout === "compact" || c.layout === "minimal";
         const fans = Array.isArray(a?.fan_speed_list) && (a!.fan_speed_list as unknown[]).length > 0;
         const parts = robotConsumables(this.hass, c).length > 0;
         return html`
-          ${this.widthField()}
-          ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
-            ess: true, label: t("editor.layout"),
-            value: small ? (c.layout as "compact" | "minimal") : isPicture(c) ? "picture" : "normal",
-            options: [
-              { value: "normal", label: t("editor.layout_normal") },
-              { value: "picture", label: t("robot.layout_picture") },
-              { value: "compact", label: t("editor.layout_compact") },
-              { value: "minimal", label: t("editor.layout_minimal") },
-            ],
-            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
-          })}
-          <span class="hint">${t("robot.layout_hint")}</span>
-          ${isPicture(c) && robotMap(this.hass, c)
-            ? segmentedField<"icon" | "map">({
-                label: t("robot.ed_picture"),
-                value: c.picture ?? "icon",
-                options: [
-                  { value: "icon", label: t("robot.ed_picture_icon") },
-                  { value: "map", label: t("robot.map") },
-                ],
-                onChange: (v) => this.set("picture", v === "icon" ? undefined : v),
-              })
-            : nothing}
-          ${isPicture(c) ? switchField({ label: t("robot.ed_picture_name"), checked: c.texts?.name === true, hint: t("robot.ed_picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
-          ${isPicture(c) ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
-          ${small ? nothing : this.renderOrder()}
-          ${small ? nothing : this.tabsBlock()}
-          ${small ? nothing : this.planBlock()}
-          <p class="group-title">${t("editor.elements")}</p>
           ${switchField({ label: t("robot.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
           ${el("buttons") !== false && !small
             ? segmentedField<"both" | "icon" | "text">({
@@ -538,6 +513,40 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
           ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           ${!small && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
           ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const small = c.layout === "compact" || c.layout === "minimal";
+        return html`
+          ${this.widthField()}
+          ${segmentedField<"normal" | "picture" | "compact" | "minimal">({
+            ess: true, label: t("editor.layout"),
+            value: small ? (c.layout as "compact" | "minimal") : isPicture(c) ? "picture" : "normal",
+            options: [
+              { value: "normal", label: t("editor.layout_normal") },
+              { value: "picture", label: t("robot.layout_picture") },
+              { value: "compact", label: t("editor.layout_compact") },
+              { value: "minimal", label: t("editor.layout_minimal") },
+            ],
+            onChange: (v) => this.set("layout", v === "normal" ? undefined : v),
+          })}
+          <span class="hint">${t("robot.layout_hint")}</span>
+          ${isPicture(c) && robotMap(this.hass, c)
+            ? segmentedField<"icon" | "map">({
+                label: t("robot.ed_picture"),
+                value: c.picture ?? "icon",
+                options: [
+                  { value: "icon", label: t("robot.ed_picture_icon") },
+                  { value: "map", label: t("robot.map") },
+                ],
+                onChange: (v) => this.set("picture", v === "icon" ? undefined : v),
+              })
+            : nothing}
+          ${isPicture(c) ? switchField({ label: t("robot.ed_picture_name"), checked: c.texts?.name === true, hint: t("robot.ed_picture_hint"), onChange: (v) => this.set("texts.name", v ? true : undefined) }) : nothing}
+          ${isPicture(c) ? pictureSizeField({ t, value: (c as { picture_size?: unknown }).picture_size, onChange: (v) => this.set("picture_size", v) }) : nothing}
+          ${small ? nothing : this.tabsBlock()}
+          ${small ? nothing : this.planBlock()}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

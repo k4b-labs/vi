@@ -4,13 +4,15 @@
 // Vzhled z hotových dílů: řádek .lt-menu (Další… / efekty Světla), přepínač renderPowerSwitch,
 // plovoucí seznam délek renderFloat + renderPresets (časovač vypnutí, Boost Rekuperace),
 // odpočet timerText (karta Entity), proužek zbývajícího času jako Boost Rekuperace.
+import { keepSubscribed } from "../core/keep-subscribed";
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../core/types";
+import { recall, remember } from "../core/last-data";
 import { closeFloat, floatSupported, renderFloat, toggleFloat } from "./floating";
 import { renderPresets } from "./presets";
 import { renderPowerSwitch, type PowerSwitchOptions } from "./switch";
 import { timerText } from "../cards/vi-entities-card";
-import { tv } from "../tokens/tokens";
+import { stateText, tv } from "../tokens/tokens";
 
 export interface TvGuardConfig {
   /** Řádek Zámek TV (zamčená TV se hned vypne). */
@@ -57,7 +59,7 @@ export class TvGuardLink {
   state?: TvGuardState;
   failed = false;
   private entity = "";
-  private unsub?: Promise<(() => Promise<void>) | undefined>;
+  private unsub?: () => void;
 
   constructor(private onChange: () => void) {}
 
@@ -67,21 +69,18 @@ export class TvGuardLink {
     this.stop();
     this.entity = key;
     if (!key || !hass?.connection) return;
-    this.unsub = hass.connection
-      .subscribeMessage<Record<string, unknown>>((m) => this.apply(m), { type: "vi/tv/subscribe", entity_id: key })
-      .catch(() => {
-        this.failed = true;
-        this.onChange();
-        return undefined;
-      });
+    this.state = recall<TvGuardState>(`tvguard|${key}`);
+    this.unsub = keepSubscribed<Record<string, unknown>>(hass.connection, (m) => this.apply(m), { type: "vi/tv/subscribe", entity_id: key }, () => {
+      this.failed = true;
+      this.onChange();
+    });
   }
 
   stop(): void {
-    const u = this.unsub;
+    this.unsub?.();
     this.unsub = undefined;
     this.entity = "";
     this.state = undefined;
-    void u?.then((f) => f?.()).catch(() => undefined);
   }
 
   apply(m: Record<string, unknown> | undefined): void {
@@ -97,6 +96,7 @@ export class TvGuardLink {
       can_edit: m.can_edit === true,
       can_timer: m.can_timer === true,
     };
+    if (this.entity) remember(`tvguard|${this.entity}`, this.state);
     this.failed = false;
     this.onChange();
   }
@@ -218,6 +218,17 @@ export const tvGuardStyles = css`
     gap: ${tv("space-gap-small")};
     margin-top: ${tv("space-section")};
   }
+  /* Zámek a časovač patří integraci, ne televizi: jdou ovládat a číst i u nedostupné (odpojené) TV. */
+  .card.unavailable .tvguard {
+    pointer-events: auto;
+  }
+  .card.unavailable:has(.tvguard) {
+    opacity: 1;
+  }
+  .card.unavailable:has(.tvguard) > :not(.controls, dialog),
+  .card.unavailable .controls:has(> .tvguard) > :not(.tvguard, dialog) {
+    opacity: ${tv("opacity-unavail")};
+  }
   .tvguard .lt-menu {
     margin-top: 0;
   }
@@ -255,11 +266,11 @@ export const tvGuardStyles = css`
   }
   .tvg-lock.locked > vi-icon,
   .tvg-lock.locked b {
-    color: ${tv("status-crit")};
+    color: ${stateText("status-crit")};
   }
   .tvg-timer.run > vi-icon,
   .tvg-timer.run b {
-    color: ${tv("status-warn")};
+    color: ${stateText("status-warn")};
     font-variant-numeric: tabular-nums;
   }
   .tvg-lock .rbtn {

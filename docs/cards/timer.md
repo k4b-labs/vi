@@ -35,7 +35,7 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Timer.
 - **Presets and values:** Durations (minutes), Add minutes, Cancel, Show Done for (s).
-- **Layout:** Countdown and bar, Switch (start / pause).
+- **Content → Card elements:** Countdown and bar, Switch (start / pause).
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -126,7 +126,7 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Časovač.
 - **Předvolby a hodnoty:** Délky (minuty), Přidat minut, Zrušit, Hotovo svítí (s).
-- **Rozložení:** Odpočet a proužek, Vypínač (spustit / pozastavit).
+- **Obsah → Prvky karty:** Odpočet a proužek, Vypínač (spustit / pozastavit).
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

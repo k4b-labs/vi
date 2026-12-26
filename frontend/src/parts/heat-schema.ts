@@ -48,6 +48,8 @@ export interface PartGeometry {
   dy?: number;
   /** Totéž do šířky (#289): zmenšená dlaždice stojí vystředěná i vodorovně. */
   dx?: number;
+  /** O kolik je dlaždice dole prodloužená (mezera nad hodnotou, koment O162), záporně zkrácená (O201); uzly na bocích to neposune. */
+  grow?: number;
 }
 
 export interface Link {
@@ -140,7 +142,10 @@ export function partNodes(type: PartType, own: NodeConfig[] | undefined): NodeCo
 
 const onStep = (f: number) => Math.abs(f * 20 - Math.round(f * 20)) < 1e-6;
 
-type Box = { x: number; y: number; w: number; h: number };
+type Box = { x: number; y: number; w: number; h: number; grow?: number };
+
+/** Délka boku, ke které se vztahuje poloha uzlu vlevo a vpravo. */
+export const sideLen = (g: { h: number; grow?: number }): number => g.h - (g.grow ?? 0);
 
 /**
  * Přichytávání dlaždice při tažení (koment O17): horní, dolní nebo střední hrana (a stejně tak levá, pravá
@@ -165,7 +170,7 @@ export function alignBox(box: Box, others: Box[], tol: number, off: { x: number;
  */
 export function alignNode<T extends { side: Side; pos: number; x: number; y: number }>(g: Box, at: T, q: { x: number; y: number }, nodes: { x: number; y: number }[], tol: number): T & { h?: number; v?: number } {
   const vert = at.side === "l" || at.side === "r";
-  const [o, len, p] = vert ? [g.y, g.h, q.y] : [g.x, g.w, q.x];
+  const [o, len, p] = vert ? [g.y, sideLen(g), q.y] : [g.x, g.w, q.x];
   const to = nodes
     .map((n) => (vert ? n.y : n.x))
     .filter((v) => Math.abs(v - p) <= tol && v >= o + len * 0.05 && v <= o + len * 0.95)
@@ -186,7 +191,9 @@ export function nodePoint(p: PartGeometry, nodeId: string): { x: number; y: numb
   const exact = !onStep(f);
   const along = (o: number, len: number) => (exact ? Math.round(o + len * f) : o + Math.round((len * f) / GRID) * GRID);
   const x = n.side === "l" ? p.x : n.side === "r" ? p.x + p.w : along(p.x, p.w);
-  const y = n.side === "t" ? p.y : n.side === "b" ? p.y + p.h : along(p.y, p.h);
+  const side = along(p.y, sideLen(p));
+  // Dlaždice zkrácená dole (koment O201): uzel na boku nikdy pod jejím okrajem.
+  const y = n.side === "t" ? p.y : n.side === "b" ? p.y + p.h : (p.grow ?? 0) < 0 ? Math.min(side, p.y + p.h - 4) : side;
   const d: [number, number] = n.side === "l" ? [-1, 0] : n.side === "r" ? [1, 0] : n.side === "t" ? [0, -1] : [0, 1];
   return { x, y, d };
 }

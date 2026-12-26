@@ -291,6 +291,13 @@ export const partsStyles = css`
     gap: ${tv("space-gap")};
     border-radius: ${tv("radius-tile")};
   }
+  /* Skrytá ikona: název patří k hornímu okraji karty (komenty O271, O277); za jinou částí má odstup. */
+  .head.noicon {
+    margin-top: calc(${tv("space-status-top")} * -1.5);
+  }
+  .card > :is(.vals, .legend, .gstats) + .head {
+    margin-top: ${tv("space-gap")};
+  }
   .info.clickable {
     cursor: pointer;
   }
@@ -1197,6 +1204,27 @@ export const partsStyles = css`
     line-height: 1;
     cursor: pointer;
   }
+  /* Pod kruhem: tlačítka nepřesáhnou sloupec. Vedle předvoleb se o šířku podělí (velké dotykové plochy),
+     přes celou kartu se pět tlačítek (EQ, časovač) zalomí. */
+  .dcol:has(> .stepper) {
+    grid-template-columns: minmax(0, 100%);
+  }
+  .body:not(.single) > .dcol:has(> .stepper > .stp:nth-of-type(3)) {
+    grid-template-columns: max(100%, calc(var(--vi-size-touch-tight, 44px) * 3 + ${tv("space-row")} * 2));
+  }
+  .dcol > .stepper {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .body:not(.single) > .dcol > .stepper {
+    flex-wrap: nowrap;
+  }
+  .body:not(.single) > .dcol > .stepper > .stp {
+    flex: 0 1 ${tv("size-touch")};
+    min-width: var(--vi-size-touch-tight, 44px);
+    height: auto;
+    aspect-ratio: 1;
+  }
   .stepper.small {
     gap: ${tv("space-gap-small")};
   }
@@ -1483,7 +1511,7 @@ export const partsStyles = css`
     }
   }
   /* Knoflík Hliník: světlý broušený kov, stín pod knoflíkem, odlesk. */
-  .kn-alu {
+  .dial .kn-alu {
     fill: color-mix(in srgb, ${tv("color-light")} 72%, ${tv("color-on-light-muted")});
     filter: drop-shadow(${tv("shadow-disc")});
   }
@@ -1495,7 +1523,9 @@ export const partsStyles = css`
     opacity: 0.18;
     pointer-events: none;
   }
-  .knob-alu .pointer {
+  .knob-alu .pointer,
+  .knob-alu .num .u,
+  .knob-alu .cap {
     fill: ${tv("color-on-light")};
   }
   /* Stupnice Hi-Fi a Paprsky kolem knoflíku. */
@@ -1615,6 +1645,10 @@ export const partsStyles = css`
     font-weight: ${tv("font-weight-label")};
     color: ${tv("color-text")};
   }
+  /* Hodnota stojí hned u vypínače za ní; dvě automatická odsazení by volné místo rozdělila (koment O324). */
+  .lt-menu b ~ .rbtn.vsw {
+    margin-left: 0;
+  }
   .lt-chev {
     color: ${tv("color-text-muted")};
     transition: transform ${tv("motion-fast")} ${tv("motion-ease")};
@@ -1639,6 +1673,13 @@ export const partsStyles = css`
     border: ${tv("border-width")} solid ${tv("color-panel-border")};
   }
   /* Šířka Podle obsahu (koment 394): panel jen tak široký jako hodnoty, vystředěný. */
+  .vals.w-rows .val {
+    flex-basis: 100%;
+  }
+  .vals.w-fixed {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(${tv("size-touch")} * 3)), 1fr));
+  }
   .vals.inline {
     width: fit-content;
     max-width: 100%;
@@ -1646,6 +1687,43 @@ export const partsStyles = css`
   }
   .vals.inline .val {
     flex: 0 1 auto;
+  }
+  /* Rozprostřené hodnoty (koment O197): první u levého okraje, poslední u pravého s textem vpravo,
+     prostřední na střed karty; u čtyř a více se prostřední rozdělí rovnoměrně. Texty pod sebou vlevo. */
+  /* display je v .vals: tady by přebil mřížku z vlastního CSS karty (koment O244). */
+  .vals.spread {
+    justify-content: space-between;
+  }
+  .vals.spread .val {
+    flex: 0 0 auto;
+  }
+  /* Dlouhý název se zkrátí, ať hodnota nepřeteče z karty. */
+  .vals.spread .vn {
+    max-width: 60cqi;
+  }
+  /* Krajní dvě si berou stejně místa, prostřední je proto na středu; co se nevejde, zalomí se. */
+  .vals.spread.n2 .val,
+  .vals.spread.n3 .val:not(:nth-child(2)) {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
+  /* Hodnota u pravého okraje má text vpravo u všech karet, i v zalomených řadách (data-end, parts/values-center.ts). */
+  .val[data-end] {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .val[data-end] .vt,
+  .val[data-end] .vr {
+    justify-items: end;
+    justify-content: flex-end;
+  }
+  /* Dlouhý název se zkrátí ve své hodnotě, nepřeteče do sousední (Déchargé aujourd’hui). */
+  .val[data-end] .vn {
+    max-width: 100%;
+  }
+  /* První část karty: okraj karty stačí, mezera navíc by dělala díru nahoře (koment O276). */
+  :where(.card) > .vals:first-child {
+    margin-top: 0;
   }
   /* Svislé čáry mezi hodnotami (27. 11. 2026). */
   .vals.divs .val + .val::before {
@@ -1663,7 +1741,9 @@ export const partsStyles = css`
     align-items: center;
     gap: ${tv("space-label")};
     min-height: ${tv("size-touch")};
-    padding: ${tv("space-panel")} ${tv("space-preset-x")};
+    /* --_vp okraj na úzké kartě, --_cx posun sloupce na střed (parts/values-center.ts, komenty O236, O244). */
+    padding: ${tv("space-panel")} var(--_vp, ${tv("space-preset-x")});
+    padding-left: calc(var(--_vp, ${tv("space-preset-x")}) + var(--_cx, 0px));
     border: 0;
     border-radius: ${tv("radius-preset")};
     background: transparent;
@@ -1681,6 +1761,42 @@ export const partsStyles = css`
     padding: calc(${tv("space-panel")} * 2) calc(${tv("space-preset-x")} + ${tv("space-panel")});
     border-radius: ${tv("radius-panel")};
   }
+  /* Vlastní rozložení (koment O230): --_n položek v řadě, řada vždy vyplní celou šířku. */
+  .vals.w-custom .val {
+    flex: 1 1 calc(100% / var(--_n, 1) - ${tv("space-panel-gap")});
+    min-width: 0;
+  }
+  /* Počet v řadách z editoru platí, i když vlastní CSS karty mění .vals na mřížku (koment O244). */
+  .vals.w-custom {
+    display: flex;
+    column-gap: ${tv("space-panel-gap")};
+  }
+  .vals[data-tight] .vicon {
+    display: none;
+  }
+  :where(.vals.mid, .vals[data-tight]) .val {
+    justify-content: center;
+    text-align: center;
+  }
+  :where(.vals.mid, .vals[data-tight]) .vr {
+    justify-content: center;
+  }
+  :where(.vals.w-custom) .vv {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Vlastní řady od kraje ke kraji (koment O302): první vlevo, poslední vpravo (data-end), prostřední na střed. */
+  .vals.edges .val:not(.rf, [data-end]) {
+    justify-content: center;
+    text-align: center;
+  }
+  .vals.edges .val:not(.rf, [data-end]) .vr {
+    justify-content: center;
+  }
+  .vals.divs.w-custom .val.rf::before {
+    display: none;
+  }
   .val:focus-visible {
     outline: ${tv("focus-width")} solid ${tv("color-light")};
     outline-offset: calc(-1 * ${tv("focus-width")});
@@ -1694,6 +1810,16 @@ export const partsStyles = css`
     display: grid;
     min-width: 0;
   }
+  /* Mezera mezi ikonou a hodnotou; větší by na telefonu zalomila řady (komenty O307, O308). */
+  .vr {
+    display: flex;
+    align-items: center;
+    gap: calc(${tv("space-label")} * 0.6);
+  }
+  /* Jen vlastní řady zkracují číslo; jinde drží šířku hodnoty, ať se nepřekryje se sousedem. */
+  :where(.vals.w-custom) .vr {
+    min-width: 0;
+  }
   .vn {
     font-size: ${tv("font-size-small")};
     color: ${tv("color-text-muted")};
@@ -1702,10 +1828,14 @@ export const partsStyles = css`
     text-overflow: ellipsis;
   }
   .vv {
-    font-size: ${tv("font-size-body")};
+    font-size: calc(${tv("font-size-body")} * var(--_vf, 1));
     font-weight: ${tv("font-weight-number")};
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  /* Blok předvoleb má od předchozí části stejný odstup jako blok hodnot. */
+  .blk > .presets {
+    margin-top: ${tv("space-gap")};
   }
   .presets {
     --_gap: ${tv("space-panel-gap")};
@@ -1750,13 +1880,50 @@ export const partsStyles = css`
   .card:not(.nohl) .presets.inline .preset.active {
     background: var(--vi-color-selected, ${tv("color-light")});
   }
+  /* Tlačítko podle stavu, které teď nemá co spustit (koment O317). */
+  .preset.noact {
+    opacity: ${tv("opacity-unavail")};
+    cursor: default;
+  }
   /* Šířka tlačítek Za sebou (koment 575): Auto = řada rozdělená rovným dílem, Pevná = stejné sloupce. */
+  /* Stejný díl, ale delší text dostane víc místa a nezalomí se; když se nevejdou, přejde tlačítko na další řádek (koment O235). */
   .presets.inline.w-fill .preset {
     flex: 1 1 0;
+    max-width: 100%;
+  }
+  .presets.inline.w-fill .pn {
+    white-space: nowrap;
+    overflow: hidden;
   }
   .presets.inline.w-fixed {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(${tv("size-touch")} * 2.6), 1fr));
+  }
+  .presets.inline.w-custom .preset {
+    flex: 1 1 calc(100% / var(--_n, 1) - var(--_gap));
+    min-width: 0;
+    padding-inline: ${tv("space-panel")};
+  }
+  /* Úzké tlačítko: text se zalomí nebo zkrátí, ikona se nezmenší ani nepřekryje text. */
+  .presets.inline.w-custom .pn {
+    min-width: 0;
+    text-wrap: balance;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .presets.inline.w-custom :is(.pi, .v) {
+    flex: none;
+  }
+  /* Tři a více v řadě na úzké kartě: ikona nad textem, text má celou šířku tlačítka. */
+  @container (max-width: 420px) {
+    .presets.inline.w-custom .preset.tight {
+      flex-direction: column-reverse;
+      gap: ${tv("space-panel-gap")};
+      text-align: center;
+    }
+    .presets.inline.w-custom .preset.tight .pn {
+      max-width: 100%;
+    }
   }
   /* Přepínače (Kamera, koment 574): bílé pozadí jen u zapnutého tlačítka; ikona na světlém jako u vybrané
      předvolby (světlé části barvou textu, zapnutá ztmavená barva stavu). */
@@ -1775,8 +1942,9 @@ export const partsStyles = css`
   .card:not(.nohl) .presets.onbg .preset.on .pl {
     color: var(--_selfg);
   }
+  /* Zapnuté tlačítko u všech karet: bílé pozadí, ikona barvou textu, nikdy barvou stavu (O237, O266). */
   .card:not(.nohl) .presets.onbg .preset.on .pi {
-    color: color-mix(in srgb, var(--_state) 42%, var(--_selfg));
+    color: var(--_selfg);
     filter: none;
   }
   /* Ikona bez barvy stavu (koment 581): barvou textu tlačítka, i na bílém pozadí. */
@@ -1808,7 +1976,7 @@ export const partsStyles = css`
   }
   .preset .v {
     font-size: ${tv("font-size-small")};
-    opacity: 0.55;
+    opacity: ${tv("text-dim")};
   }
   /* Bez pozadí vybrané položky (Vzhled → Barvy, 24. 11. 2026): vybraná zůstane tučně
      a s hodnotou v barvě stavu, jen bez bílé plochy. */
@@ -2591,6 +2759,9 @@ export const partsStyles = css`
     min-width: 0;
     margin-left: auto;
   }
+  .frow.wide .fctl {
+    flex: 1 1 100%;
+  }
   .fctl input,
   .fctl select {
     min-height: ${tv("size-touch")};
@@ -3009,6 +3180,15 @@ export const partsStyles = css`
   /* Dotyková plocha jen do mezery pod názvem, nesahá do názvu ani do druhého posuvníku. */
   .card.min.tight .mslider .strack {
     --_hit: var(--vi-size-slider);
+  }
+  .card.min.tight:has(.mparts) .rbtn::after {
+    inset: min(0px, calc((min(${tv("size-touch")}, var(--vi-size-touch-tight, 44px)) - ${tv("size-button")}) / -2));
+  }
+  /* Těsné řady (dva posuvníky pod sebou): při velkých dotykových plochách nejvýš základních 44 px, ať plocha
+     nesahá do souseda. */
+  .card.min .mparts .strack,
+  .erow .strack {
+    --_hit: max(var(--vi-size-slider, ${tv("size-slider")}), min(${tv("size-touch")}, var(--vi-size-touch-tight, 44px)));
   }
   /* Dvě části svítidla: řada = název, posuvník, hodnota (koment O24). */
   .card.min .mparts {

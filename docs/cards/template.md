@@ -71,6 +71,7 @@ Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, 
 
 ## Tips
 
+- The name of a preset button can be a template too: `presets: [{ name: "On: {{ states('sensor.lights_on') }}", tap_action: … }]`.
 - It also works without an entity: a greeting, a clock, a weather summary.
 - Combine with `tap_action` to turn the card into a button for any service or page.
 - Keep templates short; an error in a template shows an empty text instead of breaking the card.
@@ -163,6 +164,7 @@ Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions
 
 ## Tipy
 
+- Šablona funguje i v názvu tlačítka předvolby: `presets: [{ name: "Svítí {{ states('sensor.pocet_svetel') }}", tap_action: … }]`.
 - Funguje i bez entity: uvítání, hodiny, shrnutí počasí.
 - S `tap_action` z ní uděláš tlačítko pro libovolnou službu nebo stránku.
 - Šablony drž krátké; chyba v šabloně ukáže prázdný text, kartu nerozbije.

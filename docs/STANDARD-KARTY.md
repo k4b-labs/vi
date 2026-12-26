@@ -96,7 +96,8 @@ Zdroj: `docs/DESIGN.md` „Vizuální DNA“ („nová karta se nepřestýluje, 
 |---|---|---|
 | Skupina položek (předvolby, scény, efekty) | tmavý **panel**: `color-panel`, okraj `color-panel-border`, `radius-panel`, odsazení `space-panel`; položky v něm jsou **průhledné, bez vlastního okraje** | `.presets` |
 | **Vybraná** položka (jedna z více) | **bílé pozadí vybrané položky** `var(--vi-color-selected, color-light)`, text `--vi-color-on-selected`, hodnota / ikona = barva stavu smíchaná 42 % s textem; s vypnutým pozadím vybrané položky (`.nohl`) jen tučně a hodnota v barvě stavu | `.preset.active`, `.phl`, `.lt-seg` |
-| **Zapnutá / běžící** položka | jen **ikona v barvě stavu se září** (`drop-shadow`), text normální; žádný barevný okraj ani barevné pozadí | `.preset.on .pi` |
+| **Zapnuté tlačítko** (předvolba s entitou i vlastní tlačítko karty) | **bílé pozadí, text i ikona tmavé**; vypnuté bez pozadí; nikdy barva stavu ani palety | `.presets.onbg`, `--vi-color-selected`; hlídá `test/vi-rules.test.ts` |
+| **Zapnuté tlačítko** (předvolba s entitou zapnuto / vypnuto) | **bílé pozadí, text i ikona tmavé, ikona nikdy barvou stavu**; vypnuté bez pozadí; u všech karet, dělá sdílený díl sám | `.presets.onbg .preset.on` |
 | Zapnutý **čip** (Entity) | bílý rámeček (barva vybrané položky), text normální, ikona v barvě stavu; rámeček jde přepnout na barvu stavu nebo vlastní (`chip_border`) | `.echip.on` |
 | **Ikona na pozadí vybrané položky** | světlé části ikony Vi se kreslí barvou textu vybrané položky (`--_selfg`), aby na bílém nezmizela; hlídá `npm run readability` | `parts-styles.ts` |
 | **Kontrast každé ikony** (koment 690) | jednobarevná ikona má proti krycímu pozadí kontrast aspoň 2,5 : 1; řádkový přepínač (`.vsw`) svítí jen podle vlastního stavu, ne podle zapnuté karty; demo karty obsahuje každý stav přepínačů a vybraných položek; hlídá `npm run readability` | `parts-styles.ts`, `scripts/check-readability.mjs` |
@@ -135,6 +136,25 @@ Kontrola před předáním karty: snímek nové karty položit vedle obou předl
 
 ---
 
+### 3c. Barvy kreslených ikon Vi (závazné, 24. 12. 2026)
+
+Barva v ikoně říká, **co věc je**, ne jaká paleta je zvolená. Nikdy růžová nebo jiná akcentová barva palety u věci, která má svou barvu.
+
+| Co ikona znázorňuje | Barva | Proměnná v `core/vi-icon.ts` |
+|---|---|---|
+| Elektřina (blesk, dům se spotřebou, náplň baterie, stožár, střídač, elektroměr) | žlutá | `--_power` |
+| Voda, chlad, sníh | modrá | `--_cold` |
+| Teplo (trouba, konvice) | oranžová | `--_heat` |
+| Světlo | teplá bílá, volitelně podle žárovky | `--_light` |
+| Kov a tělo výrobku | bílá a šedá, neprůhledná | `--_metal-light`, `--_metal-dark`, `--_shade` |
+| Obecná kontrolka a obrazovka bez vlastního významu | barva stavu | `--_on` |
+
+- **Barva z nastavení má přednost:** barva podle hodnoty (prahy) přebije žlutou, vždy přes `core/state-color.ts`.
+- Uvnitř ikony žádné barevné pozadí ani záře za symbolem (blesk v domě je jen blesk).
+- Symbol musí být čitelný i ve 48 px, zapnutý i vypnutý; na barevné náplni má kontrastní barvu.
+- Díly se ve spojích překrývají, neprosvítá mezi nimi pozadí (`npm run joints`, DESIGN kap. 15).
+- Nová ikona i změna barvy platí pro celou skupinu: opravit všechny ikony stejného významu najednou.
+
 ## 4. Jednotný editor: nastavení podle druhu, ne podle prvku
 
 Sedm sekcí ve stejném pořadí u všech karet: **Entity, Obsah, Chování, Předvolby a hodnoty, Vzhled, Rozložení, Pokročilé**. Stejná věc je ve všech editorech na stejném místě (CLAUDE.md bod 9). Uvnitř sekcí jsou nastavení **seskupená podle druhu**, takže je vše po ruce na jednom místě:
@@ -142,7 +162,7 @@ Sedm sekcí ve stejném pořadí u všech karet: **Entity, Obsah, Chování, Př
 | Sekce | Co v ní je |
 | --- | --- |
 | **Entity** | hlavní entita a další entity karty (druhá část svítidla, další světla, entity ovladačů) |
-| **Obsah** | všechny texty karty: co se píše a jestli se zobrazí |
+| **Obsah** | všechny texty karty: co se píše a jestli se zobrazí; na konci sbalený blok **Prvky karty** (co je vidět, volby k tomu a pořadí částí ⠿; v kódu `case "parts"`, blok vykreslí `editor-base.ts`) |
 | **Chování** | **Ťuknutí a podržení:** výběr prvku (ikona, název, vypínač, ovladač, položky…) a pod ním obě akce, u každé výchozí nebo vlastní · **Potvrzení akce u hlavního tlačítka** (Animace podle stavu jsou ve Vzhled → Efekty) |
 | **Předvolby a hodnoty** | seznamy položek (předvolby, scény, zdroje…), rozsahy a popisky ovladače |
 | **Vzhled** | **Převzít výchozí vzhled** · Paleta · Barvy · Tvar · **Písma:** všechny texty karty v jedné tabulce (velikost, tučnost, barva, posun) · **Ikony:** všechny ikony karty · **Ovládací prvky:** posuvníky a ovladače · **Přepínače** · **Efekty:** Záře kolem karty a Animace podle stavu (všechny prvky, které je umí, na jednom místě) · všechny barvy přes výběr barvy Vi (HEX / RGB / RGBA) |

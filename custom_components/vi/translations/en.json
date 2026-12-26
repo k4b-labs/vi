@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Create entities for Kodi (picture, title, channel, times, next programme…)",
           "support_reminder": "Remind me about supporting the project (once a month)"
         },
         "data_description": {
+          "kodi_entities": "For each Kodi in Home Assistant, Vi adds a device with a picture and sensors. The Media card shows the picture even without them.",
           "support_reminder": "A notification with a GitHub Sponsors link, at most once every 30 days."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Now playing picture"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "Now playing"
+      },
+      "kodi_channel": {
+        "name": "Channel"
+      },
+      "kodi_source": {
+        "name": "Playing from"
+      },
+      "kodi_episode": {
+        "name": "Episode"
+      },
+      "kodi_plot": {
+        "name": "Description"
+      },
+      "kodi_genre": {
+        "name": "Genre"
+      },
+      "kodi_year": {
+        "name": "Year"
+      },
+      "kodi_start": {
+        "name": "Programme start"
+      },
+      "kodi_end": {
+        "name": "Programme end"
+      },
+      "kodi_next_title": {
+        "name": "Next programme"
+      },
+      "kodi_next_start": {
+        "name": "Next programme start"
+      },
+      "kodi_video": {
+        "name": "Resolution"
+      },
+      "kodi_audio": {
+        "name": "Audio track"
+      },
+      "kodi_subtitle": {
+        "name": "Subtitles"
       }
     }
   }

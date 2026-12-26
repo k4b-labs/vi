@@ -19,11 +19,16 @@ const wifi = (x: number, y: number) => svg`
   <path class="pulse d2" d="M${x - 8} ${y - 3} Q${x} ${y - 11} ${x + 8} ${y - 3}" fill="none" style="stroke: var(--_on)" stroke-width="1.6" stroke-linecap="round" />
   <circle cx="${x}" cy="${y + 1}" r="1.2" style="fill: var(--_on)" class="bulb" />`;
 
-/** Přechody článků FVE: tmavě modré sklo, nahoře světlejší. */
+/** Sklo moderního panelu FVE: černé monokrystalické články s jemným modrým nádechem (koment O259). */
 const PV_DEFS = svg`<defs>
-  <linearGradient id="pv" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" style="stop-color: color-mix(in srgb, var(--_cold) 55%, var(--_dark))" />
-    <stop offset="1" style="stop-color: color-mix(in srgb, var(--_cold) 18%, var(--_dark))" />
+  <linearGradient id="pv" x1="0" y1="0" x2="0.9" y2="1">
+    <stop offset="0" style="stop-color: color-mix(in srgb, var(--_cold) 30%, var(--vi-color-on-light, #14161c))" />
+    <stop offset="0.55" style="stop-color: color-mix(in srgb, var(--_cold) 6%, var(--vi-color-on-light, #14161c))" />
+    <stop offset="1" style="stop-color: color-mix(in srgb, var(--_cold) 16%, var(--vi-color-on-light, #14161c))" />
+  </linearGradient>
+  <linearGradient id="pvs" x1="0" y1="0" x2="0.7" y2="1">
+    <stop offset="0" style="stop-color: var(--vi-color-light, #fff)" stop-opacity="0.3" />
+    <stop offset="1" style="stop-color: var(--vi-color-light, #fff)" stop-opacity="0.04" />
   </linearGradient>
 </defs>`;
 
@@ -34,32 +39,27 @@ const sunRays = (cx: number, cy: number, r: number) => svg`
   <circle cx="${cx - r * 0.3}" cy="${cy - r * 0.3}" r="${r * 0.45}" style="fill: var(--vi-color-light, #fff)" opacity="0.35" />`;
 
 /**
- * Panel FVE v perspektivě: rohy (vlevo nahoře, vpravo nahoře, vpravo dole, vlevo dole), mřížka článků
- * cols × rows, hliníkový rám a šikmý odlesk skla. Zapnutý panel se rozsvítí (shade-lit).
+ * Moderní panel FVE v perspektivě (koment O259): rohy (vlevo nahoře, vpravo nahoře, vpravo dole, vlevo dole),
+ * celočerné sklo bez viditelné mřížky, tenký světlý rám, spára mezi polovinami, jemné linky článků
+ * (rows = počet linek) a šikmý odlesk. Zapnutý panel se rozsvítí (shade-lit).
  */
-const pvPanel = (tl: [number, number], tr: [number, number], br: [number, number], bl: [number, number], cols: number, rows: number, frame = 1.2) => {
+const pvPanel = (tl: [number, number], tr: [number, number], br: [number, number], bl: [number, number], rows: number, frame = 1.1, split = true) => {
   const at = (u: number, v: number): [number, number] => {
     const top: [number, number] = [tl[0] + (tr[0] - tl[0]) * u, tl[1] + (tr[1] - tl[1]) * u];
     const bot: [number, number] = [bl[0] + (br[0] - bl[0]) * u, bl[1] + (br[1] - bl[1]) * u];
     return [top[0] + (bot[0] - top[0]) * v, top[1] + (bot[1] - top[1]) * v];
   };
-  const poly = (pts: [number, number][]) => pts.map((q) => `${q[0].toFixed(2)},${q[1].toFixed(2)}`).join(" ");
+  const pt = (q: [number, number]) => `${q[0].toFixed(2)},${q[1].toFixed(2)}`;
+  const poly = (pts: [number, number][]) => pts.map(pt).join(" ");
   const outline = poly([tl, tr, br, bl]);
-  const gu = 0.035 / cols * 4;
-  const gv = 0.04 / rows * 3;
-  const cells: ReturnType<typeof svg>[] = [];
-  for (let c = 0; c < cols; c++)
-    for (let r = 0; r < rows; r++) {
-      const u0 = c / cols + gu / 2, u1 = (c + 1) / cols - gu / 2, v0 = r / rows + gv / 2, v1 = (r + 1) / rows - gv / 2;
-      cells.push(svg`<polygon points="${poly([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)])}" fill="url(#pv)" />`);
-    }
-  const shine = poly([at(0.18, 0), at(0.42, 0), at(0.2, 1), at(-0.02, 1)].map(([x, y]) => [x, y] as [number, number]));
+  const lines = Array.from({ length: rows - 1 }, (_, i) => `M${pt(at(0.04, (i + 1) / rows))} L${pt(at(0.96, (i + 1) / rows))}`).join(" ");
   return svg`
-    <polygon points="${outline}" style="fill: var(--_metal-light)" stroke-linejoin="round" stroke-width="${frame * 2}" />
-    <polygon points="${outline}" fill="none" style="stroke: var(--_metal-light)" stroke-linejoin="round" stroke-width="${frame * 2}" />
-    ${cells}
-    <g opacity="0.45"><polygon class="shade-lit" points="${outline}" style="fill: var(--_cold)" /></g>
-    <polygon points="${shine}" style="fill: var(--vi-color-light, #fff)" opacity="0.16" />`;
+    <polygon points="${outline}" style="fill: var(--_metal-light); stroke: var(--_metal-light)" stroke-linejoin="round" stroke-width="${frame * 2}" />
+    <polygon points="${outline}" fill="url(#pv)" stroke="url(#pv)" stroke-linejoin="round" stroke-width="0.4" />
+    <path d="${lines}" fill="none" style="stroke: var(--_metal-light)" stroke-width="0.35" opacity="0.28" />
+    ${split ? svg`<path d="M${pt(at(0.5, 0.02))} L${pt(at(0.5, 0.98))}" fill="none" style="stroke: var(--_metal-light)" stroke-width="0.6" opacity="0.42" />` : ""}
+    <g opacity="0.16"><polygon class="shade-lit" points="${outline}" style="fill: var(--_cold)" /></g>
+    <polygon points="${poly([at(0, 0), at(0.62, 0), at(0.3, 1), at(0, 1)])}" fill="url(#pvs)" />`;
 };
 
 const HUE = "Philips Hue";
@@ -255,23 +255,23 @@ export const SENSORS: IconDef[] = [
     draw: () => svg`
       <rect x="6" y="13" width="33" height="22" rx="4" fill="none" style="stroke: var(--_metal-light)" stroke-width="2.2" />
       <rect x="39.5" y="19.5" width="4" height="9" rx="1.5" fill="url(#m)" />
-      <rect x="9.5" y="16.5" width="20" height="15" rx="2" style="fill: var(--_on)" opacity="0.75" />
-      <path class="pulse" d="M24 15 L17 25 H23 L21 33 L29 22 H23 Z" style="fill: var(--vi-color-light, #fff)" />
+      <rect class="bfill" x="9.5" y="16.5" width="20" height="15" rx="2" style="fill: var(--vi-icon-fill-color, var(--_power)); opacity: var(--vi-icon-fill-opacity, 1)" />
+      <path class="pulse" d="M24 15 L17 25 H23 L21 33 L29 22 H23 Z" style="fill: var(--vi-icon-bolt-color, var(--_dark))" />
     `,
   },
   {
-    // Solární panel na stojanu se sluncem (komentáře 209, 210): hliníkový rám, modré články se skleněným
-    // odleskem; zapnutý = vyrábí (slunce září, články se rozsvítí).
+    // Solární panel na kloubovém stojánku se sluncem (komenty 209, 210, O259): celočerné sklo, tenký světlý
+    // rám; zapnutý = vyrábí (slunce září, sklo se rozsvítí).
     id: "solar-panel",
     group: "energy",
     mdi: "mdi:solar-panel",
     aliases: ["mdi:solar-panel", "mdi:solar-power"],
     draw: () => svg`
       ${PV_DEFS}
-      ${sunRays(9, 8, 3.4)}
-      <path d="M15 33.5 L12.5 44 M31 33.5 L33 44 M35 21 L38.5 44" fill="none" style="stroke: var(--_metal-dark)" stroke-width="1.8" stroke-linecap="round" />
-      <path d="M10 44 H41" style="stroke: var(--_metal-dark)" stroke-width="1.4" stroke-linecap="round" opacity="0.6" />
-      ${pvPanel([15, 11], [45, 11], [39, 34], [5, 34], 4, 3)}
+      ${sunRays(8.5, 8.5, 3.2)}
+      <path d="M25.6 28 H32.8 V36 Q33 39 36 41 H23 Q25.8 39 25.6 36 Z" fill="url(#m)" />
+      <path d="M20.5 43.6 Q20.5 39.6 25 39.6 H35 Q39.5 39.6 39.5 43.6 Q39.5 45 38 45 H22 Q20.5 45 20.5 43.6 Z" fill="url(#m)" />
+      ${pvPanel([19.5, 9.5], [45.5, 5.5], [32, 34], [4, 28.5], 6)}
     `,
   },
   {
@@ -292,7 +292,7 @@ export const SENSORS: IconDef[] = [
       ${[0, 1, 2].flatMap((c) => [0, 1].map((r) => {
         const q = (u: number, v: number): [number, number] => [13 + 30 * u - 9 * v, 13.5 + 15 * v];
         const u0 = c / 3 + 0.012, u1 = (c + 1) / 3 - 0.012, v0 = r / 2 + 0.03, v1 = (r + 1) / 2 - 0.03;
-        return pvPanel(q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1), 2, 2, 0.7);
+        return pvPanel(q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1), 3, 0.45, false);
       }))}
     `,
   },
@@ -311,8 +311,8 @@ export const SENSORS: IconDef[] = [
       <path d="M13 45 L20 6 L24 2 L28 6 L35 45 M20 6 H28" fill="none" style="stroke: var(--_metal-light)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M6 12 H42 M6 12 L18.9 8.5 M42 12 L29.1 8.5 M9.5 21 H38.5 M9.5 21 L17.3 17.5 M38.5 21 L30.7 17.5" fill="none" style="stroke: var(--_metal-light)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
       <path d="M8 12 V16 M40 12 V16 M11.5 21 V25 M36.5 21 V25" style="stroke: var(--_metal-light)" stroke-width="1.2" />
-      ${[[8, 16], [40, 16], [11.5, 25], [36.5, 25]].map(([x, y]) => svg`<circle class="shade-lit" cx="${x}" cy="${y}" r="1.7" style="fill: var(--_on)" />`)}
-      <path class="pulse" d="M25.5 27 L22.5 33 H25 L23.5 38.5 L28 31.5 H25.5 L27 27 Z" style="fill: var(--_heat)" />
+      ${[[8, 16], [40, 16], [11.5, 25], [36.5, 25]].map(([x, y]) => svg`<circle class="shade-lit" cx="${x}" cy="${y}" r="1.7" style="fill: var(--_power)" />`)}
+      <path class="pulse" d="M25.5 27 L22.5 33 H25 L23.5 38.5 L28 31.5 H25.5 L27 27 Z" style="fill: var(--_power)" />
     `,
   },
   {
@@ -326,8 +326,8 @@ export const SENSORS: IconDef[] = [
       <rect x="14" y="9" width="20" height="10" rx="1.5" style="fill: var(--_dark)" />
       <text x="24" y="16.6" text-anchor="middle" style="fill: var(--_cold); font: 700 6.5px var(--vi-font-mono, monospace)">0428</text>
       <text x="24" y="26" text-anchor="middle" style="fill: var(--_metal-dark); font: 700 5px var(--vi-font-body, sans-serif)">kWh</text>
-      <circle class="pulse" cx="18" cy="33" r="1.6" style="fill: var(--_on)" />
-      <path d="M27 30 L24.5 34.5 H27 L25.5 38 L30 32.5 H27.5 Z" style="fill: var(--_heat)" />
+      <circle class="pulse" cx="18" cy="33" r="1.6" style="fill: var(--_power)" />
+      <path d="M27 30 L24.5 34.5 H27 L25.5 38 L30 32.5 H27.5 Z" style="fill: var(--_power)" />
     `,
   },
   {
@@ -343,11 +343,11 @@ export const SENSORS: IconDef[] = [
       ${[11, 15, 19, 23, 27, 31, 35].map((x) => svg`<rect x="${x}" y="38.5" width="2" height="3" rx="0.8" style="fill: var(--_dark)" opacity="0.5" />`)}
       <rect x="12" y="10" width="24" height="13" rx="2" style="fill: var(--_dark)" />
       <path d="M14.5 16.5 Q17.5 12 20.5 16.5 T26.5 16.5 T32.5 16.5" fill="none" style="stroke: var(--_metal-dark)" stroke-width="1.4" stroke-linecap="round" />
-      <path class="shade-lit" d="M14.5 16.5 Q17.5 12 20.5 16.5 T26.5 16.5 T32.5 16.5" fill="none" style="stroke: var(--_on)" stroke-width="1.6" stroke-linecap="round" />
+      <path class="shade-lit" d="M14.5 16.5 Q17.5 12 20.5 16.5 T26.5 16.5 T32.5 16.5" fill="none" style="stroke: var(--_power)" stroke-width="1.6" stroke-linecap="round" />
       <path d="M13 30 H19 M16 27 V33" style="stroke: var(--_ink)" stroke-width="1.3" stroke-linecap="round" />
       <path d="M28 30 H34" style="stroke: var(--_ink)" stroke-width="1.3" stroke-linecap="round" />
       <circle cx="24" cy="30" r="1.4" style="fill: var(--_metal-dark)" />
-      <circle class="pulse" cx="24" cy="30" r="1.4" style="fill: var(--_on)" />
+      <circle class="pulse" cx="24" cy="30" r="1.4" style="fill: var(--_power)" />
     `,
   },
   {
@@ -391,7 +391,7 @@ export const SENSORS: IconDef[] = [
     id: "router",
     group: "energy",
     mdi: "mdi:router-wireless",
-    aliases: ["mdi:router-wireless", "mdi:router", "mdi:wifi", "mdi:access-point", "mdi:access-point-network", "mdi:lan"],
+    aliases: ["mdi:router-wireless", "mdi:router", "mdi:access-point", "mdi:access-point-network"],
     draw: () => svg`
       ${wifi(24, 14)}
       <rect x="9" y="17" width="2" height="12" rx="1" fill="url(#m)" />
@@ -527,7 +527,7 @@ export const SENSORS: IconDef[] = [
     brand: UBNT,
     model: "UniFi Switch Pro 24",
     mdi: "mdi:switch",
-    aliases: ["mdi:switch", "mdi:ethernet"],
+    aliases: ["mdi:switch"],
     draw: () => svg`
       <rect x="1" y="16" width="3" height="16" rx="0.8" fill="url(#m)" />
       <rect x="44" y="16" width="3" height="16" rx="0.8" fill="url(#m)" />

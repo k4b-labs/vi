@@ -6,6 +6,7 @@
 // pomocníka. Podoby: dlaždice, čipy (zjednodušená), jen ikony.
 // Návrh 26: ↶ Vrátit (snímek světel před spuštěním), posuvník jasu aktivní scény, ťuknutí na aktivní
 // scénu vypne její světla, okno s poli skriptu, skupiny po místnostech, čipy v posuvném řádku.
+import { fmtDecimals } from "../core/format-number";
 import { LIGHT_MS } from "../parts/live";
 import { snapshotStates } from "../core/undo-snap";
 import { UndoController, type UndoEntry, type UndoStates } from "../parts/undo";
@@ -696,7 +697,7 @@ export class ViScenesCard extends ViModeCard {
       const dec = String(step).split(".")[1]?.length ?? 0;
       return renderStepper({
         small: true,
-        value: `${cur.toFixed(dec).replace(".", ",")}${n.unit_of_measurement ? ` ${n.unit_of_measurement}` : ""}`,
+        value: `${fmtDecimals(cur, this.hass?.locale?.language ?? this.hass?.language, dec)}${n.unit_of_measurement ? ` ${n.unit_of_measurement}` : ""}`,
         minusLabel: `${name} −`,
         plusLabel: `${name} +`,
         onMinus: () => set(clamp(cur - step)),
@@ -778,7 +779,7 @@ export class ViScenesCard extends ViModeCard {
     });
     return html`<div class="card scenes ${on ? "on" : "off"} m-${mode} ${named ? "grouped" : ""} ${this.hlClass()}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
       ${head}
-      ${mode === "icons" ? nothing : this.renderValueRow()}
+      ${mode === "icons" ? nothing : html`${this.renderValueRow()}${this.blockRows()}`}
       ${items.length ? body : html`<div class="err" role="status">${this.t("scenes.empty")}</div>`}
       ${this.scUndo.render()}
       ${this.serviceError ? html`<div class="err" part="error" role="alert">${this.serviceError}</div>` : nothing}

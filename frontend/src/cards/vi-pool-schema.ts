@@ -2,7 +2,7 @@
 // vykreslí místo sebe, když má `schema: pipes` (potrubí jako Topení) nebo `schema: image` (fotka s hodnotami a
 // cestami jako Energie). `schema: none` (výchozí) = karta Bazén jako dřív. Části bazénu jsou ve sdíleném
 // schématu (parts/heat-schema.ts: pool, pump, filter; ohřev = tepelné čerpadlo source).
-import { ViHeatingCard, type HeatPartConfig, type ImgMark, ICON_CHOICES_POOL } from "./vi-heating-card";
+import { ViHeatingCard, type HeatPartConfig, type ImgMark, ICON_CHOICES_POOL, runEntity } from "./vi-heating-card";
 import { viAsset } from "../core/assets";
 import { poolDevices, deviceKind, poolSensors, type PoolCardConfig } from "./vi-pool-card";
 
@@ -53,7 +53,7 @@ export function poolBuiltinPhoto(c: { photo?: unknown }): boolean {
  * čerpadla vpravo, měření vody u kraje bazénu. Uživatel je pak může posunout (uloží se jako vlastní).
  */
 export function poolBuiltinMarks(c: PoolCardConfig, parts: HeatPartConfig[]): ImgMark[] {
-  const has = (id: string) => parts.some((p) => p.id === id && (p.value?.entity || p.run?.entity));
+  const has = (id: string) => parts.some((p) => p.id === id && (p.value?.entity || runEntity(p.run)));
   const marks: ImgMark[] = [];
   if (has("pool")) marks.push({ id: "m-water", part: "pool", x: 61.4, y: 58 });
   if (has("heat")) marks.push({ id: "m-heat", part: "heat", x: 79.5, y: 37 });

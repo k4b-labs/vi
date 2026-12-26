@@ -15,11 +15,64 @@
       "init": {
         "title": "Vi",
         "data": {
+          "kodi_entities": "Crea entità per Kodi (immagine, titolo, canale, orari, programma successivo…)",
           "support_reminder": "Ricordami di sostenere il progetto (una volta al mese)"
         },
         "data_description": {
+          "kodi_entities": "Vi aggiunge un’immagine e dei sensori a ogni Kodi in Home Assistant. La scheda Media mostra l’immagine anche senza.",
           "support_reminder": "Una notifica con un link a GitHub Sponsors, al massimo una volta ogni 30 giorni."
         }
+      }
+    }
+  },
+  "entity": {
+    "image": {
+      "kodi_picture": {
+        "name": "Immagine del programma"
+      }
+    },
+    "sensor": {
+      "kodi_title": {
+        "name": "In riproduzione"
+      },
+      "kodi_channel": {
+        "name": "Canale"
+      },
+      "kodi_source": {
+        "name": "Origine"
+      },
+      "kodi_episode": {
+        "name": "Episodio"
+      },
+      "kodi_plot": {
+        "name": "Descrizione"
+      },
+      "kodi_genre": {
+        "name": "Genere"
+      },
+      "kodi_year": {
+        "name": "Anno"
+      },
+      "kodi_start": {
+        "name": "Inizio del programma"
+      },
+      "kodi_end": {
+        "name": "Fine del programma"
+      },
+      "kodi_next_title": {
+        "name": "Programma successivo"
+      },
+      "kodi_next_start": {
+        "name": "Inizio del programma successivo"
+      },
+      "kodi_video": {
+        "name": "Risoluzione"
+      },
+      "kodi_audio": {
+        "name": "Traccia audio"
+      },
+      "kodi_subtitle": {
+        "name": "Sottotitoli"
       }
     }
   }

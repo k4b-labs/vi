@@ -16,6 +16,10 @@ import { entityListBlock } from "../editor/entity-list";
 import { batteryLowField, deviceBatteryBlock } from "../editor/device-blocks";
 
 export class ViAlarmCardEditor extends ViCoverCardEditor {
+  protected ownPresetsBlock(): boolean {
+    return false;
+  }
+
   private get ac(): AlarmCardConfig {
     return (this.config ?? {}) as AlarmCardConfig;
   }
@@ -213,11 +217,47 @@ export class ViAlarmCardEditor extends ViCoverCardEditor {
           ? switchField({ label: t("alarm.ed_warn_open"), checked: c.warn_open !== false, hint: t("alarm.ed_warn_open_hint"), onChange: (v) => this.set("warn_open", v ? undefined : false) })
           : nothing}${(ViModeCardEditor.prototype as unknown as { renderSection(i: SectionId): TemplateResult | undefined }).renderSection.call(this, id) ?? nothing}`;
       case "values":
-        return html`${this.modesBlock()}${this.valuesBlock()}`;
-      case "layout": {
+        return html`${this.modesBlock()}${this.blocksBlock()}`;
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         const small = c.layout === "compact" || c.layout === "minimal";
         const hasSensors = Array.isArray(c.sensors) && c.sensors.length > 0;
+        return html`
+          ${switchField({ label: t("alarm.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
+          ${el("buttons") !== false && !small
+            ? segmentedField<"both" | "icon" | "text">({
+                label: t("cover.buttons_show"),
+                value: c.buttons_show ?? "both",
+                options: [
+                  { value: "both", label: t("cover.show_both") },
+                  { value: "icon", label: t("cover.show_icon") },
+                  { value: "text", label: t("cover.show_text") },
+                ],
+                onChange: (v) => this.set("buttons_show", v === "both" ? undefined : v),
+              })
+            : nothing}
+          ${el("buttons") !== false && !small ? this.buttonsWidthField() : nothing}
+          ${!small && hasSensors
+            ? segmentedField<"open" | "all" | "hidden">({
+                label: t("alarm.sensors"),
+                value: c.sensors_show ?? "open",
+                options: [
+                  { value: "open", label: t("alarm.ed_show_open") },
+                  { value: "all", label: t("alarm.ed_show_all") },
+                  { value: "hidden", label: t("alarm.ed_show_hidden") },
+                ],
+                onChange: (v) => this.set("sensors_show", v === "open" ? undefined : v),
+              })
+            : nothing}
+          ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${!small && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${small ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
+        const small = c.layout === "compact" || c.layout === "minimal";
         const arms = this.modes().filter((m) => m !== "disarm");
         return html`
           ${this.widthField()}
@@ -251,37 +291,6 @@ export class ViAlarmCardEditor extends ViCoverCardEditor {
                 onChange: (v) => this.set("minimal_mode", v || undefined),
               })
             : nothing}
-          ${small ? nothing : this.renderOrder()}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("alarm.buttons"), checked: el("buttons") !== false, onChange: (v) => this.set("elements.buttons", v ? undefined : false) })}
-          ${el("buttons") !== false && !small
-            ? segmentedField<"both" | "icon" | "text">({
-                label: t("cover.buttons_show"),
-                value: c.buttons_show ?? "both",
-                options: [
-                  { value: "both", label: t("cover.show_both") },
-                  { value: "icon", label: t("cover.show_icon") },
-                  { value: "text", label: t("cover.show_text") },
-                ],
-                onChange: (v) => this.set("buttons_show", v === "both" ? undefined : v),
-              })
-            : nothing}
-          ${el("buttons") !== false && !small ? this.buttonsWidthField() : nothing}
-          ${!small && hasSensors
-            ? segmentedField<"open" | "all" | "hidden">({
-                label: t("alarm.sensors"),
-                value: c.sensors_show ?? "open",
-                options: [
-                  { value: "open", label: t("alarm.ed_show_open") },
-                  { value: "all", label: t("alarm.ed_show_all") },
-                  { value: "hidden", label: t("alarm.ed_show_hidden") },
-                ],
-                onChange: (v) => this.set("sensors_show", v === "open" ? undefined : v),
-              })
-            : nothing}
-          ${!small && this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
-          ${!small && this.valueItems().length && el("values") !== false ? this.valuesLayoutFields() : nothing}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

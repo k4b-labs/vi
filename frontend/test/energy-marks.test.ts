@@ -46,6 +46,25 @@ describe("hodnoty na obrázku", () => {
     expect(t[2]).toBe("3,14 kW");
   });
 
+  it("čas baterie: nabíjí = v kolik bude plná, vybíjí = za jak dlouho na rezervu (O246)", async () => {
+    const show = async (w: string, patch: Record<string, unknown> = {}, cfg: Record<string, unknown> = {}) => {
+      const h = hass();
+      (h.states as Record<string, unknown>)["sensor.bat_w"] = S("sensor.bat_w", w, { unit_of_measurement: "W" });
+      (h.states as Record<string, unknown>)["number.rez"] = S("number.rez", "8", { unit_of_measurement: "%" });
+      const el = await mount({ parts: [{ ...PARTS[1], power: { entity: "sensor.bat_w" }, capacity: 10, ...patch }], marks: [{ id: "m1", part: "bat", battery: "time" }], ...cfg }, h);
+      const m = marks(el)[0];
+      return [m.querySelector("b")!.textContent!.trim(), m.querySelector("small")!.textContent!.trim()];
+    };
+    // 82 % z 10 kWh výkonem 4,1 kW = 2 h.
+    const [at, name] = await show("4100");
+    expect(at).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(name).toBe("Nabito za 2 h");
+    expect(await show("-900")).toEqual(["2 h", "Do vybití"]);
+    expect(await show("-1000", {}, { battery_reserve: "number.rez" })).toEqual(["1 h", "Do rezervy 8 %"]);
+    expect((await show("0"))[0]).toBe("Klid");
+    expect((await show("-900", { capacity: undefined }))[0]).toBe("—");
+  });
+
   it("barva podle prahu: baterie pod 20 % červeně", async () => {
     const el = await mount({ marks: [{ id: "m1", part: "bat", thresholds: [{ value: 0, color: "#ff5d5d" }, { value: 20, color: "#3fcf7a" }] }] }, hass());
     const m = marks(el)[0];

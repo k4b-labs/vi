@@ -6,6 +6,7 @@
 // (můj vzhled > výchozí vzhled > vestavěné hodnoty) a předají motoru tokenů.
 // Když integrace neběží, zůstanou hodnoty z cache.
 import { applyTokens } from "../tokens/engine";
+import { keepSubscribed } from "./keep-subscribed";
 import type { HassConnection, HomeAssistant, ViSettingsData, SettingsScope } from "./types";
 
 type Listener = (settings: ViSettingsData) => void;
@@ -46,13 +47,11 @@ function receive(data: ViSettingsData): void {
   });
 }
 
-async function subscribe(connection: HassConnection): Promise<void> {
-  try {
-    // Knihovna HA po výpadku spojení odběr sama obnoví.
-    await connection.subscribeMessage<ViSettingsData>(receive, { type: "vi/settings/subscribe" });
-  } catch (err) {
-    console.warn("Vi: nastavení z integrace nejsou dostupná, použije se cache.", err);
-  }
+function subscribe(connection: HassConnection): void {
+  // Odběr přežije i restart HA (keep-subscribed.ts): jinak by stránka o uložených změnách nevěděla.
+  keepSubscribed<ViSettingsData>(connection, receive, { type: "vi/settings/subscribe" }, (err) =>
+    console.warn("Vi: nastavení z integrace zatím nejsou dostupná, použije se cache.", err),
+  );
 }
 
 /** Spustí synchronizaci (stačí jednou, další volání nic nedělají). */
@@ -61,7 +60,7 @@ export function startSettingsSync(pollMs = 300): void {
   started = true;
   const tryConnect = (): void => {
     const connection = findHass()?.connection;
-    if (connection) void subscribe(connection);
+    if (connection) subscribe(connection);
     else window.setTimeout(tryConnect, pollMs);
   };
   tryConnect();
@@ -87,5 +86,8 @@ export async function saveTokens(
   tokens: Record<string, string>,
 ): Promise<ViSettingsData> {
   if (!hass.callWS) throw new Error("callWS not available");
-  return hass.callWS<ViSettingsData>({ type: "vi/settings/set", scope, tokens });
+  const saved = await hass.callWS<ViSettingsData>({ type: "vi/settings/set", scope, tokens });
+  // Odpověď platí hned, nečeká se na zprávu z odběru.
+  if (saved?.user && saved.defaults) receive(saved);
+  return saved;
 }

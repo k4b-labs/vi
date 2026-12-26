@@ -19,6 +19,7 @@ One glass card with several cards inside: **Vertical** puts them under each othe
 
 - **One common glass** instead of several small ones, or each card with its own border (`borders: true`).
 - **Horizontal scales wide cards down** so they fit side by side even on a phone.
+- The group **glows in the colour of the card that is on** (e.g. a TV), as a single card does; not with `borders: true`.
 - Widths of the cards (`width`) become their share of the row.
 
 ## In the editor
@@ -78,6 +79,7 @@ Jedna skleněná karta s několika kartami uvnitř: **Vertical** je dá pod sebe
 ## Co umí
 
 - **Jedno společné sklo** místo několika malých, nebo každá karta s vlastním okrajem (`borders: true`).
+- Skupina **svítí barvou karty, která je zapnutá** (třeba TV), jako samostatná karta; ne při `borders: true`.
 - **Horizontal široké karty zmenší,** takže se vejdou vedle sebe i na telefonu.
 - Šířka karet (`width`) určí jejich podíl v řadě.
 

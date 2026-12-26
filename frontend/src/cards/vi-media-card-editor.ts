@@ -17,6 +17,9 @@ import { switchBlock } from "../editor/row-drag";
 import { loadUsers } from "../editor/users-field";
 import { orderList } from "../editor/order-list";
 import { itemList } from "../editor/item-list";
+import { isKodi } from "../parts/kodi";
+import { CHANNEL_ROWS, type Guide } from "../parts/channels";
+import { recall } from "../core/last-data";
 import { TV_KEYS, TV_PLATFORMS, TV_PAD_BUTTONS, tvPlatform, type TvApp, type TvButton, type TvKey } from "../parts/tv-remote";
 import { entityArea, entityName } from "../core/entity-filter";
 import type { ActionItem } from "../core/entity-actions";
@@ -26,6 +29,11 @@ import { MediaBrowser, canBrowse, canSearch, playbackStyles, safeImage, type Med
 import { tileStyles } from "../parts/tiles";
 
 export class ViMediaCardEditor extends ViModeCardEditor {
+  /** Zdroje jsou vlastní seznam karty; Předvolby 1 jen u starší konfigurace s presets. */
+  protected ownPresetsBlock(): boolean {
+    return Array.isArray(this.cfg.presets);
+  }
+
   private openIdx: Record<string, number> = {};
 
   /** Televize: přehrávač s device_class tv, rozpoznaná integrace TV nebo už nastavené tv: (u reproduktorů se blok nezobrazí). */
@@ -61,6 +69,14 @@ export class ViMediaCardEditor extends ViModeCardEditor {
 
   /** Zámek TV a časovač vypnutí (parts/tv-guard.ts): rozbalovací blok v Televizi. */
   private guardFields(): TemplateResult {
+    const g = this.ac.tv?.guard;
+    return html`<details class="subsec" ?open=${!!(g?.lock || g?.timer)}>
+      <summary><span>${this.t("audio.guard_title")}</span></summary>
+      ${this.guardBody()}
+    </details>`;
+  }
+
+  protected guardBody(): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const c = this.ac;
     const g = c.tv?.guard ?? {};
@@ -68,8 +84,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
     const admin = this.hass?.user?.is_admin === true;
     if (on && admin && c.entity) this.loadGuardUsers(c.entity);
     const u = this.guardUsers;
-    return html`<details class="subsec" ?open=${on}>
-      <summary><span>${t("audio.guard_title")}</span></summary>
+    return html`
       ${switchBlock({ label: t("audio.guard_lock"), checked: g.lock === true, onChange: (v) => this.set("tv.guard.lock", v || undefined), body: () => html`<span class="hint">${t("audio.guard_lock_hint")}</span>` })}
       ${switchBlock({
         label: t("audio.guard_timer"),
@@ -100,21 +115,79 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                   )}`}
             <span class="hint">${t("audio.guard_users_hint")}</span>`
         : nothing}
-    </details>`;
+    `;
+  }
+
+  /** Velikost obrázku v % šířky karty (prázdné = výchozí). */
+  protected coverSizeField(): TemplateResult {
+    const p = this.ac.player;
+    const wide = p?.cover === "top" || p?.cover === "bottom";
+    return numberField({ label: this.t("audio.cover_size"), value: p?.cover_size, min: 15, max: wide ? 100 : 60, step: 5, placeholder: wide ? 70 : 38, onChange: (v) => this.set("player.cover_size", v) });
+  }
+
+  /** Nastavení televize pro pole ovladače; karta Televize doplní nalezený ovladač. */
+  protected tvCfg(): NonNullable<MediaCardConfig["tv"]> {
+    return this.ac.tv ?? {};
+  }
+
+  /** Jde ovládání u TV bez entity ovladače vypnout? (Karta Televize ho má vždy, skrývá se v Prvcích karty.) */
+  protected tvControlOff(): boolean {
+    return true;
+  }
+
+  /** Aplikace v sekci Ovladač; karta Televize je má v Předvolbách. */
+  protected appsInRemote(): boolean {
+    return true;
+  }
+
+  protected appsHint(): string {
+    return this.t("audio.tv_apps_hint");
+  }
+
+  /** Aplikace TV: seznam s pořadím, názvem a ikonou. */
+  protected appsField(remoteSet: boolean): TemplateResult {
+    const t = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const c = this.ac;
+    const tvc = this.tvCfg();
+    const ui = { moveLabel: t("editor.item_move"), removeLabel: t("audio.tv_remove"), openIdx: this.openIdx, update: () => this.requestUpdate() };
+    return itemList<TvApp>(
+        {
+          id: "tvapp",
+          title: t("audio.tv_apps"),
+          hint: this.appsHint(),
+          items: tvc.apps ?? [],
+          name: (a) => a.name || t("audio.tv_app"),
+          sub: (a) => a.activity ?? a.source ?? "",
+          body: (a, put) => html`
+            ${textField({ label: t("editor.text_name"), value: a.name, onChange: (v) => put({ ...a, name: v }) })}
+            ${iconField({ hass: this.hass, label: t("editor.icon"), value: a.icon, onChange: (v) => put({ ...a, icon: v || undefined }) })}
+            ${selectField({
+              label: t("audio.tv_app_source"),
+              value: a.source ?? "",
+              options: [{ value: "", label: "–" }, ...((this.hass?.states[this.sourceEntity() ?? c.entity ?? ""]?.attributes?.source_list as string[] | undefined) ?? []).map((x) => ({ value: x, label: x }))],
+              onChange: (v) => put({ ...a, source: v || undefined }),
+            })}
+            ${remoteSet ? textField({ label: t("audio.tv_app_activity"), value: a.activity, placeholder: "com.netflix.ninja", onChange: (v) => put({ ...a, activity: v || undefined }) }) : nothing}
+          `,
+          save: (list) => this.set("tv.apps", list.length ? list : undefined),
+          add: [{ label: t("audio.tv_app_add"), make: () => ({ name: "" }) }],
+        },
+        ui,
+      );
   }
 
   /** Ovladač TV: šipky / touchpad, zámek plochy, integrace, tlačítka a aplikace (parts/tv-remote.ts). */
-  private tvFields(): TemplateResult {
+  protected tvFields(): TemplateResult {
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     const c = this.ac;
-    const tvc = c.tv ?? {};
+    const tvc = this.tvCfg();
     const ui = { moveLabel: t("editor.item_move"), removeLabel: t("audio.tv_remove"), openIdx: this.openIdx, update: () => this.requestUpdate() };
     const keyName = (k: TvKey) => t(`audio.tv_${k}`);
     const found = tvPlatform(this.hass, tvc.remote, c.entity);
     // LG webOS a Android TV přes ADB nemají entitu remote: ovladač jde přes přehrávač, ale jen když si ho uživatel zapne.
     const viaPlayer = !tvc.remote && ["webostv", "androidtv"].includes(tvc.platform && tvc.platform !== "auto" ? tvc.platform : found);
-    const remoteSet = !!tvc.remote || (viaPlayer && !!tvc.control);
-    const control = tvc.control ?? (viaPlayer ? "none" : "arrows");
+    const remoteSet = !!tvc.remote || (viaPlayer && (!!tvc.control || !this.tvControlOff()));
+    const control = tvc.control ?? (viaPlayer && this.tvControlOff() ? "none" : "arrows");
     const buttons = (tvc.buttons ?? (control === "pad" ? TV_PAD_BUTTONS : ["back", "home"])).map((b) => (typeof b === "string" ? { key: b } : b) as TvButton);
     const saveButtons = (list: TvButton[]) => this.set("tv.buttons", list.map((b) => (b.key && !b.icon && !b.name && !b.command ? b.key : b)));
     return html`
@@ -123,11 +196,11 @@ export class ViMediaCardEditor extends ViModeCardEditor {
             label: t("audio.tv_control"),
             value: control,
             options: [
-              ...(viaPlayer ? [{ value: "none" as const, label: t("audio.tv_control_none") }] : []),
+              ...(viaPlayer && this.tvControlOff() ? [{ value: "none" as const, label: t("audio.tv_control_none") }] : []),
               { value: "arrows", label: t("audio.tv_control_arrows") },
               { value: "pad", label: t("audio.tv_control_pad") },
             ],
-            onChange: (v) => this.set("tv.control", v === "none" || (v === "arrows" && !viaPlayer) ? undefined : v),
+            onChange: (v) => this.set("tv.control", v === "none" || (v === "arrows" && (!viaPlayer || !this.tvControlOff())) ? undefined : v),
           })}
           ${control === "pad"
             ? html`${segmentedField<"tap" | "always">({
@@ -175,30 +248,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
             ui,
           )
         : nothing}
-      ${itemList<TvApp>(
-        {
-          id: "tvapp",
-          title: t("audio.tv_apps"),
-          hint: t("audio.tv_apps_hint"),
-          items: tvc.apps ?? [],
-          name: (a) => a.name || t("audio.tv_app"),
-          sub: (a) => a.activity ?? a.source ?? "",
-          body: (a, put) => html`
-            ${textField({ label: t("editor.text_name"), value: a.name, onChange: (v) => put({ ...a, name: v }) })}
-            ${iconField({ hass: this.hass, label: t("editor.icon"), value: a.icon, onChange: (v) => put({ ...a, icon: v || undefined }) })}
-            ${selectField({
-              label: t("audio.tv_app_source"),
-              value: a.source ?? "",
-              options: [{ value: "", label: "–" }, ...((this.hass?.states[c.entity ?? ""]?.attributes?.source_list as string[] | undefined) ?? []).map((x) => ({ value: x, label: x }))],
-              onChange: (v) => put({ ...a, source: v || undefined }),
-            })}
-            ${remoteSet ? textField({ label: t("audio.tv_app_activity"), value: a.activity, placeholder: "com.netflix.ninja", onChange: (v) => put({ ...a, activity: v || undefined }) }) : nothing}
-          `,
-          save: (list) => this.set("tv.apps", list.length ? list : undefined),
-          add: [{ label: t("audio.tv_app_add"), make: () => ({ name: "" }) }],
-        },
-        ui,
-      )}
+      ${this.appsInRemote() ? this.appsField(remoteSet) : nothing}
     `;
   }
 
@@ -218,7 +268,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
     return v === key ? fallback : v;
   }
 
-  private get ac(): MediaCardConfig {
+  protected get ac(): MediaCardConfig {
     return (this.config ?? {}) as MediaCardConfig;
   }
 
@@ -240,6 +290,15 @@ export class ViMediaCardEditor extends ViModeCardEditor {
     return ["entity", "content", "behavior", "values", "dial", "modes", "eq", "playback", "appearance", "layout", "advanced"];
   }
 
+  /** Společné části a sekce ze základu, bez voleb Média (pro kartu Televize). */
+  protected baseParts(): CardSection[] {
+    return super.extraParts();
+  }
+
+  protected baseSection(id: SectionId): TemplateResult | undefined {
+    return super.renderSection(id);
+  }
+
   protected extraParts(): CardSection[] {
     const c = this.ac;
     return [
@@ -254,8 +313,27 @@ export class ViMediaCardEditor extends ViModeCardEditor {
       ...(c.group?.show ? (["group"] as CardSection[]) : []),
       ...(c.tv ? (["tv"] as CardSection[]) : []),
       "playback",
+      ...(c.channels?.show ? (["channels"] as CardSection[]) : []),
       ...(c.viz?.kind && c.viz.kind !== "none" ? (["viz"] as CardSection[]) : []),
     ];
+  }
+
+  /** Entita, jejíž zdroje editor nabízí (karta Televize ji najde i mezi ostatními). */
+  protected sourceEntity(): string | undefined {
+    return this.ac.entity;
+  }
+
+  private sourceSt() {
+    return this.hass?.states?.[this.sourceEntity() ?? ""];
+  }
+
+  /** Výchozí uspořádání zdrojů. */
+  protected sourcesLayout(): "rows" | "inline" {
+    return "rows";
+  }
+
+  protected sourceLabel(s: string): string {
+    return s;
   }
 
   private st() {
@@ -277,7 +355,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
         rules: c.sources?.rules?.[m],
         key: `ausrc-${m}`,
         entityHint: this.t("looks.rules_item_entity"),
-        fallbackEntity: c.entity,
+        fallbackEntity: this.sourceEntity(),
         onChange: (r) => {
           const next = { ...(c.sources?.rules ?? {}) };
           if (r && r.length) next[m] = r;
@@ -290,11 +368,11 @@ export class ViMediaCardEditor extends ViModeCardEditor {
   @state() private openMode?: string;
 
   protected defaultPresetItems(): ActionItem[] {
-    const list = this.st()?.attributes?.source_list;
+    const list = this.sourceSt()?.attributes?.source_list;
     if (!Array.isArray(list)) return [];
     // Stejně jako karta: pořadí a skrytí ze Zdrojů, názvy a ikony (28. 11.: po úpravě se neztratí).
     const icons = this.ac.sources?.icons ?? {};
-    return pickOrder(list as string[], this.ac.sources?.list).map((s) => ({ entity: this.ac.entity, action: "select_option", option: s, name: this.ac.sources?.names?.[s] || s, ...(icons[s] ? { icon: icons[s], show_icon: true } : { hide_icon: true }) }) as ActionItem);
+    return pickOrder(list as string[], this.ac.sources?.list).map((s) => ({ entity: this.sourceEntity(), action: "select_option", option: s, name: this.ac.sources?.names?.[s] || this.sourceLabel(s), ...(icons[s] ? { icon: icons[s], show_icon: true } : { hide_icon: true }) }) as ActionItem);
   }
 
   protected hasSecondArc(): boolean {
@@ -322,6 +400,58 @@ export class ViMediaCardEditor extends ViModeCardEditor {
   @state() private favBrowsing = false;
 
   /** Přehrávání → Oblíbené (dlaždice na kartě), výběr procházením, Procházet a Hledat. */
+  /** Seznam kanálů z Kodi: kde se ukáže, podoba, skupina, ovladač TV (parts/channels.ts). */
+  protected channelIds(): (string | undefined)[] {
+    return [this.ac.entity, ...(this.ac.players ?? []).map((p) => p?.entity)];
+  }
+
+  protected channelsBlock(ownRemote = true): TemplateResult | typeof nothing {
+    const c = this.ac;
+    const t = (k: string) => this.t(k);
+    const ids = this.channelIds();
+    if (!ids.some((id) => isKodi(this.hass, id)) || c.layout === "compact" || c.layout === "minimal") return nothing;
+    const ch = c.channels ?? {};
+    const display = ch.display ?? "popup";
+    // Skupiny zná editor, jakmile se seznam v prohlížeči jednou načetl; jinak se název napíše.
+    const groups = recall<Guide>(`channels|${ids.find((id) => isKodi(this.hass, id))}`)?.groups ?? [];
+    return switchBlock({
+      label: t("audio.ch_show"),
+      checked: ch.show === true,
+      onChange: (v) => this.set("channels.show", v || undefined),
+      body: () => html`
+        ${segmentedField<"popup" | "expand" | "card">({
+          label: t("audio.ch_display"),
+          value: display,
+          options: [
+            { value: "popup", label: t("audio.ch_popup") },
+            { value: "expand", label: t("audio.ch_expand") },
+            { value: "card", label: t("audio.ch_card") },
+          ],
+          onChange: (v) => this.set("channels.display", v === "popup" ? undefined : v),
+        })}
+        ${segmentedField<"list" | "compact" | "tiles">({
+          label: t("audio.ch_view"),
+          value: ch.view ?? "list",
+          options: [
+            { value: "list", label: t("audio.ch_list") },
+            { value: "compact", label: t("audio.ch_compact") },
+            { value: "tiles", label: t("audio.ch_tiles") },
+          ],
+          onChange: (v) => this.set("channels.view", v === "list" ? undefined : v),
+        })}
+        ${display === "popup" ? nothing : numberField({ label: t("audio.ch_rows"), value: ch.rows, placeholder: String(CHANNEL_ROWS), min: 1, max: 20, step: 1, onChange: (v) => this.set("channels.rows", v) })}
+        ${switchField({ label: t("audio.ch_next_show"), checked: ch.next === true, onChange: (v) => this.set("channels.next", v || undefined) })}
+        ${groups.length
+          ? selectField({ label: t("audio.ch_first"), value: ch.group ?? "", options: [{ value: "", label: t("audio.ch_all") }, ...groups.map((g) => ({ value: g.name, label: g.name }))], onChange: (v) => this.set("channels.group", v || undefined) })
+          : textField({ label: t("audio.ch_first"), value: ch.group, placeholder: t("audio.ch_all"), hint: t("audio.ch_first_hint"), onChange: (v) => this.set("channels.group", v.trim() || undefined) })}
+        ${ownRemote
+          ? html`${entityField({ hass: this.hass, label: t("audio.ch_remote"), value: ch.remote, domains: ["remote"], onChange: (v) => this.set("channels.remote", v || undefined) })}
+              <span class="hint">${t("audio.ch_remote_hint")}</span>`
+          : nothing}
+        <span class="hint">${t("audio.ch_hint")}</span>`,
+    });
+  }
+
   private favoritesBlock(): TemplateResult {
     const c = this.ac;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
@@ -437,7 +567,8 @@ export class ViMediaCardEditor extends ViModeCardEditor {
         `;
       case "values": {
         // Jeden seznam Zdroje (návrh 13, bod 12): pořadí ⠿, zobrazit / skrýt a po klepnutí název a ikona.
-        const all = Array.isArray(st?.attributes?.source_list) ? (st!.attributes.source_list as string[]) : [];
+        const src = this.sourceSt();
+        const all = Array.isArray(src?.attributes?.source_list) ? (src!.attributes.source_list as string[]) : [];
         const names = c.sources?.names ?? {};
         const icons = c.sources?.icons ?? {};
         const legacy = Array.isArray(c.presets);
@@ -445,7 +576,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
         // Blok 3 (návrh 23): nastavení zdroje se rozbalí pod řádkem seznamu.
         const sourceBody =
           m !== undefined && all.includes(m) && !legacy
-            ? html`${textField({ label: t("editor.text_name"), value: names[m], placeholder: m, onChange: (v) => { const next = { ...names }; if (v) next[m] = v; else delete next[m]; this.set("sources.names", Object.keys(next).length ? next : undefined); } })}
+            ? html`${textField({ label: t("editor.text_name"), value: names[m], placeholder: this.sourceLabel(m), onChange: (v) => { const next = { ...names }; if (v) next[m] = v; else delete next[m]; this.set("sources.names", Object.keys(next).length ? next : undefined); } })}
             ${iconField({ hass: this.hass, label: t("editor.icon"), value: icons[m], onChange: (v) => { const next = { ...icons }; if (v) next[m] = v; else delete next[m]; this.set("sources.icons", Object.keys(next).length ? next : undefined); } })}
             <span class="hint">${t("audio.source_item_hint")}</span>
             ${this.sourceRules(m)}`
@@ -460,19 +591,19 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                 ? html`<span class="hint">${t("audio.sources_legacy")}</span>
                     <button type="button" class="secondary" @click=${() => this.set("presets", undefined)}>${t("audio.sources_legacy_reset")}</button>`
                 : html`<p class="group-title">${t("audio.sources")}</p>
-                    ${orderList({ all, list: c.sources?.list, name: (x) => names[x] || x, icon: (x) => icons[x], onSave: (v) => this.set("sources.list", v), onOpen: (x) => (this.openSource = this.openSource === x ? undefined : x), open: m, body: sourceBody, t: (k) => this.t(k) })}
+                    ${orderList({ all, list: c.sources?.list, name: (x) => names[x] || this.sourceLabel(x), icon: (x) => icons[x], onSave: (v) => this.set("sources.list", v), onOpen: (x) => (this.openSource = this.openSource === x ? undefined : x), open: m, body: sourceBody, t: (k) => this.t(k) })}
                     ${segmentedField<"rows" | "inline" | "wheel">({
                       label: t("audio.sources_arrange"),
-                      value: c.presets_layout === "inline" || c.presets_layout === "wheel" ? c.presets_layout : "rows",
+                      value: c.presets_layout === "inline" || c.presets_layout === "wheel" || c.presets_layout === "rows" ? c.presets_layout : this.sourcesLayout(),
                       options: [
                         { value: "rows", label: t("editor.presets_layout_rows") },
                         { value: "inline", label: t("editor.buttons_width_inline") },
                         { value: "wheel", label: t("audio.sources_wheel") },
                       ],
-                      onChange: (v) => this.set("presets_layout", v === "rows" ? undefined : v),
+                      onChange: (v) => this.set("presets_layout", v === this.sourcesLayout() ? undefined : v),
                     })}
                     ${c.presets_layout === "wheel" ? html`<span class="hint">${t("audio.sources_wheel_hint")}</span>${sideTapField({ t, value: c.side_tap, onChange: (v) => this.set("side_tap", v) })}` : numberField({ label: t("audio.sources_max"), value: c.sources?.max, min: 2, max: 20, step: 1, hint: t("audio.sources_max_hint"), onChange: (v) => this.set("sources.max", v) })}`}
-          ${legacy ? super.renderSection(id) : this.valuesBlock()}
+          ${legacy ? super.renderSection(id) : this.blocksBlock()}
         `;
       }
       case "dial":
@@ -577,7 +708,13 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("audio.pb_shuffle"), checked: c.playback?.shuffle !== false, onChange: (v) => this.set("playback.shuffle", v ? undefined : false) })}
           ${switchField({ label: t("audio.pb_queue"), checked: c.playback?.queue === true, hint: t("audio.pb_queue_hint"), onChange: (v) => this.set("playback.queue", v || undefined) })}
           ${switchField({ label: t("audio.pb_move"), checked: c.playback?.move === true, hint: t("audio.pb_move_hint"), onChange: (v) => this.set("playback.move", v || undefined) })}
+          ${[c.entity, ...(c.players ?? []).map((p) => p?.entity)].some((id) => isKodi(this.hass, id))
+            ? (["next", "plot", "source"] as const).map((k) =>
+                switchField({ label: t(`audio.pb_kodi_${k}`), checked: c.playback?.[k] === true, hint: k === "source" ? t("audio.pb_kodi_hint") : undefined, onChange: (v) => this.set(`playback.${k}`, v || undefined) }),
+              )
+            : nothing}
           ${textField({ label: t("audio.pb_fallback"), value: c.playback?.fallback, placeholder: "/local/vi/radio.png", hint: t("audio.pb_fallback_hint"), onChange: (v) => this.set("playback.fallback", v.trim() || undefined) })}
+          ${this.channelsBlock()}
           ${this.favoritesBlock()}
           <p class="group-title">${t("audio.viz")}</p>
           ${segmentedField<"none" | "bars" | "wave" | "ring" | "bg">({
@@ -611,8 +748,26 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           ${switchField({ label: t("audio.group_show"), checked: c.group?.show === true, hint: t("audio.group_hint"), onChange: (v) => this.set("group.show", v || undefined) })}
           ${c.group?.show === true ? switchField({ label: t("audio.group_volumes"), checked: c.group?.volumes === true, hint: t("audio.group_volumes_hint"), onChange: (v) => this.set("group.volumes", v || undefined) }) : nothing}
         `;
-      case "layout": {
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${switchField({ label: t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
+          ${switchField({ label: t("audio.el_buttons"), checked: el("stepper") !== false, onChange: (v) => this.set("elements.stepper", v ? undefined : false) })}
+          ${switchField({ label: t("audio.mute"), checked: el("mute") !== false, onChange: (v) => this.set("elements.mute", v ? undefined : false) })}
+          ${switchField({ label: t("audio.sources"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
+          ${switchField({ label: t("audio.sound_modes"), checked: el("modes") !== false, onChange: (v) => this.set("elements.modes", v ? undefined : false) })}
+          ${switchField({ label: t("editor.section_playback"), checked: el("playback") !== false, onChange: (v) => this.set("elements.playback", v ? undefined : false) })}
+          ${c.channels?.show ? switchField({ label: t("audio.channels"), checked: el("channels") !== false, onChange: (v) => this.set("elements.channels", v ? undefined : false) }) : nothing}
+          ${Array.isArray(c.players) && c.players.length ? switchField({ label: t("audio.players"), checked: el("players") !== false, onChange: (v) => this.set("elements.players", v ? undefined : false) }) : nothing}
+          ${Array.isArray(c.zones) && c.zones.length ? switchField({ label: t("audio.zones"), checked: el("zones") !== false, onChange: (v) => this.set("elements.zones", v ? undefined : false) }) : nothing}
+          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${c.layout === "compact" || c.layout === "minimal" || c.layout === "player" ? nothing : this.renderOrder()}
+        `;
+      }
+      case "layout": {
         type L = "normal" | "compact" | "minimal" | "player";
         return html`
           ${this.widthField()}
@@ -640,6 +795,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                   ],
                   onChange: (v) => this.set("player.cover", v === "left" ? undefined : v),
                 })}
+                ${c.player?.volume === "dial" ? nothing : this.coverSizeField()}
                 ${segmentedField<"slider" | "dial">({
                   label: t("audio.player_volume"),
                   value: c.player?.volume ?? "slider",
@@ -651,7 +807,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                 })}
                 <span class="hint">${t("audio.player_hint")}</span>`
             : nothing}
-          ${c.layout === "compact" || c.layout === "minimal" || c.layout === "player" ? nothing : html`${this.dialTypeField()}${this.renderOrder()}`}
+          ${c.layout === "compact" || c.layout === "minimal" || c.layout === "player" ? nothing : this.dialTypeField()}
           ${c.layout === "minimal" || c.layout === "player"
             ? nothing
             : switchField({
@@ -663,18 +819,6 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                   this.set("vertical.dial_slider", v ? true : undefined);
                 },
               })}
-          <p class="group-title">${t("editor.elements")}</p>
-          ${switchField({ label: t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
-          ${switchField({ label: t("editor.el_more"), checked: el("more_button") === true, hint: t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
-          ${switchField({ label: t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
-          ${switchField({ label: t("audio.el_buttons"), checked: el("stepper") !== false, onChange: (v) => this.set("elements.stepper", v ? undefined : false) })}
-          ${switchField({ label: t("audio.mute"), checked: el("mute") !== false, onChange: (v) => this.set("elements.mute", v ? undefined : false) })}
-          ${switchField({ label: t("audio.sources"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => this.set("elements.presets", v ? undefined : false) })}
-          ${switchField({ label: t("audio.sound_modes"), checked: el("modes") !== false, onChange: (v) => this.set("elements.modes", v ? undefined : false) })}
-          ${switchField({ label: t("editor.section_playback"), checked: el("playback") !== false, onChange: (v) => this.set("elements.playback", v ? undefined : false) })}
-          ${Array.isArray(c.players) && c.players.length ? switchField({ label: t("audio.players"), checked: el("players") !== false, onChange: (v) => this.set("elements.players", v ? undefined : false) }) : nothing}
-          ${Array.isArray(c.zones) && c.zones.length ? switchField({ label: t("audio.zones"), checked: el("zones") !== false, onChange: (v) => this.set("elements.zones", v ? undefined : false) }) : nothing}
-          ${this.valueItems().length ? switchField({ label: t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${t("editor.layout_reset")}</button>
         `;
       }

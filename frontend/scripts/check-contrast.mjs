@@ -7,7 +7,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "entity", "termostat", "audio", "topeni", "topeni-podoby", "energie", "pocasi"];
+const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "entity", "termostat", "audio", "televize", "topeni", "topeni-podoby", "energie", "pocasi", "led-pasek"];
 const args = process.argv.slice(2);
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const only = args.filter((a) => !a.startsWith("--"));
@@ -52,8 +52,8 @@ try {
               const roots = new Set();
               for (const card of cards) {
                 const label = (card.closest(".item")?.firstChild?.textContent ?? card.tagName).trim().slice(0, 40);
-                // Nedostupná entita je záměrně tlumená (neaktivní prvek, WCAG výjimka).
-                if (/nedostupn|chybějící/i.test(label)) continue;
+                // Nedostupná entita, karta bez oprávnění a vypnuté zařízení jsou záměrně tlumené (neaktivní prvek, WCAG výjimka).
+                if (/nedostupn|chybějící|bez oprávnění|vypnut/i.test(label)) continue;
                 const walk = (root) => {
                   if (root instanceof ShadowRoot && root.host.tagName === "VI-ICON") return;
                   roots.add(root);
@@ -61,17 +61,28 @@ try {
                     if (el.shadowRoot) walk(el.shadowRoot);
                     const own = [...el.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim()).map((c) => c.textContent.trim()).join(" ");
                     if (!own || el.classList?.contains("fallback") || el.tagName === "STYLE") continue;
+                    // Vypnuté tlačítko (WCAG výjimka) a kreslicí lišta editoru, která na stránce ukázek neleží na kartě.
+                    if (el.closest(":disabled, .stools")) continue;
                     const cs = getComputedStyle(el);
                     if (cs.visibility === "hidden" || cs.display === "none") continue;
                     const r = el.getBoundingClientRect();
                     if (r.width < 2 || r.height < 4) continue;
+                    // Text oříznutý posuvným pásem nebo skrytý za okrajem karty není vidět: neměří se.
+                    let clipped = false;
+                    for (let q = up(el); q && q !== card.parentElement && !clipped; q = up(q)) {
+                      const o = getComputedStyle(q);
+                      if (!/hidden|auto|scroll|clip/.test(`${o.overflowX} ${o.overflowY}`)) continue;
+                      const b = q.getBoundingClientRect();
+                      clipped = r.right > b.right + 1 || r.left < b.left - 1 || r.bottom > b.bottom + 1 || r.top < b.top - 1;
+                    }
+                    if (clipped) continue;
                     let op = 1;
                     for (let q = el; q && q !== card; q = up(q)) op *= +getComputedStyle(q).opacity;
                     if (op < 0.05) continue;
                     const size = parseFloat(cs.fontSize);
                     const big = size >= 18 || (size >= 14 && +cs.fontWeight >= 600);
                     el.setAttribute("data-vi-ct", String(texts.length));
-                    texts.push({ label, text: own.slice(0, 24), color: el instanceof SVGElement ? cs.fill : cs.color, op, need: big ? 3 : 4.5, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height });
+                    texts.push({ label, part: `${el.parentElement?.getAttribute("class")?.split(" ")[0] ?? ""}>${el.getAttribute("class")?.split(" ").slice(0, 2).join(".") || el.tagName.toLowerCase()}`, text: own.slice(0, 24), color: el instanceof SVGElement ? cs.fill : cs.color, op, need: big ? 3 : 4.5, x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height });
                   }
                 };
                 walk(card.shadowRoot);
@@ -137,7 +148,7 @@ try {
                 }
               const ratio = all.sort((x, y) => x - y)[2];
               worst = Math.min(worst, ratio);
-              if (ratio < t.need) bad.push(`${t.label}: „${t.text}“ ${ratio.toFixed(1)} (barva ${t.color})`);
+              if (ratio < t.need) bad.push(`${t.label}: „${t.text}“ ${ratio.toFixed(1)} [${t.part}] (barva ${t.color})`);
             }
             for (const r of window.__viRoots) r.querySelectorAll?.("style.vi-ct").forEach((s) => s.remove());
             document.head.querySelectorAll("style.vi-ct").forEach((s) => s.remove());
@@ -149,7 +160,7 @@ try {
           const key = `${name} · ${pal} · HA ${bgName} · ${surface === "solid" ? "Plný" : "Sklo"}`;
           summary.push(`${key}: ${res.bad.length}/${res.n} nečitelných, nejhorší ${res.worst.toFixed(1)}`);
           fails += res.bad.length;
-          if (res.bad.length) console.log(`✗ ${key}\n  ${[...new Set(res.bad)].slice(0, 12).join("\n  ")}`);
+          if (res.bad.length) console.log(`✗ ${key}\n  ${[...new Set(res.bad)].slice(0, process.argv.includes("--all") ? 999 : 12).join("\n  ")}`);
           if (shots) await page.screenshot({ path: `${shots}/${name}-${pal}-${bgName}-${surface}.jpg`, type: "jpeg", quality: 70, fullPage: true });
         }
     await page.close();

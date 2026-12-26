@@ -20,3 +20,20 @@ entities: [calendar.rodina]
 days: 14
 max_events: 5
 week: false
+
+---
+# Měsíc: jména a svátky u data, čísla týdnů, přepínače kalendářů pod mřížkou.
+type: custom:vi-calendar-card
+layout: month
+week_numbers: true
+entities:
+  - calendar.rodina
+  - {entity: calendar.jmena, name: Jména, show: name}
+  - {entity: calendar.svatky, name: Svátky, show: holiday}
+
+---
+# Jen k prohlížení (nástěnný tablet): bez přidávání a mazání událostí.
+type: custom:vi-calendar-card
+entities: [calendar.rodina]
+add: false
+delete: false

@@ -20,7 +20,7 @@ import type { HaActionType } from "../core/actions";
 import { statusEditor } from "../editor/status-editor";
 import { faultRule, moveFaultRule, type StatusKind } from "../parts/status-chips";
 import { TOKEN_DEFAULTS, type TokenGroup, type TokenName } from "../tokens/tokens";
-import { defaultOrder, minCardWidth, modeTextSpecs, partOrder, cardLabels, labelPart, type CardLabel, presetList, readNum, type CardPart, type CardSection, type ModeCardConfig, type ModeGroup, type ModeGroupItem } from "./vi-mode-card";
+import { defaultOrder, minCardWidth, modeTextSpecs, partOrder, cardLabels, labelPart, cardBlocks, blockPart, blockItems, type BlockWidth, type CardBlock, type CardLabel, presetList, readNum, type CardPart, type CardSection, type ModeCardConfig, type ModeGroup, type ModeGroupItem } from "./vi-mode-card";
 import { resolveItem, stateText, type ActionItem } from "../core/entity-actions";
 import { itemKind, presetHasText, renderActionItemEditor } from "../editor/action-item-editor";
 import { renderTextStyle } from "../editor/font-settings";
@@ -46,9 +46,9 @@ const NO_ICON_LAYOUTS: Record<string, string[]> = {
   "vi-scenes-card": ["compact", "minimal"],
   "vi-sensor-card": ["graph"],
   "vi-robot-card": ["picture"],
-  "vi-media-card": ["eq", "browse", "player"],
+  "vi-media-card": ["eq", "browse", "channels", "player"],
 };
-const MINIMAL_ROW_CARDS = ["vi-mode-card", "vi-light-card"];
+const MINIMAL_ROW_CARDS = ["vi-mode-card", "vi-light-card", "vi-strip-card"];
 
 /** Karty, jejichž minimalistická podoba kreslí části (pořadí a popisky v ní platí). */
 const MINIMAL_PARTS_CARDS = ["vi-switch-card", "vi-ventilation-card"];
@@ -57,7 +57,7 @@ const MINIMAL_PARTS_CARDS = ["vi-switch-card", "vi-ventilation-card"];
 export const ALLOWED_CARDS = [
   "vi-button-card",
   ...["vi-lock-card", "vi-alarm-card", "vi-cover-card"],
-  ...["vi-light-card", "vi-switch-card", "vi-scenes-card", "vi-thermostat-card", "vi-fan-card", "vi-mode-card", "vi-media-card"],
+  ...["vi-light-card", "vi-strip-card", "vi-switch-card", "vi-scenes-card", "vi-thermostat-card", "vi-fan-card", "vi-mode-card", "vi-media-card", "vi-tv-card"],
   ...["vi-heating-card", "vi-pool-card", "vi-ventilation-card", "vi-robot-card", "vi-charger-card", "vi-irrigation-card"],
 ];
 
@@ -160,7 +160,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
         .then((u) => (this.allowedUsers = u))
         .catch(() => (this.allowedUsers = null))
         .finally(() => this.requestUpdate());
-    return allowedUsersField({ t: (k) => this.t(k), hass: this.hass, value: c?.allowed_users, users: this.allowedUsers, onChange: (v) => this.set("allowed_users", v) });
+    return allowedUsersField({ t: (k) => this.t(k), hass: this.hass, value: c?.allowed_users, users: this.allowedUsers, onChange: (v) => (v && c?.allowed_users?.length ? this.set("allowed_users", v) : this.keepSwitch("allowed_users", !!v, () => v)) });
   }
 
   protected renderGestures(): TemplateResult {
@@ -228,7 +228,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const count = (r: unknown) => (Array.isArray(r) && r.length ? html`<span class="badge custom">${r.length}</span>` : nothing);
     const aura = (c.aura ?? {}) as AuraConfig;
     const items = this.presetItems();
-    const showPresets = c.presets !== false && c.layout !== "compact" && c.layout !== "minimal" && items.length > 0;
+    const showPresets = c.presets !== false && c.elements?.presets !== false && c.layout !== "compact" && c.layout !== "minimal" && items.length > 0;
     return html`<details class="subsec">
       <summary><span>${this.t("looks.rules_title")}</span></summary>
       <details class="subsec">
@@ -315,24 +315,242 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     </summary>`;
   }
 
+  /**
+   * Seznam předvoleb s přetahováním a rozbalením pod řádkem (blok 3, návrh 23); main = předvolby karty
+   * (můžou patřit posuvníku a ovladači), jinak předvolby dalšího bloku, kde má položka i svůj vzhled.
+   */
+  private presetList(items: ActionItem[], save: (l: ActionItem[]) => void, open: number | undefined, setOpen: (i: number | undefined) => void, main: boolean): TemplateResult {
+    const c = this.cfg;
+    const sliderNum = main ? readNum(this.hass, c.slider_entity, c.slider_attribute) : undefined;
+    const dialNum = main ? readNum(this.hass, c.dial_entity, c.dial_attribute) : undefined;
+    const po = open !== undefined && items[open] ? open : -1;
+    const put = (it: ActionItem) => save(items.map((x, j) => (j === po ? it : x)));
+    return html`<vi-action-list
+        @item-transfer=${(e: CustomEvent<{ from: number; to: number; source: string; target: string }>) => this.transfer(e)}
+        .items=${items.map((p) => this.listItem(p))}
+        .open=${po}
+        .labels=${{ move: this.t("editor.item_move"), remove: this.t("editor.preset_remove"), open: this.t("editor.item_open") }}
+        @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
+          const next = [...items];
+          const [moved] = next.splice(e.detail.from, 1);
+          next.splice(e.detail.to, 0, moved);
+          if (open === e.detail.from) setOpen(e.detail.to);
+          save(next);
+        }}
+        @item-open=${(e: CustomEvent<{ index: number }>) => setOpen(open === e.detail.index ? undefined : e.detail.index)}
+        @item-remove=${(e: CustomEvent<{ index: number }>) => {
+          setOpen(undefined);
+          save(items.filter((_, j) => j !== e.detail.index));
+        }}
+        >${po >= 0
+          ? html`<div slot="open">
+              ${renderActionItemEditor({
+                hass: this.hass,
+                t: (k, v) => this.t(k, v),
+                item: items[po],
+                sliderEntity: main ? c.slider_entity : undefined,
+                slider: sliderNum ? { min: sliderNum.min, max: sliderNum.max, step: sliderNum.step } : undefined,
+                dialEntity: main ? c.dial_entity : undefined,
+                lightEntity: this.presetLight(),
+                dial: dialNum ? { min: dialNum.min, max: dialNum.max, step: dialNum.step } : undefined,
+                onChange: put,
+                onBack: () => setOpen(undefined),
+              })}${this.presetExtra(items[po], put)}${main ? nothing : this.itemLook(items[po], (x) => put({ ...items[po], ...x } as ActionItem), true)}
+            </div>`
+          : nothing}</vi-action-list
+      >
+      <button
+        type="button"
+        class="add"
+        @click=${() => {
+          const fresh: ActionItem = main && c.slider_entity ? { name: this.t("editor.preset_new"), value: items.length ? (items[items.length - 1].value ?? 50) : 50 } : { name: this.t("editor.preset_new") };
+          save([...items, fresh]);
+          setOpen(items.length);
+        }}
+      >
+        + ${this.t("editor.preset_add")}
+      </button>`;
+  }
+
+  /** Písmo a animace podle stavu přímo u položky dalšího bloku (hlavní seznamy je mají ve Vzhledu). */
+  private itemLook(x: ActionItem | ValueItem, put: (patch: Partial<ActionItem & ValueItem>) => void, preset: boolean): TemplateResult {
+    const tt = (k: string, v?: Record<string, string>) => this.t(k, v);
+    const font = (k: "name" | "value", st: TextStyle | undefined) => put({ fonts: { ...(x.fonts ?? {}), [k]: st } });
+    return html`<details class="subsec">
+        <summary><span>${this.t("panel2.font")}</span></summary>
+        ${renderTextStyle({ t: tt, label: this.t(preset ? "editor.font_preset_name" : "editor.font_value_name"), value: x.fonts?.name, sizeToken: preset ? "font-size-body" : "font-size-small", weightToken: "font-weight-label", onChange: (v) => font("name", v), open: true })}
+        ${renderTextStyle({ t: tt, label: this.t(preset ? "editor.font_preset_value" : "editor.font_value_value"), value: x.fonts?.value, sizeToken: preset ? "font-size-small" : "font-size-body", weightToken: preset ? "font-weight-label" : "font-weight-number", onChange: (v) => font("value", v), open: true })}
+      </details>
+      <details class="subsec">
+        <summary><span>${this.t("looks.rules_title")}</span></summary>
+        ${renderAnimRules({ hass: this.hass, t: tt, rules: x.animation_rules, entityHint: this.t("looks.rules_item_entity"), fallbackEntity: x.entity, onChange: (rules) => put({ animation_rules: rules }) })}
+      </details>`;
+  }
+
+  // ---------- další bloky předvoleb a hodnot (koment O203) ----------
+
+  /** Karta umí další bloky: všechny se sekcí Předvolby a hodnoty (koment O233; výjimky Tlačítko a Obrázek). */
+  protected hasBlocks(): boolean {
+    return this.sectionIds().includes("values");
+  }
+
+  /** Karta má vlastní předvolby (blok Předvolby 1); bez nich se další bloky číslují od 1 (Graf, Senzor, Zámek…). */
+  protected ownPresetsBlock(): boolean {
+    return true;
+  }
+
+  /** Pořadí bloků jde na kartě měnit (Entity a Scény je mají vždy pod záhlavím). */
+  protected blocksOrdered(): boolean {
+    return true;
+  }
+
+  /** Další pole pod bloky hodnot (Rekuperace: stupnice). */
+  protected valuesTail(): TemplateResult | typeof nothing {
+    return nothing;
+  }
+
+  /** Otevřená položka v bloku (id bloku → index). */
+  @state() private openBlockItem: Record<string, number | undefined> = {};
+
+  protected blockName(i: number, all: CardBlock[]): string {
+    const kind = all[i]?.kind;
+    // Číslo 1 jsou předvolby a hodnoty karty, další bloky se číslují od 2.
+    return `${this.t(kind === "values" ? "editor.block_values" : "editor.block_presets")} ${all.slice(0, i + 1).filter((b) => b.kind === kind).length + (kind === "values" || this.ownPresetsBlock() ? 1 : 0)}`;
+  }
+
+  protected blockSub(b: CardBlock): string {
+    return blockItems(b)
+      .map((x) => (b.kind === "values" ? this.valueRow(x).name : this.listItem(x).name))
+      .join(", ");
+  }
+
+  /** Jeden sbalený blok: vypínač celého bloku a pod ním jeho obsah (komenty O217–O220). */
+  private blockBox(zone: string, name: string, sub: string, on: boolean, toggle: (v: boolean) => void, body: () => TemplateResult): TemplateResult {
+    return html`<details class="subsec" data-zone=${zone}>
+      <summary><span>${name}</span><small>${on ? sub : this.t("editor.block_off")}</small></summary>
+      ${switchField({ label: this.t("editor.block_show"), checked: on, onChange: toggle })}
+      ${on ? body() : nothing}
+    </details>`;
+  }
+
+  /** Sekce Předvolby a sekce Hodnoty: blok karty (1), další bloky a tlačítko na přidání. */
+  protected blocksBlock(): TemplateResult {
+    const c = this.cfg;
+    const el = (c.elements ?? {}) as Record<string, boolean | undefined>;
+    const blocks = cardBlocks(c.blocks);
+    const save = (l: CardBlock[]) => this.set("blocks", l.length ? l : undefined);
+    const add = (kind: CardBlock["kind"]) => save([...blocks, { id: `b${blocks.reduce((m, b) => Math.max(m, Number(b.id.replace(/\D/g, "")) || 0), 0) + 1}`, kind, items: [] }]);
+    const others = (kind: CardBlock["kind"]) =>
+      blocks.map((b, i) => {
+        if (b.kind !== kind) return nothing;
+        const put = (patch: Partial<CardBlock>) => save(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)));
+        const open = this.openBlockItem[b.id];
+        const setOpen = (n: number | undefined) => (this.openBlockItem = { ...this.openBlockItem, [b.id]: n });
+        return this.blockBox(
+          `${kind}:${b.id}`,
+          this.blockName(i, blocks),
+          this.blockSub(b),
+          b.show !== false,
+          (v) => put({ show: v ? undefined : false }),
+          () => html`${kind === "values"
+              ? html`${this.valueList(blockItems<ValueItem>(b), (l) => put({ items: l }), open, setOpen, true)}${this.valuesWidthOf(b.width, (width) => put({ width }), b.rows, (rows) => put({ rows }), b.edges === true, (v) => put({ edges: v }))}${switchField({ label: this.t("heat.ed_values_dividers"), checked: b.dividers === true, onChange: (v) => put({ dividers: v || undefined }) })}`
+              : html`${this.presetList(blockItems<ActionItem>(b), (l) => put({ items: l }), open, setOpen, false)}${this.presetsWidthOf(b.layout !== "rows", b.width === "fill" || b.width === "fixed" || b.width === "custom" ? b.width : undefined, (inline, width) => put({ layout: inline ? undefined : "rows", width }), b.rows, (rows) => put({ rows }))}`}
+            <button
+              type="button"
+              class="secondary danger"
+              @click=${() => {
+                save(blocks.filter((x) => x.id !== b.id));
+                const left = (Array.isArray(c.order) ? c.order : []).filter((p) => p !== blockPart(b));
+                if (Array.isArray(c.order)) this.set("order", left.length ? left : undefined);
+              }}
+            >
+              ${this.t("editor.block_remove")}
+            </button>`,
+        );
+      });
+    const presets = this.presetItems();
+    const values = this.valueItems();
+    return html`<p class="group-title">${this.t("editor.block_presets")}</p>
+      ${!this.ownPresetsBlock() ? nothing : this.blockBox(
+        "presets:",
+        `${this.t("editor.block_presets")} 1`,
+        presets.map((x) => this.listItem(x).name).join(", "),
+        c.presets !== false && el.presets !== false,
+        (v) => this.showPresets(v),
+        () => html`${this.presetList(presets, (l) => this.setPresets(l), this.openPreset, (i) => (this.openPreset = i), true)}<div class="hint">${this.t("editor.presets_list_hint")}</div>${this.presetsWidthField()}`,
+      )}
+      ${others("presets")}
+      <button type="button" class="secondary" @click=${() => add("presets")}>+ ${this.t("editor.block_add_presets")}</button>
+      <p class="group-title">${this.t("editor.block_values")}</p>
+      ${this.blockBox(
+        "values:",
+        `${this.t("editor.block_values")} 1`,
+        values.map((x) => this.valueRow(x).name).join(", "),
+        el.values !== false,
+        (v) => this.set("elements.values", v ? undefined : false),
+        () => html`${this.valuesBlock()}${this.valuesWidthOf(c.values_width, (w) => this.set("values_width", w), c.values_rows, (v) => this.set("values_rows", v), c.values_edges === true, (v) => this.set("values_edges", v))}${switchField({ label: this.t("heat.ed_values_dividers"), checked: c.values_dividers === true, onChange: (v) => this.set("values_dividers", v || undefined) })}`,
+      )}
+      ${others("values")}
+      <button type="button" class="secondary" @click=${() => add("values")}>+ ${this.t("editor.block_add_values")}</button>
+      ${this.valuesTail()}
+      ${this.blocksOrdered() ? html`<span class="hint">${this.t("editor.blocks_hint")}</span>` : nothing}`;
+  }
+
+  /** Přetažení položky do jiného bloku stejného druhu (koment O226); zóna = "druh:id bloku", bez id blok karty. */
+  private transfer(e: CustomEvent<{ from: number; to: number; source: string; target: string }>): void {
+    const { from, to, source, target } = e.detail;
+    const [kind, src] = source.split(":");
+    const [kind2, dst] = target.split(":");
+    if (kind !== kind2 || src === dst) return;
+    const main = (kind === "values" ? this.valueItems() : this.presetItems()) as (ActionItem & ValueItem)[];
+    const listOf = (id: string) => (id ? blockItems(cardBlocks(this.cfg.blocks).find((b) => b.id === id) ?? { id, kind: "values" }) : main);
+    const a = [...listOf(src)];
+    const [moved] = a.splice(from, 1);
+    if (!moved) return;
+    const b = [...listOf(dst)];
+    b.splice(Math.min(to, b.length), 0, moved);
+    this.openPreset = this.openValue = undefined;
+    this.openBlockItem = {};
+    for (const [id, list] of [[src, a], [dst, b]] as const) {
+      if (id) this.set("blocks", cardBlocks(this.cfg.blocks).map((x) => (x.id === id ? { ...x, items: list } : x)));
+      else if (kind === "values") this.setValues(list);
+      else this.setPresets(list);
+    }
+  }
+
+  /** Šířka hodnot v bloku: stejné volby jako u předvoleb (koment O220). */
+  protected valuesWidthOf(width: CardBlock["width"], save: (w: CardBlock["width"]) => void, rows: unknown, saveRows: (v: string | undefined) => void, edges: boolean, saveEdges: (v: true | undefined) => void): TemplateResult {
+    return html`${segmentedField<BlockWidth>({
+        label: this.t("editor.values_width"),
+        value: width ?? "fill",
+        options: [
+          { value: "rows", label: this.t("editor.presets_rows") },
+          { value: "fill", label: this.t("editor.buttons_width_auto") },
+          { value: "fixed", label: this.t("editor.buttons_width_fixed") },
+          { value: "inline", label: this.t("editor.buttons_width_inline") },
+          { value: "custom", label: this.t("editor.width_custom") },
+        ],
+        onChange: (v) => save(v === "fill" ? undefined : v),
+      })}
+      ${width === "custom" ? html`${this.rowsField(rows, saveRows)}${switchField({ label: this.t("editor.values_edges"), checked: edges, hint: this.t("editor.values_edges_hint"), onChange: (v) => saveEdges(v || undefined) })}` : html`<span class="hint">${this.t("editor.presets_width_hint")}</span>`}`;
+  }
+
   /** Předvolby a hodnoty → Další hodnoty: seznam s přetahováním (sdílený blok, 24. 11. 2026). */
   protected valuesBlock(): TemplateResult {
     const items = this.valueItems();
-    // Blok 3 (návrh 23): další hodnota se rozbalí pod řádkem seznamu.
-    const vo = this.openValue !== undefined && items[this.openValue] ? this.openValue : -1;
-    const body = (i: number) =>
-      renderValueItemEditor({
-        hass: this.hass,
-        t: (k, v) => this.t(k, v),
-        item: items[i],
-        cardEntity: this.cfg.entity,
-        stats: this.valueStatsAvailable(),
-        onChange: (it) => this.setValues(items.map((x, j) => (j === i ? it : x))),
-        onBack: () => (this.openValue = undefined),
-      });
-    return html`<p class="group-title">${this.t("editor.values_title")}</p>
-      ${items.length
+    return html`${this.hasBlocks() ? nothing : html`<p class="group-title">${this.t("editor.values_title")}</p>`}
+      ${this.valueList(items, (l) => this.setValues(l), this.openValue, (i) => (this.openValue = i), false)}
+      ${this.sunButtons(items)}
+      <div class="hint">${this.t("editor.values_hint")}</div>`;
+  }
+
+  /** Seznam hodnot s přetahováním a rozbalením pod řádkem (blok 3, návrh 23); look = i vzhled položky. */
+  protected valueList(items: ValueItem[], save: (l: ValueItem[]) => void, open: number | undefined, setOpen: (i: number | undefined) => void, look: boolean): TemplateResult {
+    const vo = open !== undefined && items[open] ? open : -1;
+    const put = (it: ValueItem) => save(items.map((x, j) => (j === vo ? it : x)));
+    return html`${items.length
         ? html`<vi-action-list
+            @item-transfer=${(e: CustomEvent<{ from: number; to: number; source: string; target: string }>) => this.transfer(e)}
             .items=${items.map((v) => this.valueRow(v))}
             .open=${vo}
             .labels=${{ move: this.t("editor.item_move"), remove: this.t("editor.value_remove"), open: this.t("editor.item_open") }}
@@ -340,15 +558,29 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
               const next = [...items];
               const [moved] = next.splice(e.detail.from, 1);
               next.splice(e.detail.to, 0, moved);
-              if (this.openValue === e.detail.from) this.openValue = e.detail.to;
-              this.setValues(next);
+              if (open === e.detail.from) setOpen(e.detail.to);
+              save(next);
             }}
-            @item-open=${(e: CustomEvent<{ index: number }>) => (this.openValue = this.openValue === e.detail.index ? undefined : e.detail.index)}
+            @item-open=${(e: CustomEvent<{ index: number }>) => setOpen(open === e.detail.index ? undefined : e.detail.index)}
             @item-remove=${(e: CustomEvent<{ index: number }>) => {
-              this.openValue = undefined;
-              this.setValues(items.filter((_, j) => j !== e.detail.index));
+              setOpen(undefined);
+              save(items.filter((_, j) => j !== e.detail.index));
             }}
-            >${vo >= 0 ? html`<div slot="open">${body(vo)}</div>` : nothing}</vi-action-list
+            >${vo >= 0
+              ? html`<div slot="open">
+                  ${renderValueItemEditor({
+                    hass: this.hass,
+                    t: (k, v) => this.t(k, v),
+                    item: items[vo],
+                    cardEntity: this.cfg.entity,
+                    stats: this.valueStatsAvailable(),
+                    full: this.lastFullAvailable(),
+                    block: look,
+                    onChange: put,
+                    onBack: () => setOpen(undefined),
+                  })}${look ? this.itemLook(items[vo], (x) => put({ ...items[vo], ...x } as ValueItem), false) : nothing}
+                </div>`
+              : nothing}</vi-action-list
           >`
         : nothing}
       ${items.length >= this.maxValues()
@@ -357,14 +589,12 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
             type="button"
             class="add"
             @click=${() => {
-              this.setValues([...items, {}]);
-              this.openValue = items.length;
+              save([...items, {}]);
+              setOpen(items.length);
             }}
           >
             + ${this.t("editor.value_add")}
-          </button>`}
-      ${this.sunButtons(items)}
-      <span class="hint">${this.t("editor.values_hint")}</span>`;
+          </button>`}`;
   }
 
   /** Tlačítka Východ / Západ slunce u Dalších hodnot (Rolety, Světlo; návrh 43). */
@@ -392,6 +622,11 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const base = super.sectionIds();
     const i = base.indexOf("values") + 1;
     return [...base.slice(0, i), "dial", ...base.slice(i)];
+  }
+
+  /** Karta umí hodnotu „Naposledy nabito na 100 %“ (Domácí baterie). */
+  protected lastFullAvailable(): boolean {
+    return false;
   }
 
   /** Karta umí statistiky za období (Senzor): v Dalších hodnotách Minimum, Maximum, Průměr. */
@@ -614,23 +849,34 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   /** Jedno pole: Stejné řádky, nebo Za sebou v šířce Auto / Pevná / podle textu. */
   private presetsWidthField(): TemplateResult {
     const c = (this.config ?? {}) as ModeCardConfig;
-    const inline = (c.presets_layout ?? this.presetsLayoutDefault()) === "inline";
-    return html`${segmentedField<"rows" | "fill" | "fixed" | "text">({
+    const def = this.presetsLayoutDefault();
+    return this.presetsWidthOf((c.presets_layout ?? def) === "inline", c.presets_width, (inline, width) => {
+      const layout = inline ? "inline" : "rows";
+      this.set("presets_layout", layout === def ? undefined : layout);
+      this.set("presets_width", width);
+    }, c.presets_rows, this.hasBlocks() ? (v) => this.set("presets_rows", v) : undefined);
+  }
+
+  /** Počet v řadách u šířky Vlastní (koment O230). */
+  protected rowsField(rows: unknown, save: (v: string | undefined) => void): TemplateResult {
+    return textField({ label: this.t("editor.width_rows"), value: Array.isArray(rows) ? rows.join(", ") : typeof rows === "string" ? rows : undefined, placeholder: "1, 3, 2", hint: this.t("editor.width_rows_hint"), onChange: (v) => save(v || undefined) });
+  }
+
+  /** Stejné pole pro předvolby karty i pro další bloky. */
+  private presetsWidthOf(inline: boolean, width: "fill" | "fixed" | "custom" | undefined, save: (inline: boolean, width: "fill" | "fixed" | "custom" | undefined) => void, rows?: unknown, saveRows?: (v: string | undefined) => void): TemplateResult {
+    return html`${segmentedField<"rows" | "fill" | "fixed" | "text" | "custom">({
         label: this.t("editor.buttons_width"),
-        value: inline ? (c.presets_width ?? "text") : "rows",
+        value: inline ? (width ?? "text") : "rows",
         options: [
           { value: "rows", label: this.t("editor.presets_rows") },
           { value: "fill", label: this.t("editor.buttons_width_auto") },
           { value: "fixed", label: this.t("editor.buttons_width_fixed") },
           { value: "text", label: this.t("editor.buttons_width_inline") },
+          ...(saveRows ? [{ value: "custom" as const, label: this.t("editor.width_custom") }] : []),
         ],
-        onChange: (v) => {
-          const layout = v === "rows" ? "rows" : "inline";
-          this.set("presets_layout", layout === this.presetsLayoutDefault() ? undefined : layout);
-          this.set("presets_width", v === "rows" || v === "text" ? undefined : v);
-        },
+        onChange: (v) => save(v !== "rows", v === "rows" || v === "text" ? undefined : v),
       })}
-      <span class="hint">${this.t("editor.presets_width_hint")}</span>`;
+      ${inline && width === "custom" && saveRows ? this.rowsField(rows, saveRows) : html`<span class="hint">${this.t("editor.presets_width_hint")}</span>`}`;
   }
 
   /** Šířka tlačítek Za sebou (Auto / Pevná / Podle textu) – koment 575. */
@@ -691,7 +937,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
         onChange: (v) => {
           // Dřívější vypnutí pozadí (buttons.highlight: false) se smaže, jinak by barvu přebilo (komentář 374).
           if (b?.highlight === false) this.set("buttons.highlight", undefined);
-          this.set("buttons.highlight_color", v ? undefined : TOKEN_DEFAULTS["color-selected"]);
+          this.keepSwitch("buttons.highlight_color", !v, () => TOKEN_DEFAULTS["color-selected"]);
         },
       });
       if (!own) return sw;
@@ -770,6 +1016,8 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
 
   /** Další hodnoty v Rozložení: svislé čáry mezi hodnotami a šířka (koment 394). */
   protected valuesLayoutFields(): TemplateResult {
+    // Karta s bloky má šířku i čáry přímo u hodnot (Předvolby a hodnoty), ne podruhé v Rozložení.
+    if (this.hasBlocks()) return html``;
     const c = (this.config ?? {}) as ModeCardConfig;
     return html`${switchField({ label: this.t("heat.ed_values_dividers"), checked: c.values_dividers === true, onChange: (v) => this.set("values_dividers", v || undefined) })}
       ${this.ownValues()
@@ -786,15 +1034,17 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   }
 
   protected sectionExtra(id: SectionId): TemplateResult | typeof nothing {
-    if (id === "layout") {
+    if (id === "layout" || id === "parts") {
       const c = (this.config ?? {}) as ModeCardConfig & { layout?: string; entities?: unknown[]; multi?: string };
       // Svislé čáry mezi hodnotami: řada Další hodnot, Senzor s víc senzory v řadě (27. 11. 2026).
       const rowVals = (Array.isArray(c.values) && c.values.length > 0) || (Array.isArray(c.entities) && c.entities.length > 0 && (c.multi ?? "row") === "row");
+      const div = rowVals && c.layout !== "minimal" ? this.valuesLayoutFields() : nothing;
+      // Čáry a šířka Dalších hodnot patří k přepínači Další hodnoty; karta bez Prvků karty je má v Rozložení.
+      if (id === "parts") return div;
       const tc = /^(number|select|input_number|input_select)\.tc_/.test(String(c.dial_entity ?? ""))
         ? switchField({ label: this.t("curve.ed_tecomat"), checked: c.tecomat !== false, hint: this.t("curve.ed_tecomat_hint"), onChange: (v) => this.set("tecomat", v ? undefined : false) })
         : nothing;
-      const div = rowVals && c.layout !== "minimal" ? this.valuesLayoutFields() : nothing;
-      if (c.layout !== "minimal") return html`${div}${tc}`;
+      if (c.layout !== "minimal") return html`${this.renderSection("parts") ? nothing : div}${tc}`;
       return this.minimalRow() ? nothing : this.minimalSizeField();
     }
     if (id === this.modeGroupsSection() && !this.minimalRow()) {
@@ -867,6 +1117,11 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     });
   }
 
+  /** Štítky, které karta přidává sama, s vypínačem (Domácí baterie: vyvažování; koment O204). */
+  protected autoChipFields(): TemplateResult | typeof nothing {
+    return nothing;
+  }
+
   private statusChipsBlock(): TemplateResult | typeof nothing {
     if (!this.hasStatusChips()) return nothing;
     const c = (this.config ?? {}) as ModeCardConfig;
@@ -874,6 +1129,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const n = Array.isArray(c.status) ? c.status.length : 0;
     return html`<details class="subsec" ?open=${this.statusOpen !== undefined}>
       <summary><span>${this.t("heat.ed_status")}</span>${n ? html`<small>${n}</small>` : nothing}</summary>
+      ${this.autoChipFields()}
       ${statusEditor({
         t: (k, v) => this.t(k, v),
         hass: this.hass,
@@ -1153,8 +1409,8 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const c = this.cfg;
     const st = c.entity ? this.hass?.states?.[c.entity] : undefined;
     return html`
-      ${iconField({ ess: true, hass: this.hass, label: this.t("editor.icon"), value: c.icon, placeholder: typeof st?.attributes?.icon === "string" ? st.attributes.icon : "mdi:party-popper", onChange: (v) => this.set("icon", v) })}
-      ${iconField({ hass: this.hass, label: this.t("editor.icon_off"), value: c.icon_off, placeholder: c.icon || (typeof st?.attributes?.icon === "string" ? st.attributes.icon : ""), onChange: (v) => this.set("icon_off", v || undefined) })}
+      ${iconField({ ess: true, hass: this.hass, label: this.t("editor.icon"), value: c.icon, placeholder: this.shownIcon(typeof st?.attributes?.icon === "string" ? st.attributes.icon : "mdi:party-popper"), onChange: (v) => this.set("icon", v) })}
+      ${iconField({ hass: this.hass, label: this.t("editor.icon_off"), value: c.icon_off, placeholder: c.icon || this.shownIcon(typeof st?.attributes?.icon === "string" ? st.attributes.icon : ""), onChange: (v) => this.set("icon_off", v || undefined) })}
       <span class="hint">${this.t("editor.icon_off_hint")}</span>
       ${textField({ label: this.t("editor.image"), value: c.image, placeholder: "/local/lampa.webp", hint: this.t("editor.image_hint"), onChange: (v) => this.set("image", v) })}
     `;
@@ -1271,16 +1527,31 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   /** Výchozí pořadí částí přímo z karty (Ventilátor má posuvník před předvolbami…), ať seznam odpovídá kartě. */
   private cardOrder(classic: boolean, vertical: boolean): CardSection[] {
     try {
-      const type = String(this.cfg.type ?? "").replace("custom:", "");
-      if (this.orderProbe?.type !== type) this.orderProbe = customElements.get(type) ? { type, el: document.createElement(type) as never } : undefined;
-      const el = this.orderProbe?.el;
-      if (!el) return [];
-      el.hass = this.hass;
-      el.setConfig(this.config);
-      return el.sectionDefaults(classic, vertical);
+      return this.probeCard()?.sectionDefaults(classic, vertical) ?? [];
     } catch {
       return [];
     }
+  }
+
+  /** Pomocná karta mimo stránku se stejným nastavením: editor se jí ptá, co karta sama ukazuje. */
+  protected probeCard(): { sectionDefaults(classic: boolean, vertical: boolean): CardSection[] } | undefined {
+    try {
+      const type = String(this.cfg.type ?? "").replace("custom:", "");
+      if (this.orderProbe?.type !== type) this.orderProbe = customElements.get(type) ? { type, el: document.createElement(type) as never } : undefined;
+      const el = this.orderProbe?.el;
+      if (!el) return undefined;
+      el.hass = this.hass;
+      el.setConfig(this.config);
+      return el;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Část, která na kartě s tímto nastavením není: v pořadí se nenabízí (přesun by nic nezměnil, O345). */
+  protected orderHidden(p: CardSection): boolean {
+    void p;
+    return false;
   }
 
   /** Rozbalený popisek v pořadí částí. */
@@ -1298,9 +1569,13 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const own = this.cardOrder(classic && !compact, classic && c.vertical?.dial_slider === true);
     const base = [...own, ...generic.filter((p) => !own.includes(p))];
     const labels = this.hasLabels() ? cardLabels(c.captions) : [];
+    const blocks = this.hasBlocks() ? cardBlocks(c.blocks) : [];
+    const first = (k: string) => (blocks.some((b) => (b.kind === "values" ? "editor.block_values" : "editor.block_presets") === k) ? `${this.t(k)} 1` : undefined);
     const labelOf = (p: CardSection) => labels.find((l) => labelPart(l) === p);
-    const order = partOrder(c.order, [...base, ...this.extraParts().filter((p) => !base.includes(p)), ...labels.map(labelPart)]).filter((p) =>
-      p.startsWith("label:") ? true : p === "dial"
+    const order = partOrder(c.order, [...base, ...this.extraParts().filter((p) => !base.includes(p)), ...labels.map(labelPart), ...blocks.map(blockPart)]).filter((p) =>
+      this.orderHidden(p) ? false :
+      blocks.some((b) => blockPart(b) === p && b.show === false) ? false :
+      p.startsWith("label:") ? true : p.startsWith("block:") ? !compact || blocks.some((b) => blockPart(b) === p && b.kind === "values") : p === "dial"
         ? el("dial") && !!c.dial_entity
         : p === "presets"
           ? !compact && c.presets !== false && el("presets")
@@ -1313,17 +1588,18 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const opened = openIdx >= 0 ? labelOf(order[openIdx]) : undefined;
     const putLabel = (id: string, patch: Partial<CardLabel>) => this.set("captions", labels.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     const name = (p: CardSection) =>
+      (p.startsWith("block:") ? this.blockName(blocks.findIndex((b) => blockPart(b) === p), blocks) : undefined) ??
       this.orderName(p) ??
       (p === "dial"
         ? classic
           ? this.t("editor.dial_type_slider")
           : this.t("editor.el_dial")
         : p === "presets"
-          ? this.t("mode.presets")
+          ? (first("editor.block_presets") ?? this.t("mode.presets"))
           : p === "slider"
             ? this.t("editor.el_slider")
             : p === "values"
-              ? this.t("editor.values_title")
+              ? (first("editor.block_values") ?? this.t("editor.values_title"))
               : p === "modes"
                 ? this.t("editor.section_modes")
                 : p === "fan"
@@ -1336,7 +1612,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
         fixed
         .items=${order.map((p) => {
           const l = labelOf(p);
-          return l ? { name: l.text || this.t("editor.label_item"), sub: l.text ? this.t("editor.label_item") : undefined, fixed: false } : { name: name(p) };
+          return l ? { name: l.text || this.t("editor.label_item"), sub: l.text ? this.t("editor.label_item") : undefined, fixed: false } : { name: name(p), sub: p.startsWith("block:") ? this.blockSub(blocks.find((b) => blockPart(b) === p)!) || undefined : undefined };
         })}
         .labels=${{ move: this.t("editor.item_move"), remove: this.t("editor.label_remove"), open: this.t("editor.item_open") }}
         .open=${openIdx}
@@ -1444,11 +1720,38 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
     const c = this.cfg;
     if (Array.isArray(c.presets)) return c.presets as ActionItem[];
     // Bez posuvníku nejsou výchozí předvolby (Pomalu / Středně / Rychle patří k posuvníku).
-    if (!c.slider_entity) return this.defaultPresetItems();
-    const own = this.sliderPresetItems();
+    if (!c.slider_entity) {
+      const def = this.defaultPresetItems();
+      return def.length ? def : (this.cardPresets() ?? []);
+    }
+    const own = this.sliderPresetItems() ?? this.cardPresets();
     if (own) return own;
     const n = readNum(this.hass, c.slider_entity, c.slider_attribute) ?? { min: 0, max: 100, step: 1 };
     return presetList(undefined, n, (k) => this.t(`mode.preset_${k}`));
+  }
+
+  private presetProbe?: { config: unknown; states: unknown; items?: ActionItem[] };
+
+  /** Předvolby, které karta bez vlastního seznamu sama ukazuje (koment O202: režimy střídače, zóny závlahy…). */
+  private cardPresets(): ActionItem[] | undefined {
+    const states = this.hass?.states;
+    if (!this.presetProbe || this.presetProbe.config !== this.config || this.presetProbe.states !== states) {
+      const el = this.probeCard() as { editorPresets?(): ActionItem[] } | undefined;
+      let items: ActionItem[] | undefined;
+      try {
+        items = el?.editorPresets?.();
+      } catch {
+        items = undefined;
+      }
+      this.presetProbe = { config: this.config, states, items };
+    }
+    return this.presetProbe?.items;
+  }
+
+  /** Skrytí předvoleb nechá jejich seznam uložený (koment O225; starší presets: false se při zapnutí zruší). */
+  private showPresets(on: boolean): void {
+    if (on && this.cfg.presets === false) this.set("presets", undefined);
+    this.set("elements.presets", on ? undefined : false);
   }
 
   private setPresets(items: ActionItem[]): void {
@@ -1568,6 +1871,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
         const name = c.name || entityName(this.hass?.states?.[c.entity ?? ""], c.entity ?? "");
         return html`${confirmField({
           t: (k, v) => this.t(k, v),
+          id: `card|${c.entity ?? c.name ?? ""}`,
           value: c.confirm,
           keys: ["turn_on", "turn_off"],
           defaults: this.confirmDefaults(),
@@ -1586,60 +1890,14 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       case "dial":
         return this.renderDialSection();
       case "values": {
-        const show = c.presets !== false;
+        const show = c.presets !== false && c.elements?.presets !== false;
         const items = this.presetItems();
-        const sliderNum = readNum(this.hass, c.slider_entity, c.slider_attribute);
-        const dialNum = readNum(this.hass, c.dial_entity, c.dial_attribute);
-        // Blok 3 (návrh 23): předvolba se rozbalí pod řádkem seznamu.
-        const po = show && this.openPreset !== undefined && items[this.openPreset] ? this.openPreset : -1;
-        const presetBody = (i: number) =>
-          renderActionItemEditor({
-            hass: this.hass,
-            t: (k, v) => this.t(k, v),
-            item: items[i],
-            sliderEntity: c.slider_entity,
-            slider: sliderNum ? { min: sliderNum.min, max: sliderNum.max, step: sliderNum.step } : undefined,
-            dialEntity: c.dial_entity,
-            lightEntity: this.presetLight(),
-            dial: dialNum ? { min: dialNum.min, max: dialNum.max, step: dialNum.step } : undefined,
-            onChange: (it) => this.setPresets(items.map((x, j) => (j === i ? it : x))),
-            onBack: () => (this.openPreset = undefined),
-          });
+        if (this.hasBlocks() && !this.minimalRow()) return this.blocksBlock();
         return html`
-          ${switchField({ label: this.t("editor.presets_show"), checked: show, onChange: (v) => this.set("presets", v ? undefined : false) })}
+          ${switchField({ label: this.t("editor.presets_show"), checked: show, onChange: (v) => this.showPresets(v) })}
           ${show
             ? html`
-                <vi-action-list
-                  .items=${items.map((p) => this.listItem(p))}
-                  .open=${po}
-                  .labels=${{ move: this.t("editor.item_move"), remove: this.t("editor.preset_remove"), open: this.t("editor.item_open") }}
-                  @item-move=${(e: CustomEvent<{ from: number; to: number }>) => {
-                    const next = [...items];
-                    const [moved] = next.splice(e.detail.from, 1);
-                    next.splice(e.detail.to, 0, moved);
-                    if (this.openPreset === e.detail.from) this.openPreset = e.detail.to;
-                    this.setPresets(next);
-                  }}
-                  @item-open=${(e: CustomEvent<{ index: number }>) => (this.openPreset = this.openPreset === e.detail.index ? undefined : e.detail.index)}
-                  @item-remove=${(e: CustomEvent<{ index: number }>) => {
-                    this.openPreset = undefined;
-                    this.setPresets(items.filter((_, j) => j !== e.detail.index));
-                  }}
-                  >${po >= 0 ? html`<div slot="open">${presetBody(po)}${this.presetExtra(items[po], (it) => this.setPresets(items.map((x, j) => (j === po ? it : x))))}</div>` : nothing}</vi-action-list
-                >
-                <button
-                  type="button"
-                  class="add"
-                  @click=${() => {
-                    const fresh: ActionItem = c.slider_entity
-                      ? { name: this.t("editor.preset_new"), value: items.length ? (items[items.length - 1].value ?? 50) : 50 }
-                      : { name: this.t("editor.preset_new") };
-                    this.setPresets([...items, fresh]);
-                    this.openPreset = items.length;
-                  }}
-                >
-                  + ${this.t("editor.preset_add")}
-                </button>
+                ${this.presetList(items, (l) => this.setPresets(l), this.openPreset, (i) => (this.openPreset = i), true)}
                 <span class="hint">${this.t("editor.presets_list_hint")}</span>
                 ${this.hasPresetsWidth() && !this.minimalRow() ? this.presetsWidthField() : nothing}
                 ${!this.minimalRow() && !this.hasPresetsWidth() && this.hasPresetsLayout()
@@ -1647,7 +1905,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
                   : nothing}
               `
             : nothing}
-          ${this.minimalRow() ? nothing : this.valuesBlock()}
+          ${this.minimalRow() ? nothing : html`${this.valuesBlock()}${this.valuesTail()}`}
         `;
       }
       case "appearance": {
@@ -1728,6 +1986,28 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
           ${this.appearanceTail()}
         `;
       }
+      // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
+      case "parts": {
+        if (this.minimalRow()) return undefined;
+        const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
+        return html`
+          ${switchField({ label: this.t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
+          ${switchField({ label: this.t("editor.el_more"), checked: el("more_button") === true, hint: this.t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
+          ${switchField({ label: this.t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
+          ${switchField({ label: this.t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
+          ${this.valueItems().length ? switchField({ label: this.t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
+          ${switchField({ label: this.t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
+          ${el("slider") !== false
+            ? switchField({ label: this.t("editor.el_slider_vertical"), checked: c.vertical?.slider === true, onChange: (v) => this.set("vertical.slider", v ? true : undefined) })
+            : nothing}
+          ${c.layout === "compact" || c.dial_type === "slider"
+            ? switchField({ label: this.t("editor.el_dial_slider_vertical"), checked: c.vertical?.dial_slider === true, onChange: (v) => this.set("vertical.dial_slider", v ? true : undefined) })
+            : nothing}
+          ${this.miniGraphField()}
+          ${this.layoutExtra()}
+          ${this.renderOrder()}
+        `;
+      }
       case "layout": {
         const el = (k: string) => (c.elements as Record<string, boolean> | undefined)?.[k];
         return html`
@@ -1747,22 +2027,6 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
             ? html`${this.minimalSwitch() || el("power_button") === false ? this.minimalSwitchField() : nothing}
                 <button type="button" class="secondary" @click=${() => this.resetLayout()}>${this.t("editor.layout_reset")}</button>`
             : html`          ${c.layout !== "compact" && el("dial") !== false ? this.dialTypeField() : nothing}
-          ${this.renderOrder()}
-          <p class="group-title">${this.t("editor.elements")}</p>
-          ${switchField({ label: this.t("editor.el_power"), checked: el("power_button") !== false, onChange: (v) => this.set("elements.power_button", v ? undefined : false) })}
-          ${switchField({ label: this.t("editor.el_more"), checked: el("more_button") === true, hint: this.t("editor.el_more_hint"), onChange: (v) => this.set("elements.more_button", v ? true : undefined) })}
-          ${switchField({ label: this.t("editor.el_dial"), checked: el("dial") !== false, onChange: (v) => this.set("elements.dial", v ? undefined : false) })}
-          ${switchField({ label: this.t("mode.presets"), checked: el("presets") !== false && c.presets !== false, onChange: (v) => (this.set("elements.presets", v ? undefined : false), v && c.presets === false ? this.set("presets", undefined) : undefined) })}
-          ${this.valueItems().length ? switchField({ label: this.t("editor.values_title"), checked: el("values") !== false, onChange: (v) => this.set("elements.values", v ? undefined : false) }) : nothing}
-          ${switchField({ label: this.t("editor.el_slider"), checked: el("slider") !== false, onChange: (v) => this.set("elements.slider", v ? undefined : false) })}
-          ${el("slider") !== false
-            ? switchField({ label: this.t("editor.el_slider_vertical"), checked: c.vertical?.slider === true, onChange: (v) => this.set("vertical.slider", v ? true : undefined) })
-            : nothing}
-          ${c.layout === "compact" || c.dial_type === "slider"
-            ? switchField({ label: this.t("editor.el_dial_slider_vertical"), checked: c.vertical?.dial_slider === true, onChange: (v) => this.set("vertical.dial_slider", v ? true : undefined) })
-            : nothing}
-          ${this.miniGraphField()}
-          ${this.layoutExtra()}
           <button type="button" class="secondary" @click=${() => this.resetLayout()}>${this.t("editor.layout_reset")}</button>`}
         `;
       }

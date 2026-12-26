@@ -5,6 +5,7 @@
 // Hlavní | Zóna 2 | Obě, přehrávání (obal, název, ⏮ ⏯ ⏭, průběh) se ukáže, když něco hraje.
 // Podoby: normální, zjednodušená (posuvník), minimalistická (dlaždice s hlasitostí a − / +) a Přehrávač
 // (obal vlevo / vpravo / nahoře / dole, ovládání, tenký posuvník skladby, hlasitost a ztlumení).
+import { plainRange } from "../parts/slider";
 import { Throttle } from "../parts/live";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViModeCard, type CardSection, type ModeCardConfig } from "./vi-mode-card";
@@ -25,11 +26,14 @@ import type { AnimRule } from "../core/anim-rules";
 import { openPopup } from "../parts/popup";
 import { loadPresets, savePresets, type SavedPreset } from "../core/presets-store";
 import { tv } from "../tokens/tokens";
-import { renderTvRemote, tvKeyCall, tvPlatform, tvRemoteStyles, TvPad, type TvApp, type TvButton, type TvKey, type TvPlatform } from "../parts/tv-remote";
+import { remoteButtons, renderTvRemote, screenIcon, tvAppOn, screenLabel, kodiKeyCall, tvKeyCall, tvPlatform, tvRemoteStyles, TvPad, type TvApp, type TvButton, type TvKey, type TvPlatform } from "../parts/tv-remote";
 import { humanMode, pickOrder } from "./vi-thermostat-card";
 import { haptic } from "../core/haptic";
 import { canBrowse, canSearch, fmtTime, mediaPosition, MediaBrowser, playbackStyles, playMedia, renderFavorites, safeImage, type MediaFavorite } from "../parts/playback";
 import { tileStyles } from "../parts/tiles";
+import { isKodi, KodiLink, kodiPosition, kodiSub, type KodiNow } from "../parts/kodi";
+import { ChannelList, channelStyles, type ChannelsConfig } from "../parts/channels";
+import { progressStyles } from "../parts/chart";
 import { renderTvGuard, TvGuardLink, tvGuardStyles, type TvGuardConfig } from "../parts/tv-guard";
 
 export const MEDIA_CARD_TYPE = "vi-media-card";
@@ -48,6 +52,7 @@ export const MP = {
   TURN_OFF: 256,
   VOLUME_STEP: 1024,
   SELECT_SOURCE: 2048,
+  STOP: 4096,
   PLAY: 16384,
   SHUFFLE: 32768,
   SOUND_MODE: 65536,
@@ -104,6 +109,8 @@ export interface MediaCardConfig extends ModeCardConfig {
     platform?: TvPlatform | "auto";
     buttons?: (TvKey | TvButton)[];
     apps?: TvApp[];
+    /** Karta Televize: jen ikony (výchozí), nebo ikony s názvem. */
+    apps_view?: "icons" | "names";
     /** Zámek TV a časovač vypnutí hlídané integrací Vi (parts/tv-guard.ts, custom_components/vi/tvguard.py). */
     guard?: TvGuardConfig;
   };
@@ -113,6 +120,8 @@ export interface MediaCardConfig extends ModeCardConfig {
   sleep?: boolean;
   /** Zdroje jako předvolby: zobrazit, pořadí a skrytí (list), přejmenování (names), kolik ukázat před „Další…“. */
   sources?: {
+    /** Jen karta Televize: jiná entita téže televize, která umí vstupy. */
+    entity?: string;
     show?: boolean;
     list?: string[];
     names?: Record<string, string>;
@@ -126,13 +135,15 @@ export interface MediaCardConfig extends ModeCardConfig {
   /** Další zóny (Zóna 2, Zóna 3): media_player a název. */
   zones?: { entity: string; name?: string }[];
   /** Přehrávání: kdy ukázat, průběh skladby, obal. */
-  playback?: { show?: "playing" | "always" | "never"; progress?: boolean; cover?: boolean; shuffle?: boolean; queue?: boolean; move?: boolean; fallback?: string };
+  playback?: { /** Karta Televize: hlasitost u tlačítek přehrávání. */ volume?: boolean; /** Karta Televize: tlačítko Zastavit. */ stop?: boolean; /** Karta Televize: kde ukázat logo aplikace, ze které se hraje. */ logo?: "both" | "state" | "background" | "none"; show?: "playing" | "always" | "never"; progress?: boolean; cover?: boolean; shuffle?: boolean; queue?: boolean; move?: boolean; fallback?: string; /** Jen Kodi: další pořad, popis, doplněk nebo zdroj (O325). */ next?: boolean; plot?: boolean; source?: boolean };
   /** Oblíbené jako dlaždice (ťuknutí přehraje na zobrazeném přehrávači, podržení nabídne jiný). */
   favorites?: MediaFavorite[];
   /** Procházet a Hledat v okně: zobrazit dlaždici, hledání, výchozí složka. */
   browse?: { show?: boolean; search?: boolean; root?: { media_content_id: string; media_content_type?: string } };
+  /** Seznam kanálů televize z Kodi a co na nich běží (parts/channels.ts). */
+  channels?: ChannelsConfig;
   /** Podoba Přehrávač: kde je obal. */
-  player?: { cover?: CoverPlace; volume?: "slider" | "dial" };
+  player?: { cover?: CoverPlace; /** Šířka obrázku v % šířky karty (nahoře a dole 15–100, vedle textu 15–60). */ cover_size?: number; volume?: "slider" | "dial" };
   /** Druhý oblouk: nic, průběh skladby, hlasitost Zóny 2, nebo jiná entita (basy…). */
   second?: "none" | "progress" | "zone" | "entity";
   texts?: ModeCardConfig["texts"] & { source?: boolean; sound_mode?: boolean };
@@ -156,6 +167,11 @@ export class ViMediaCard extends ViModeCard {
   private tick?: number;
   /** Zámek TV a časovač z integrace Vi (odběr vi/tv/subscribe). */
   private tvGuard = new TvGuardLink(() => this.requestUpdate("tvGuard"));
+  /** Co hraje Kodi: obrázek, pořad, kanál, délka živého vysílání (odběr vi/kodi/subscribe). */
+  private kodi = new KodiLink(() => this.requestUpdate("kodi"));
+  /** Seznam kanálů z Kodi a jestli je rozbalený na kartě. */
+  private chList = new ChannelList(() => this.requestUpdate("chList"));
+  private chOpen = false;
   /** Ekvalizér rozbalený pod kartou, vlastní předvolby, pojmenování nové předvolby. */
   private eqOpen = false;
   private eqCustom: SavedPreset[] = [];
@@ -174,12 +190,16 @@ export class ViMediaCard extends ViModeCard {
   }
 
   /** Nastavení, jak ho zapsal uživatel; karta pracuje s verzí pro vybraný přehrávač (players:). */
-  private raw: MediaCardConfig = {} as MediaCardConfig;
+  protected raw: MediaCardConfig = {} as MediaCardConfig;
   /** Vybraný přehrávač: index v playerList() (0 = hlavní). */
   private pIdx = 0;
   /** Které přehrávače naposledy hrály (automatické přepnutí na ten, který právě začal hrát). */
   private pPlaying = new Set<string>();
   private pSeen = false;
+  /** Na přehrávač se karta přepnula sama; až dohraje, vrátí se na hlavní. */
+  private pAuto = false;
+  /** Přehrávač vybral člověk: karta se sama nepřepne, dokud něco nezačne hrát. */
+  private pManual = false;
 
   setConfig(config: MediaCardConfig): void {
     this.raw = (config && typeof config === "object" ? config : {}) as MediaCardConfig;
@@ -225,20 +245,38 @@ export class ViMediaCard extends ViModeCard {
 
   /** Ručně vybraný přehrávač (přepínač nahoře). */
   private pickPlayer(i: number): void {
+    this.pAuto = false;
+    this.pManual = true;
     if (i === this.pIdx) return;
     this.applyPlayer(i);
     this.requestUpdate();
   }
 
   /** Automaticky: přehrávač, který právě začal hrát; při prvním načtení ten, který hraje, jinak hlavní. */
-  private autoPlayer(): void {
+  protected autoPlayer(): void {
     const list = this.playerList();
     if (list.length < 2 || !this.hass) return;
     const now = new Set(list.map((p) => p.entity).filter((id) => this.hass!.states?.[id]?.state === "playing"));
     if (this.raw.players_auto !== false) {
       const started = list.findIndex((p) => now.has(p.entity) && (!this.pSeen || !this.pPlaying.has(p.entity)));
       const curPlays = now.has(list[this.pIdx]?.entity ?? "");
-      if (started >= 0 && started !== this.pIdx && (this.pSeen || !curPlays)) this.applyPlayer(started);
+      if (started >= 0 && started !== this.pIdx && (this.pSeen || !curPlays)) {
+        this.applyPlayer(started);
+        this.pAuto = this.pIdx > 0;
+        this.pManual = false;
+      } else if (this.pAuto && this.pIdx && !this.isPlaying(this.hass.states?.[list[this.pIdx].entity]) && !tvAppOn(this.hass.states?.[list[this.pIdx].entity])) {
+        // Kodi skončilo a TV běží dál (YouTube…): karta se vrátí na hlavní přehrávač.
+        this.applyPlayer(0);
+        this.pAuto = false;
+      }
+      // Nic nehraje, ale televize mezi přehrávači má spuštěnou aplikaci (Stremio, vysílání…): ukázat ji (O327).
+      if (!this.pManual && !this.isPlaying(this.hass.states?.[list[this.pIdx]?.entity ?? ""])) {
+        const i = list.findIndex((p) => tvAppOn(this.hass!.states?.[p.entity]));
+        if (i > 0 && i !== this.pIdx && !tvAppOn(this.hass.states?.[list[this.pIdx]?.entity ?? ""])) {
+          this.applyPlayer(i);
+          this.pAuto = true;
+        }
+      }
     }
     this.pPlaying = now;
     this.pSeen = true;
@@ -247,10 +285,15 @@ export class ViMediaCard extends ViModeCard {
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has("hass")) this.autoPlayer();
     super.willUpdate(changed);
+    // Před vykreslením: nový náhled v editoru začne posledním stavem zámku (koment O303).
+    const g = this.ac.tv?.guard;
+    this.kodi.sync(this.hass, this.playId());
+    this.chList.sync(this.hass, this.channelsVisible() ? this.channelsEntity() : undefined);
+    this.tvGuard.sync(this.hass, this.ac.entity, !!(g?.lock || g?.timer) && this.ac.layout !== "compact");
   }
 
   /** Přepínač přehrávačů (sdílený segment), jen když je jich víc. */
-  private playerSwitch(): unknown {
+  protected playerSwitch(): unknown {
     const list = this.playerList();
     if (list.length < 2 || this.raw.elements?.players === false) return nothing;
     return html`<div class="players" part="players">${this.segment(
@@ -268,7 +311,7 @@ export class ViMediaCard extends ViModeCard {
     this.zone = 0;
   }
 
-  private get ac(): MediaCardConfig {
+  protected get ac(): MediaCardConfig {
     return (this.config ?? {}) as MediaCardConfig;
   }
 
@@ -301,11 +344,10 @@ export class ViMediaCard extends ViModeCard {
     const name = this.cardTitle();
     if (c.layout === "minimal") return withWidth(c.width, { columns: autoColumns(Math.max(200, textPx(name, 15) + 40), "third"), min_columns: 4, rows: "auto" }, "third");
     if (c.layout === "compact") return withWidth(c.width, { columns: autoColumns(52 + textPx(name, 18) + 200, "third"), min_columns: 4, rows: "auto" }, "third");
-    // Přehrávač jde roztáhnout i do výšky (sekce HA): výchozí 2 řádky, nejméně 1.
+    // Přehrávač jde roztáhnout i do výšky (sekce HA): výchozí podle obsahu (pevné 2 řádky přetekly pod další kartu), nejméně 1.
     if (c.layout === "player") {
       const tall = c.player?.cover === "top" || c.player?.cover === "bottom";
-      // HA bere i číselnou výšku (řádky mřížky); typ základu má jen "auto".
-      return withWidth(c.width, { columns: autoColumns(tall ? 260 : 340, "half"), min_columns: 6, rows: tall ? 6 : 2, min_rows: 1 } as unknown as { columns: number; min_columns: number; rows: string }, "half");
+      return withWidth(c.width, { columns: autoColumns(tall ? 260 : 340, "half"), min_columns: 6, rows: "auto", min_rows: 1 } as { columns: number; min_columns: number; rows: string }, "half");
     }
     const wide = (Array.isArray(c.zones) && c.zones.length > 0) || c.playback?.show === "always";
     return withWidth(c.width, { columns: wide ? 12 : autoColumns(380, "half"), min_columns: 6, rows: "auto" }, "half");
@@ -337,11 +379,21 @@ export class ViMediaCard extends ViModeCard {
     return super.setNumber(this.activeEntity(), key, value);
   }
 
-  private isPlaying(st = this.stateOf(this.ac.entity)): boolean {
+  /** Přehrávač, jehož pořad karta ukazuje a ovládá. Karta Televize sem dá Kodi nebo YouTube, záhlaví a ovladač patří TV. */
+  protected playId(): string | undefined {
+    return this.ac.entity;
+  }
+
+  /** Přehrávače, mezi kterými se hledá Kodi se seznamem kanálů. */
+  protected channelIds(): (string | undefined)[] {
+    return [this.ac.entity, this.raw.entity, ...(Array.isArray(this.raw.players) ? this.raw.players : []).map((p) => p?.entity)];
+  }
+
+  protected isPlaying(st = this.stateOf(this.playId())): boolean {
     return !!st && PLAYING.has(st.state);
   }
 
-  private sourceName(s: string): string {
+  protected sourceName(s: string): string {
     return this.ac.sources?.names?.[s] || s;
   }
 
@@ -367,9 +419,14 @@ export class ViMediaCard extends ViModeCard {
     return c.state_text ? c.state_text.replace(/\{state\}/g, text) : text;
   }
 
+  /** Přehrávač, který přepíná zdroje; karta Televize sem dá jinou entitu téže televize (O340). */
+  protected sourceEntity(): string | undefined {
+    return this.activeEntity();
+  }
+
   /** Zdroje jako předvolby (pořadí, skrytí, přejmenování); při mnoha zdrojích prvních několik a „Další…“. */
   private sources(): string[] {
-    const st = this.stateOf(this.activeEntity());
+    const st = this.stateOf(this.sourceEntity());
     const all = Array.isArray(st?.attributes?.source_list) ? (st!.attributes.source_list as string[]) : [];
     return this.ac.sources?.show === false || !hasFeature(st, MP.SELECT_SOURCE) ? [] : pickOrder(all, this.ac.sources?.list);
   }
@@ -385,7 +442,7 @@ export class ViMediaCard extends ViModeCard {
     return this.sources().map(
       (s) =>
         ({
-          ...(icons[s] ? { entity: this.activeEntity(), action: "select_option", option: s, name: this.sourceName(s), icon: icons[s], show_icon: true } : { entity: this.activeEntity(), action: "select_option", option: s, name: this.sourceName(s), hide_icon: true }),
+          ...(icons[s] ? { entity: this.sourceEntity(), action: "select_option", option: s, name: this.sourceName(s), icon: icons[s], show_icon: true } : { entity: this.sourceEntity(), action: "select_option", option: s, name: this.sourceName(s), hide_icon: true }),
           ...(Array.isArray(rules[s]) && rules[s].length ? { animation_rules: rules[s] } : {}),
         }) as ActionItem,
     );
@@ -400,7 +457,7 @@ export class ViMediaCard extends ViModeCard {
     const src = items.filter(isSrc);
     if (src.length <= max) return items;
     const keep = new Set(src.slice(0, max));
-    const cur = this.stateOf(this.activeEntity())?.attributes?.source;
+    const cur = this.stateOf(this.sourceEntity())?.attributes?.source;
     const curItem = src.find((p) => (p as { option?: string }).option === cur);
     if (curItem && !keep.has(curItem)) {
       keep.delete(src[max - 1]);
@@ -410,7 +467,7 @@ export class ViMediaCard extends ViModeCard {
   }
 
   protected sectionDefaults(): CardSection[] {
-    return ["players", "zones", "device", "dial", "volume", "volpresets", "presets", "more", "modes", "eq", "group", "tv", "playback", "favorites", "viz", "values"];
+    return ["players", "zones", "device", "dial", "volume", "volpresets", "presets", "more", "modes", "eq", "group", "tv", "playback", "channels", "favorites", "viz", "values"];
   }
 
   protected dialNameDefault(): string {
@@ -429,7 +486,7 @@ export class ViMediaCard extends ViModeCard {
     // Druhý oblouk: průběh skladby, hlasitost Zóny 2, nebo entita (společný základ).
     if (c.second === "entity") Object.assign(out, super.dialExtra());
     else if (c.second === "progress") {
-      const p = mediaPosition(this.stateOf(c.entity));
+      const p = this.position();
       if (p) out.second = { value: p.pos, min: 0, max: p.dur, step: 1, look: this.innerLook(), scale: 1, stroke: this.innerStroke(), label: `${fmtTime(p.pos)} / ${fmtTime(p.dur)}` };
     } else if (c.second === "zone") {
       const z = this.zoneList()[1];
@@ -467,7 +524,7 @@ export class ViMediaCard extends ViModeCard {
   }
 
   /** − / ztlumení / + pod ovladačem. */
-  private volumeButtons(withValue = false): TemplateResult {
+  protected volumeButtons(withValue = false): TemplateResult {
     const st = this.stateOf(this.activeEntity());
     const off = !st || st.state === "off" || st.state === "unavailable" || st.state === "standby";
     const canStep = hasFeature(st, MP.VOLUME_SET) || hasFeature(st, MP.VOLUME_STEP);
@@ -739,31 +796,55 @@ export class ViMediaCard extends ViModeCard {
   }
 
   /** Ovládání přehrávání: ⏮ ⏯ ⏭ (a náhodně / opakovat). */
-  private transport(big = false): TemplateResult {
+  /** Zámek, ovladač, tlačítka a aplikace TV jako samostatné části (karta Televize). */
+  protected tvSplit(): boolean {
+    return false;
+  }
+
+  /** Tlačítko Zastavit mezi ⏯ a ⏭ (karta Televize, O343). */
+  protected stopShown(): boolean {
+    return false;
+  }
+
+  protected transport(big = false): TemplateResult {
     const c = this.ac;
-    const st = this.stateOf(c.entity);
+    const id = this.playId();
+    const st = this.stateOf(id);
     const playing = st?.state === "playing";
-    const call = (s: string, data: Record<string, unknown> = {}) => void this.callService("media_player", s, { entity_id: c.entity, ...data });
+    const call = (s: string, data: Record<string, unknown> = {}) => void this.callService("media_player", s, { entity_id: id, ...data });
     const btn = (icon: string, label: string, run: () => void, cls = "") => html`<button type="button" class="tb ${cls}" aria-label=${label} @click=${run}><vi-icon .icon=${icon} still></vi-icon></button>`;
     return html`<div class="transport ${big ? "big" : ""}" part="transport">
       ${big && c.playback?.shuffle !== false && hasFeature(st, MP.SHUFFLE) ? btn("mdi:shuffle-variant", this.t("audio.shuffle"), () => call("shuffle_set", { shuffle: st?.attributes?.shuffle !== true }), st?.attributes?.shuffle === true ? "x on" : "x") : nothing}
       ${hasFeature(st, MP.PREVIOUS) ? btn("mdi:skip-previous", this.t("audio.prev"), () => call("media_previous_track")) : nothing}
       ${hasFeature(st, MP.PAUSE) || hasFeature(st, MP.PLAY) ? btn(playing ? "mdi:pause" : "mdi:play", this.t(playing ? "audio.pause" : "audio.play"), () => call("media_play_pause"), "main") : nothing}
+      ${this.stopShown() && hasFeature(st, MP.STOP) ? btn("mdi:stop", this.t("tv.stop"), () => call("media_stop")) : nothing}
       ${hasFeature(st, MP.NEXT) ? btn("mdi:skip-next", this.t("audio.next"), () => call("media_next_track")) : nothing}
       ${big && c.playback?.shuffle !== false && hasFeature(st, MP.REPEAT) ? btn(st?.attributes?.repeat === "one" ? "mdi:repeat-once" : "mdi:repeat", this.t("audio.repeat"), () => call("repeat_set", { repeat: st?.attributes?.repeat === "off" ? "all" : st?.attributes?.repeat === "all" ? "one" : "off" }), st?.attributes?.repeat && st.attributes.repeat !== "off" ? "x on" : "x") : nothing}
     </div>`;
   }
 
   /** Tenký posuvník skladby: ukazuje polohu, posunutím se přeskočí (když to přehrávač umí). */
-  private seekBar(times = true): TemplateResult | typeof nothing {
-    const st = this.stateOf(this.ac.entity);
-    const p = mediaPosition(st);
+  protected seekBar(times = true): TemplateResult | typeof nothing {
+    const st = this.stateOf(this.playId());
+    const p = this.position();
     if (!p || this.ac.playback?.progress === false) return nothing;
-    const can = hasFeature(st, MP.SEEK);
+    const can = hasFeature(st, MP.SEEK) && this.kodiNow()?.can_seek !== false;
     return html`<div class="seek" part="seek">
-      <input type="range" class="thin" min="0" max=${Math.round(p.dur)} step="1" .value=${String(Math.round(p.pos))} ?disabled=${!can} aria-label=${this.t("audio.position")}
-        style="--_p: ${((p.pos / p.dur) * 100).toFixed(1)}%"
-        @change=${(e: Event) => void this.callService("media_player", "media_seek", { entity_id: this.ac.entity, seek_position: Number((e.target as HTMLInputElement).value) })} />
+      ${plainRange({
+        cls: "thin",
+        min: 0,
+        max: Math.round(p.dur),
+        step: 1,
+        value: Math.round(p.pos),
+        disabled: !can,
+        label: this.t("audio.position"),
+        style: `--_p: ${((p.pos / p.dur) * 100).toFixed(1)}%`,
+        onInput: (v, el) => el.style.setProperty("--_p", `${((v / p.dur) * 100).toFixed(1)}%`),
+        onCommit: (v) => {
+          this.kodi.seek(v);
+          void this.callService("media_player", "media_seek", { entity_id: this.playId(), seek_position: v });
+        },
+      })}
       ${times ? html`<div class="tm"><span>${fmtTime(p.pos)}</span><span>${fmtTime(p.dur)}</span></div>` : nothing}
     </div>`;
   }
@@ -783,10 +864,7 @@ export class ViMediaCard extends ViModeCard {
   /** Tenký posuvník hlasitosti s hodnotou (sdílený: hlavní řádek i členové skupiny). */
   private thinVolume(n: { min: number; max: number; value: number }, label: string, onCommit: (v: number) => void, disabled = false): TemplateResult {
     const pct = (v: number) => `${(((v - n.min) / (n.max - n.min || 1)) * 100).toFixed(1)}%`;
-    return html`<input type="range" class="thin" min=${n.min} max=${n.max} step="1" .value=${String(n.value)} aria-label=${label} ?disabled=${disabled}
-        style="--_p: ${pct(n.value)}"
-        @input=${(e: Event) => (e.target as HTMLInputElement).style.setProperty("--_p", pct(Number((e.target as HTMLInputElement).value)))}
-        @change=${(e: Event) => onCommit(Number((e.target as HTMLInputElement).value))} />
+    return html`${plainRange({ cls: "thin", min: n.min, max: n.max, step: 1, value: n.value, label, disabled, style: `--_p: ${pct(n.value)}`, onInput: (v, el) => el.style.setProperty("--_p", pct(v)), onCommit })}
       <b class="vv">${n.value} %</b>`;
   }
 
@@ -877,26 +955,160 @@ export class ViMediaCard extends ViModeCard {
       : nothing}`;
   }
 
-  private cover(): string | undefined {
-    const p = this.stateOf(this.ac.entity)?.attributes?.entity_picture;
+  /** Co hraje Kodi (jen u přehrávače z integrace Kodi, když hraje). */
+  protected kodiNow(): KodiNow | undefined {
+    return this.isPlaying() ? this.kodi.now() : undefined;
+  }
+
+  /** Poloha a délka: z HA, u Kodi z Kodi (HA délku živého vysílání nezná). */
+  private position(): { pos: number; dur: number } | undefined {
+    const st = this.stateOf(this.playId());
+    return kodiPosition(this.kodiNow(), st?.state === "playing") ?? mediaPosition(st);
+  }
+
+  protected cover(): string | undefined {
+    const kodi = this.kodiNow()?.image;
+    if (kodi) return kodi;
+    const p = this.stateOf(this.playId())?.attributes?.entity_picture;
     // Záložní obrázek (playback.fallback), když přehrávač obal nemá: karta nemění výšku ani vzhled.
     return typeof p === "string" && p ? p : safeImage(this.ac.playback?.fallback);
   }
 
-  private playbackShown(): boolean {
+  protected playbackShown(): boolean {
     const c = this.ac;
     const show = c.playback?.show ?? "playing";
     if (show === "never" || c.elements?.playback === false) return false;
     if (show === "always") return true;
-    const st = this.stateOf(c.entity);
-    return this.isPlaying(st) && typeof st?.attributes?.media_title === "string";
+    const st = this.stateOf(this.playId());
+    return (this.isPlaying(st) && (typeof st?.attributes?.media_title === "string" || !!this.kodiNow())) || this.tvScreen();
   }
 
-  private meta(): TemplateResult {
-    const a = this.stateOf(this.ac.entity)?.attributes ?? {};
-    const title = typeof a.media_title === "string" ? a.media_title : this.t("audio.nothing");
-    const sub = [a.media_artist, a.media_album_name].filter((x) => typeof x === "string" && x).join(" · ");
-    return html`<div class="meta"><b part="media-title">${title}</b>${sub ? html`<span part="media-artist">${sub}</span>` : nothing}</div>`;
+  /** Co je na obrazovce podle integrace: název aplikace a její technické jméno. */
+  protected screenIds(): unknown[] {
+    const st = this.stateOf(this.playId());
+    return [st?.attributes?.app_name, st?.attributes?.app_id || this.stateOf(this.ac.tv?.remote)?.attributes?.current_activity];
+  }
+
+  /** Zapnutá televize, která hlásí jen spuštěnou aplikaci nebo vysílání (Android TV): ukázat aspoň to (25. 12. 2026). */
+  protected tvScreen(): boolean {
+    const st = this.stateOf(this.playId());
+    return (!!this.ac.tv || st?.attributes?.device_class === "tv") && !!this.appName();
+  }
+
+  // ---------- kanály z Kodi ----------
+
+  /** Kodi z karty: hlavní přehrávač, nebo některý z dalších (i když právě neběží). */
+  private channelsEntity(): string | undefined {
+    if (this.ac.channels?.show !== true && this.ac.layout !== "channels") return undefined;
+    return this.channelIds().find((id) => isKodi(this.hass, id));
+  }
+
+  private channelsVisible(): boolean {
+    const c = this.ac;
+    if (c.layout === "channels") return true;
+    if (c.layout === "compact" || c.layout === "minimal") return false;
+    const d = c.channels?.display ?? "popup";
+    return d === "card" || (d === "expand" && this.chOpen);
+  }
+
+  private channelsView(full = false): TemplateResult {
+    const id = this.channelsEntity();
+    const st = this.stateOf(id);
+    const now = this.playId() === id ? this.kodiNow() : undefined;
+    const remote = this.ac.channels?.remote ?? this.ac.tv?.remote;
+    return this.chList.render({
+      cfg: { ...this.ac.channels, remote: remote && tvPlatform(this.hass, remote) === "androidtv_remote" ? remote : undefined },
+      hass: this.hass,
+      host: this,
+      t: (k, v) => this.t(k, v),
+      playing: now?.live ? (now.channel ?? undefined) : undefined,
+      running: !!st && !["off", "unavailable", "unknown"].includes(st.state),
+      ask: (text) => this.confirm.ask(text),
+      full,
+    });
+  }
+
+  /** Tlačítko Kanály (okno nebo rozbalení), nebo seznam přímo na kartě. */
+  private channelsPart(): unknown {
+    const c = this.ac;
+    const id = this.channelsEntity();
+    if (!id || c.elements?.channels === false || c.layout === "compact" || c.layout === "minimal") return nothing;
+    const display = c.channels?.display ?? "popup";
+    if (display === "card") return this.channelsView();
+    const now = this.playId() === id ? this.kodiNow() : undefined;
+    const tap = () => {
+      if (display === "expand") {
+        this.chOpen = !this.chOpen;
+        this.requestUpdate();
+        return;
+      }
+      openPopup({
+        id: `vi-channels-${id}`,
+        title: this.t("audio.ch_title", { name: this.cardTitle() }),
+        hass: this.hass,
+        cards: [{ ...this.raw, entity: id, players: undefined, tv: undefined, type: `custom:${MEDIA_CARD_TYPE}`, layout: "channels", channels: { ...c.channels, remote: c.channels?.remote ?? c.tv?.remote } }],
+      });
+    };
+    return html`<button type="button" class="lt-menu ${this.chOpen ? "open" : ""}" part="channels-button" aria-haspopup=${display === "popup" ? "dialog" : nothing} aria-expanded=${display === "expand" ? (this.chOpen ? "true" : "false") : nothing} @click=${tap}>
+        <vi-icon .icon=${"mdi:television-guide"} still></vi-icon><span>${this.t("audio.channels")}</span><b>${now?.live ? (now.channel ?? "") : ""}</b><span class="lt-chev" aria-hidden="true">›</span>
+      </button>
+      ${display === "expand" && this.chOpen ? this.channelsView() : nothing}`;
+  }
+
+  /** Název spuštěné aplikace, když přehrávač název pořadu nehlásí (Android TV hlásí jen aplikaci). */
+  protected appName(): string | undefined {
+    const st = this.stateOf(this.playId());
+    if (!st || ["off", "standby", "unavailable", "unknown"].includes(st.state)) return undefined;
+    const id = this.screenIds()[1];
+    const own = this.ac.tv?.apps?.find((a) => a?.name && ((a.activity && a.activity === id) || (a.source && a.source === st.attributes?.source)));
+    return own?.name ?? screenLabel(this.screenIds(), (k) => this.t(k));
+  }
+
+  /** Název toho, co hraje: pořad z Kodi, z HA, jinak spuštěná aplikace. */
+  protected playTitle(): string | undefined {
+    const title = this.stateOf(this.playId())?.attributes?.media_title;
+    return this.kodiNow()?.title || (typeof title === "string" && title ? title : this.appName());
+  }
+
+  /** Logo a název stanice nad názvem pořadu, popis až po ťuknutí (karta Televize). */
+  protected stationFirst(): boolean {
+    return false;
+  }
+
+  /** Pořad, u kterého je rozbalený popis; jiný pořad ho zase sbalí. */
+  private plotOf?: string;
+
+  /** Stanice, pod ní pořad a následující; popis každého z nich ukáže ťuknutí na jeho název (O335–O342). */
+  private stationMeta(k: KodiNow, title: string, sub: string, next: string): TemplateResult {
+    const row = (text: string, part: string, about: string | null | undefined) => {
+      const open = !!about && this.plotOf === `${part}|${text}`;
+      const big = part === "media-title";
+      if (!about) return big ? html`<b part=${part}>${text}</b>` : html`<span part=${part}>${text}</span>`;
+      return html`<button type="button" class="mplot ${big ? "big" : ""}" part=${part} aria-expanded=${open ? "true" : "false"} title=${this.t("audio.pb_kodi_plot")} @click=${() => ((this.plotOf = open ? undefined : `${part}|${text}`), this.requestUpdate())}><span>${text}</span><vi-icon icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"} still></vi-icon></button>
+        ${open ? html`<p class="full" part=${big ? "media-plot" : "media-next-plot"}>${about}</p>` : nothing}`;
+    };
+    const plots = this.ac.playback?.plot === true;
+    return html`<div class="meta">
+      ${k.live && k.channel
+        ? html`<div class="station" part="station">${k.logo ? html`<img part="station-logo" src=${k.logo} alt="" @load=${(e: Event) => ((e.target as HTMLElement).hidden = false)} @error=${(e: Event) => ((e.target as HTMLElement).hidden = true)} />` : nothing}<span part="media-artist">${k.channel}</span></div>`
+        : nothing}
+      ${row(title, "media-title", plots ? k.plot : undefined)}
+      ${sub ? html`<span part="media-artist">${sub}</span>` : nothing}
+      ${next ? row(`${this.t("tv.next")}: ${next}`, "media-next", plots ? k.next?.plot : undefined) : nothing}
+    </div>`;
+  }
+
+  protected meta(): TemplateResult {
+    const a = this.stateOf(this.playId())?.attributes ?? {};
+    const k = this.kodiNow();
+    const pb = this.ac.playback;
+    const title = this.playTitle() ?? this.t("audio.nothing");
+    const sub = k ? [kodiSub(k), pb?.source ? k.source : undefined].filter(Boolean).join(" · ") : [a.media_artist, a.media_album_name].filter((x) => typeof x === "string" && x).join(" · ");
+    const at = k?.next?.start ? new Date(k.next.start) : undefined;
+    const time = at && Number.isFinite(at.getTime()) ? at.toLocaleTimeString(this.hass?.locale?.language ?? this.hass?.language, { hour: "numeric", minute: "2-digit" }) : "";
+    const next = pb?.next && k?.next ? [time, k.next.title].filter(Boolean).join(" ") : "";
+    if (this.stationFirst() && k) return this.stationMeta(k, title, [kodiSub({ ...k, channel: k.live ? null : k.channel }), pb?.source ? k.source : undefined].filter(Boolean).join(" · "), next);
+    return html`<div class="meta"><b part="media-title">${title}</b>${sub ? html`<span part="media-artist">${sub}</span>` : nothing}${next ? html`<span part="media-next">${next}</span>` : nothing}${pb?.plot && k?.plot ? html`<p part="media-plot">${k.plot}</p>` : nothing}</div>`;
   }
 
   protected extraPart(p: CardSection): unknown {
@@ -968,14 +1180,20 @@ export class ViMediaCard extends ViModeCard {
             void (on ? this.callService("media_player", "unjoin", { entity_id: id }) : this.callService("media_player", "join", { entity_id: c.entity, group_members: [id] }))}>${name}</button></span>`;
         })}</div>${c.group?.volumes === true ? this.memberVolumes(members) : nothing}</div>`;
     }
-    if (p === "tv") {
+    if (p === "tv" || ((p === "tvguard" || p === "tvbuttons" || p === "tvapps") && this.tvSplit())) {
+      // Karta Televize dává zámek, ovladač, tlačítka a aplikace jako samostatné části (O345).
+      const has = (x: CardSection) => !this.tvSplit() || p === x;
       const tvc = c.tv;
       const g = tvc?.guard;
       if (!tvc || (!tvc.image_entity && !this.tvRemoteOn() && !tvc.apps?.length && !g?.lock && !g?.timer) || c.layout === "compact") return nothing;
       const pic = tvc.image_entity ? this.stateOf(tvc.image_entity)?.attributes?.entity_picture : undefined;
       const st = this.stateOf(c.entity);
       const apps = tvc.apps ?? [];
-      const guard = g
+      if (p === "tvguard" && !g?.lock && !g?.timer) return nothing;
+      if (p === "tvapps" && !apps.length) return nothing;
+      if (p === "tvbuttons" && (!this.tvRemoteOn() || !remoteButtons({ control: tvc.control === "pad" ? "pad" : "arrows", buttons: tvc.buttons }).length)) return nothing;
+      if (p === "tv" && this.tvSplit() && !this.tvRemoteOn() && !tvc.image_entity) return nothing;
+      const guard = g && has("tvguard")
         ? renderTvGuard({
             cfg: g,
             link: this.tvGuard,
@@ -988,9 +1206,10 @@ export class ViMediaCard extends ViModeCard {
             host: this,
           })
         : nothing;
-      return html`${guard}${typeof pic === "string" && pic ? html`<img class="tvimg" part="tv-image" src=${pic} alt="" />` : nothing}
-        ${this.tvRemoteOn()
+      return html`${guard}${typeof pic === "string" && pic && has("tv") ? html`<img class="tvimg" part="tv-image" src=${pic} alt="" />` : nothing}
+        ${this.tvRemoteOn() && (has("tv") || has("tvbuttons"))
           ? renderTvRemote({
+              only: this.tvSplit() ? (p === "tv" ? "control" : "buttons") : undefined,
               control: tvc.control === "pad" ? "pad" : "arrows",
               lock: tvc.lock ?? "tap",
               pad: this.tvPad,
@@ -1001,14 +1220,8 @@ export class ViMediaCard extends ViModeCard {
               muted: st?.attributes?.is_volume_muted === true,
             })
           : nothing}
-        ${apps.length
-          ? html`<div class="tvapps" part="tv-apps">${renderPresets({
-              items: apps.map((a, i) => ({ name: a.name, valueText: "", value: i, icon: a.icon ?? "mdi:application-outline", still: true, plain: true })),
-              activeIndex: apps.findIndex((a) => !!a.source && a.source === st?.attributes?.source),
-              label: this.t("audio.tv_apps"),
-              inline: true,
-              onSelect: (_p, i) => this.tvApp(apps[i]),
-            })}</div>`
+        ${apps.length && has("tvapps")
+          ? html`<div class="tvapps" part="tv-apps">${this.appsRow(apps, apps.findIndex((a) => !!a.source && a.source === st?.attributes?.source))}</div>`
           : nothing}`;
     }
     if (p === "viz") return c.viz?.kind && c.viz.kind !== "none" && c.layout !== "compact" ? this.viz(c.viz.kind) : nothing;
@@ -1033,10 +1246,10 @@ export class ViMediaCard extends ViModeCard {
     if (p === "more") {
       const list = this.sources();
       if (list.length <= this.sourceMax() || c.presets === false || c.layout === "compact" || c.presets_layout === "wheel") return nothing;
-      const cur = st?.attributes?.source;
+      const cur = this.stateOf(this.sourceEntity())?.attributes?.source;
       const pick = (s: string) => {
         if (floatSupported) closeFloat(this, "au-src");
-        void this.callService("media_player", "select_source", { entity_id: this.activeEntity(), source: s });
+        void this.callService("media_player", "select_source", { entity_id: this.sourceEntity(), source: s });
       };
       return html`<button type="button" class="lt-menu" aria-haspopup="dialog" @click=${(e: Event) => floatSupported && toggleFloat(e.currentTarget as HTMLElement, "au-src")}>
           <span>${this.t("audio.sources_more")}</span><b>${typeof cur === "string" ? this.sourceName(cur) : ""}</b><span class="lt-chev" aria-hidden="true">›</span>
@@ -1064,12 +1277,13 @@ export class ViMediaCard extends ViModeCard {
         onSelect: (m) => void this.callService("media_player", "select_sound_mode", { entity_id: this.activeEntity(), sound_mode: m }),
       });
     }
+    if (p === "channels") return this.channelsPart();
     if (p === "favorites") return c.layout === "compact" ? nothing : this.favoritesPart();
     if (p === "playback") {
       if (!this.playbackShown() || c.layout === "compact") return nothing;
       const img = c.playback?.cover !== false ? this.cover() : undefined;
       return html`<div class="now" part="playback">
-        ${img ? html`<img class="art" part="cover" src=${img} alt="" />` : nothing}
+        ${img ? html`<img class="art" part="cover" src=${img} alt="" />` : this.tvScreen() ? html`<span class="art scr" part="cover" aria-hidden="true"><vi-icon .icon=${screenIcon(this.screenIds())} .on=${true} still></vi-icon></span>` : nothing}
         <div class="side">${this.meta()}${this.transport()}</div>
         ${this.seekBar()}
         ${this.queueRow()}
@@ -1135,7 +1349,7 @@ export class ViMediaCard extends ViModeCard {
     super.connectedCallback();
     // Průběh skladby se při hraní posouvá každou sekundu.
     this.tick = window.setInterval(() => {
-      if (this.isPlaying() && this.stateOf(this.ac.entity)?.state === "playing" && mediaPosition(this.stateOf(this.ac.entity))) this.requestUpdate();
+      if (this.isPlaying() && this.stateOf(this.playId())?.state === "playing" && this.position()) this.requestUpdate();
       else if (this.tvGuard.left()) this.requestUpdate("tvGuard");
     }, 1000);
   }
@@ -1144,6 +1358,8 @@ export class ViMediaCard extends ViModeCard {
     super.disconnectedCallback();
     if (this.tick) window.clearInterval(this.tick);
     this.tvGuard.stop();
+    this.kodi.stop();
+    this.chList.stop();
   }
 
   private sleepChecked = "";
@@ -1165,8 +1381,6 @@ export class ViMediaCard extends ViModeCard {
         })
         .catch(() => undefined);
     }
-    const g = this.ac.tv?.guard;
-    this.tvGuard.sync(this.hass, this.ac.entity, !!(g?.lock || g?.timer) && this.ac.layout !== "compact");
     this.loadNext();
   }
 
@@ -1186,13 +1400,22 @@ export class ViMediaCard extends ViModeCard {
     return (p === "webostv" || p === "androidtv") && !!tvc.control && tvc.control !== "none";
   }
 
+  /** Kodi, které je právě na obrazovce televize; klávesy pak jdou přímo do něj. */
+  private kodiOnScreen(): string | undefined {
+    const c = this.ac;
+    const app = this.stateOf(c.entity)?.attributes?.app_id || (c.tv?.remote ? this.stateOf(c.tv.remote)?.attributes?.current_activity : undefined);
+    if (app !== "org.xbmc.kodi" || !this.hass?.services?.kodi?.call_method) return undefined;
+    return this.channelIds().find((id) => isKodi(this.hass, id) && !["off", "unavailable", "unknown"].includes(this.stateOf(id)?.state ?? "off"));
+  }
+
   /** Klávesa ovladače TV podle integrace (parts/tv-remote.ts). */
   private tvSend(k: TvKey): void {
     const c = this.ac;
     const tvc = c.tv ?? {};
     // Hmatová odezva jen u pohybu (šipky, touchpad): krok jemně, OK a Zpět výrazněji.
     if (tvc.haptic === true && NAV_KEYS.has(k)) haptic(k === "select" ? "medium" : k === "back" ? "heavy" : "light");
-    const call = tvKeyCall(k, {
+    const kodi = tvc.commands?.[k] ? undefined : this.kodiOnScreen();
+    const call = (kodi && kodiKeyCall(k, kodi, ["playing", "paused", "buffering"].includes(this.stateOf(kodi)?.state ?? ""))) || tvKeyCall(k, {
       platform: tvPlatform(this.hass, tvc.remote, c.entity, tvc.platform),
       remote: tvc.remote,
       media: c.entity,
@@ -1202,8 +1425,19 @@ export class ViMediaCard extends ViModeCard {
     if (call) void this.callService(call.domain, call.service, call.data);
   }
 
+  /** Řada aplikací; karta Televize ji kreslí jako ikony. */
+  protected appsRow(apps: TvApp[], active: number): TemplateResult {
+    return renderPresets({
+      items: apps.map((a, i) => ({ name: a.name, valueText: "", value: i, icon: a.icon ?? "mdi:application-outline", still: true, plain: true })),
+      activeIndex: active,
+      label: this.t("audio.tv_apps"),
+      inline: true,
+      onSelect: (_p, i) => this.tvApp(apps[i]),
+    });
+  }
+
   /** Aplikace TV: Android TV spustí activity přes ovladač, jinak výběr zdroje přehrávače. */
-  private tvApp(a: TvApp | undefined): void {
+  protected tvApp(a: TvApp | undefined): void {
     const c = this.ac;
     if (!a) return;
     if (a.activity && c.tv?.remote) void this.callService("remote", "turn_on", { entity_id: c.tv.remote, activity: a.activity });
@@ -1323,6 +1557,37 @@ export class ViMediaCard extends ViModeCard {
     return html`<div class="prow">${sl}${eq}</div>${this.extraPart("eq")}`;
   }
 
+  /** Poměr stran obrázku pro kartu Televize: rámeček se mu přizpůsobí, nic se neořízne (O339). */
+  private fitArt = (e: Event): void => {
+    const i = e.target as HTMLImageElement;
+    if (i.naturalWidth && i.naturalHeight) i.parentElement?.style.setProperty("--_ar", String(i.naturalWidth / i.naturalHeight));
+  };
+
+  /** Velký přehrávač: obal, vedle něj název, ⏮ ⏯ ⏭, průběh a hlasitost (podoba Přehrávač a karta Televize). */
+  protected bigPlayer(o: { title: string; icon: string; on: boolean; art: ReturnType<typeof press>; img?: string; meta: boolean; controls: boolean; volume: boolean; steps?: TemplateResult }): TemplateResult {
+    const ip = o.art;
+    const pl = this.ac.player;
+    const size = Number(pl?.cover_size);
+    const wide = pl?.cover === "top" || pl?.cover === "bottom";
+    const cover = size > 0 ? `--_cover:${Math.min(wide ? 100 : 60, Math.max(15, size))}%` : "";
+    return html`<div class="pl" style=${cover}>
+        <div class="art" part="cover" role="button" tabindex="0" aria-label=${o.title} @pointerdown=${ip.down} @pointermove=${ip.move} @pointerup=${ip.up} @pointercancel=${ip.up} @click=${ip.click} @contextmenu=${ip.contextmenu} @keydown=${ip.keydown}>
+          ${o.img ? html`<img src=${o.img} alt="" @load=${this.fitArt} />` : html`<vi-icon .icon=${this.tvScreen() ? screenIcon(this.screenIds()) : o.icon} ?on=${o.on}></vi-icon>`}
+        </div>
+        <div class="side">
+          ${o.meta ? this.meta() : nothing}
+          ${o.steps ? html`<div class="tctl">${o.controls ? this.transport(true) : nothing}${o.steps}</div>` : o.controls ? this.transport(true) : nothing}
+          ${this.seekBar()}
+          ${o.volume ? this.volumeRow() : nothing}
+        </div>
+      </div>`;
+  }
+
+  /** Text velké hodnoty v minimalistické podobě: hlasitost, nebo pomlčka, když ji přehrávač nehlásí. */
+  protected minimalText(volume?: string): string {
+    return volume ?? "—";
+  }
+
   /** Minimalistická (dlaždice s hlasitostí a − / +) a Přehrávač; ostatní podoby ze základu. */
   protected renderCard(): TemplateResult {
     const c = this.ac;
@@ -1337,6 +1602,13 @@ export class ViMediaCard extends ViModeCard {
       if (!this.browser.forEntity(id) && this.hass) void this.browser.open(this.hass, id, c.browse?.root);
       return html`<div class="card audio browseonly" part="card" style=${this.cardStyle() + this.selBgStyle()}>
         ${this.browser.render({ hass: this.hass, search: c.browse?.search !== false && canSearch(this.stateOf(id)), t: (k) => this.t(k), onPick: (it) => void playMedia(this.hass, id, it) })}
+      </div>`;
+    }
+    if (c.layout === "channels") {
+      // Okno Kanály (popup).
+      return html`<div class="card audio channelsonly" part="card" style=${this.cardStyle() + this.selBgStyle()}>
+        ${this.channelsView(true)}
+        ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}
       </div>`;
     }
     if (c.layout !== "minimal" && c.layout !== "player") return super.renderCard();
@@ -1364,7 +1636,7 @@ export class ViMediaCard extends ViModeCard {
         ${this.statusAt("top", true)}
         <div class="acol">
           <div class="info">${tile}${titles(false)}</div>
-          <div class="mv" part="value">${off ? this.t("card.off_short") : n ? `${this.dialPreviewValue() ?? n.value} %` : "—"}</div>
+          <div class="mv" part="value">${off ? this.t("card.off_short") : this.minimalText(n ? `${this.dialPreviewValue() ?? n.value} %` : undefined)}</div>
           ${this.volumeButtons(false)}
         </div>
         ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}
@@ -1416,6 +1688,7 @@ export class ViMediaCard extends ViModeCard {
         </div>
         <div class="pdbottom">${this.seekBar()}${this.eqButton()}${this.sleepButton()}</div>
         ${this.extraPart("eq")}
+        ${this.channelsPart()}
         ${c.viz?.kind && c.viz.kind !== "none" ? this.viz(c.viz.kind) : nothing}
         ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}
       </div>`;
@@ -1423,22 +1696,13 @@ export class ViMediaCard extends ViModeCard {
     // Přehrávač: obal vlevo / vpravo / nahoře / dole, vedle něj název, ⏮ ⏯ ⏭, průběh, hlasitost.
     const place: CoverPlace = c.player?.cover ?? "left";
     const img = this.cover();
-    return html`<div class="card audio ${this.hlClass()} player cover-${place} ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
+    return html`<div class="card audio ${this.hlClass()} player cover-${place} ${this.channelsEntity() ? "wch" : ""} ${on ? "on" : "off"} ${unavailable ? "unavailable" : ""}" part="card" style=${this.cardStyle() + this.selBgStyle()}>
       ${this.statusAt("top")}
       ${this.playerSwitch()}
-      <div class="pl">
-        <div class="art" part="cover" role="button" tabindex="0" aria-label=${title} @pointerdown=${ip.down} @pointermove=${ip.move} @pointerup=${ip.up} @pointercancel=${ip.up} @click=${ip.click} @contextmenu=${ip.contextmenu} @keydown=${ip.keydown}>
-          ${img ? html`<img src=${img} alt="" />` : html`<vi-icon .icon=${icon} ?on=${on}></vi-icon>`}
-        </div>
-        <div class="side">
-          ${this.playbackShown() || c.playback?.show !== "never" ? this.meta() : nothing}
-          ${this.transport(true)}
-          ${this.seekBar()}
-          ${this.volumeRow()}
-        </div>
-      </div>
+      ${this.bigPlayer({ title, icon, on, art: ip, img, meta: this.playbackShown() || c.playback?.show !== "never", controls: true, volume: true })}
       ${c.viz?.kind && c.viz.kind !== "none" ? this.viz(c.viz.kind) : nothing}
       ${this.eqButtonRow()}
+      ${this.channelsPart()}
       ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}
     </div>`;
   }
@@ -1449,6 +1713,8 @@ export class ViMediaCard extends ViModeCard {
     tvGuardStyles,
     tileStyles,
     playbackStyles,
+    progressStyles,
+    channelStyles,
     css`
       .zones {
         margin-top: ${tv("space-gap")};
@@ -1492,6 +1758,12 @@ export class ViMediaCard extends ViModeCard {
         border-radius: ${tv("radius-preset")};
         object-fit: cover;
       }
+      .now .art.scr {
+        display: grid;
+        place-items: center;
+        background: ${tv("color-tile")};
+        --vi-icon-size: calc(${tv("size-touch")} * 0.9);
+      }
       .now .seek {
         grid-column: 1 / -1;
       }
@@ -1503,6 +1775,63 @@ export class ViMediaCard extends ViModeCard {
       .meta {
         display: grid;
         min-width: 0;
+      }
+      .meta p {
+        margin: 4px 0 0;
+        font-size: ${tv("font-size-small")};
+        color: ${tv("color-text-muted")};
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+      }
+      .meta p.full {
+        display: block;
+        margin: 0;
+      }
+      .station {
+        display: flex;
+        align-items: center;
+        gap: ${tv("space-row")};
+        min-width: 0;
+        margin-bottom: 4px;
+      }
+      .station img {
+        flex: none;
+        height: 32px;
+        max-width: 72px;
+        object-fit: contain;
+      }
+      .station img[hidden] {
+        display: none;
+      }
+      .meta .station span {
+        font-size: ${tv("font-size-body")};
+        font-weight: ${tv("font-weight-label")};
+      }
+      .mplot {
+        all: unset;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 28px;
+        cursor: pointer;
+        color: ${tv("color-text-muted")};
+        --vi-icon-size: 18px;
+      }
+      .mplot vi-icon {
+        flex: none;
+      }
+      .meta .mplot.big span {
+        font-size: ${tv("font-size-body")};
+        font-weight: ${tv("font-weight-label")};
+        color: ${tv("color-text")};
+      }
+      .mplot:focus-visible {
+        outline: ${tv("focus-width")} solid ${tv("color-light")};
+        border-radius: ${tv("radius-row")};
       }
       .meta b,
       .meta span {
@@ -1544,8 +1873,11 @@ export class ViMediaCard extends ViModeCard {
         color: ${tv("color-on-light")};
         border-color: transparent;
       }
+      /* Zapnuté (náhodně, opakovat, ztlumeno) bíle jako každé zapnuté tlačítko (O266). */
       .tb.on {
-        color: color-mix(in srgb, var(--_state) var(--vi-state-text-mix, 100%), var(--vi-color-text, #f4f5f8));
+        background: var(--vi-color-selected, ${tv("color-light")});
+        color: var(--vi-color-on-selected, ${tv("color-on-light")});
+        border-color: transparent;
       }
       .tb:focus-visible {
         outline: ${tv("focus-width")} solid ${tv("color-light")};
@@ -1622,13 +1954,22 @@ export class ViMediaCard extends ViModeCard {
       }
       .pl {
         display: grid;
-        grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+        grid-template-columns: minmax(0, var(--_cover, 38%)) minmax(0, 1fr);
         gap: ${tv("space-gap")};
         align-items: center;
         height: 100%;
       }
+      /* Pod přehrávačem je ještě seznam kanálů: přehrávač si vezme jen zbytek výšky. */
+      .card.player.wch {
+        display: flex;
+        flex-direction: column;
+      }
+      .wch .pl {
+        flex: 1 0 auto;
+        height: auto;
+      }
       .cover-right .pl {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 38%);
+        grid-template-columns: minmax(0, 1fr) minmax(0, var(--_cover, 38%));
       }
       .cover-right .art {
         order: 2;
@@ -1655,7 +1996,7 @@ export class ViMediaCard extends ViModeCard {
       }
       .cover-top .pl .art,
       .cover-bottom .pl .art {
-        max-width: 70%;
+        max-width: var(--_cover, 70%);
       }
       .pl .art img {
         width: 100%;
@@ -1678,7 +2019,7 @@ export class ViMediaCard extends ViModeCard {
           display: none;
         }
         .pl {
-          grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+          grid-template-columns: minmax(0, var(--_cover, 30%)) minmax(0, 1fr);
         }
         .transport .tb:not(.main) {
           width: calc(${tv("size-touch")} * 0.85);

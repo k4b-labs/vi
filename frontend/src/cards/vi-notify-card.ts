@@ -3,6 +3,7 @@
 // (update.* zapnuté) a vlastní upozornění z entit (alerts:, jako stavové štítky). Řádky jako karta Entity, odběr jako
 // zámek TV (Média). Vše v try/catch: bez odběru nebo bez oprávnění je část tiše prázdná.
 // Nový díl: seznam upozornění (.nt-*) – žádná hotová karta seznam ne-entit se zavřením nemá.
+import { recall, remember } from "../core/last-data";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViModeCard, type CardSection, type ModeCardConfig } from "./vi-mode-card";
 import type { HomeAssistant } from "../core/types";
@@ -10,7 +11,7 @@ import { autoColumns, inEditorPreview, withWidth, type EntityStatus } from "../c
 import { relTime } from "../core/value-items";
 import { runHaAction } from "../core/actions";
 import { press } from "../parts/press";
-import { tv } from "../tokens/tokens";
+import { stateText, tv } from "../tokens/tokens";
 
 export const NOTIFY_CARD_TYPE = "vi-notify-card";
 export const NOTIFY_CARD_EDITOR = "vi-notify-card-editor";
@@ -160,6 +161,7 @@ export class ViNotifyCard extends ViModeCard {
     if (this.isConnected && this.on("notifications") && conn && this.subFor !== conn) {
       this.stopSub();
       this.subFor = conn;
+      if (!this.notes.size) this.notes = new Map(recall<[string, PN][]>("notify") ?? []);
       const gen = this.subGen;
       try {
         this.unsub = conn
@@ -171,6 +173,7 @@ export class ViNotifyCard extends ViModeCard {
     }
     if (this.on("repairs") && this.hass?.callWS && Date.now() - this.repairsAt > 60000) {
       this.repairsAt = Date.now();
+      if (!this.repairs.length) this.repairs = recall<typeof this.repairs>("repairs") ?? [];
       void this.loadRepairs();
     }
   }
@@ -183,6 +186,7 @@ export class ViNotifyCard extends ViModeCard {
     if (m.type === "current") this.notes = new Map(list.map((x) => [x.notification_id, x]));
     else if (m.type === "removed") list.forEach((x) => this.notes.delete(x.notification_id));
     else list.forEach((x) => this.notes.set(x.notification_id, x));
+    remember("notify", [...this.notes]);
     // Evidence nesmí růst donekonečna: po aktualizaci notes zůstanou jen čítače ID, která na kartě ještě jsou.
     if (this.evSeq.size > 300) for (const k of [...this.evSeq.keys()]) if (!this.notes.has(k)) this.evSeq.delete(k);
     this.ver++;
@@ -198,6 +202,7 @@ export class ViNotifyCard extends ViModeCard {
       const r = await h.callWS<{ issues?: Record<string, unknown>[] }>({ type: "repairs/list_issues" });
       if (seq !== this.repairSeq) return;   // novější dotaz už běží
       this.repairs = Array.isArray(r?.issues) ? r.issues.filter((i) => i && !i.ignored && !i.dismissed_version) : [];
+      remember("repairs", this.repairs);
     } catch {
       // Chyba starého dotazu nesmí smazat novější výsledek.
       if (seq0 === this.repairSeq) this.repairs = [];
@@ -421,13 +426,13 @@ export class ViNotifyCard extends ViModeCard {
         width: 28px;
         height: 28px;
         color: ${tv("color-text-muted")};
-        --mdc-icon-size: 20px;
+        --vi-icon-size: 20px;
       }
       .nt-row.warning .nt-ic {
-        color: ${tv("status-warn")};
+        color: ${stateText("status-warn")};
       }
       .nt-row.error .nt-ic {
-        color: ${tv("status-crit")};
+        color: ${stateText("status-crit")};
       }
       .nt-txt {
         min-width: 0;
@@ -473,7 +478,7 @@ export class ViNotifyCard extends ViModeCard {
         min-height: 44px;
         display: grid;
         place-items: center;
-        --mdc-icon-size: 18px;
+        --vi-icon-size: 18px;
       }
       .nt-x:hover,
       .nt-link:hover {

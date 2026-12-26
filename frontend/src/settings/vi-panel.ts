@@ -53,6 +53,8 @@ export class ViPanel extends LitElement {
   @state() private calibrating = false;
   /** Test výkonu skla (Zařízení, nebo adresa /vi?perf=1). */
   @state() private perf = new URLSearchParams(location.search).has("perf");
+  /** Uložené hodnoty, ze kterých návrh vychází. */
+  private base: Layer = {};
   private loadedScope?: SettingsScope;
   private unsubscribe?: () => void;
   private unsubscribePerf?: () => void;
@@ -61,7 +63,8 @@ export class ViPanel extends LitElement {
     super.connectedCallback();
     this.unsubscribe = onSettingsChange(() => {
       // Nové uložené hodnoty (z jiného zařízení nebo po uložení): návrh se srovná, jen když v něm nic není rozpracované.
-      if (!this.dirty) this.loadDraft();
+      // Porovnává se s tím, z čeho návrh vyšel: nové hodnoty už jsou v getSettings().
+      if (!this.dirty || same(this.draft, this.base)) this.loadDraft();
       this.tick++;
     });
     this.unsubscribePerf = onPerfModeChange(() => this.tick++);
@@ -104,7 +107,8 @@ export class ViPanel extends LitElement {
 
   private loadDraft(): void {
     this.loadedScope = this.effectiveScope;
-    this.draft = this.saved(this.effectiveScope);
+    this.base = this.saved(this.effectiveScope);
+    this.draft = { ...this.base };
     this.undoStack = [];
     this.redoStack = [];
   }
@@ -217,10 +221,17 @@ export class ViPanel extends LitElement {
 
   // ---------- vykreslení ----------
 
+  /** Stav a tlačítka Zahodit a Uložit (na telefonu ve vlastní liště, která při změně zůstane na očích). */
+  private renderSave(): TemplateResult {
+    const dirty = this.dirty;
+    return html`<span class="status ${dirty ? "dirty" : ""}" role="status">${dirty ? this.t("panel2.unsaved") : this.notice || this.t("panel2.all_saved")}</span>
+      <button type="button" class="pill" ?disabled=${!dirty || this.saving} @click=${this.discard}>${this.t("panel2.discard")}</button>
+      <button type="button" class="pill primary" ?disabled=${!dirty || this.saving} @click=${() => void this.save()}>${this.t("panel2.save")}</button>`;
+  }
+
   private renderTop(): TemplateResult {
     const admin = this.hass?.user?.is_admin;
     const scope = this.effectiveScope;
-    const dirty = this.dirty;
     return html`<header class="top block">
       <div class="brand">
         ${this.narrow
@@ -246,9 +257,7 @@ export class ViPanel extends LitElement {
         </button>
         <button type="button" class="icon-btn" aria-label=${this.t("panel2.undo")} title=${this.t("panel2.undo")} ?disabled=${!this.undoStack.length} @click=${this.undo}>↶</button>
         <button type="button" class="icon-btn" aria-label=${this.t("panel2.redo")} title=${this.t("panel2.redo")} ?disabled=${!this.redoStack.length} @click=${this.redo}>↷</button>
-        <span class="status ${dirty ? "dirty" : ""}" role="status">${dirty ? this.t("panel2.unsaved") : this.notice || this.t("panel2.all_saved")}</span>
-        <button type="button" class="pill" ?disabled=${!dirty || this.saving} @click=${this.discard}>${this.t("panel2.discard")}</button>
-        <button type="button" class="pill primary" ?disabled=${!dirty || this.saving} @click=${() => void this.save()}>${this.t("panel2.save")}</button>
+        <span class="wide">${this.renderSave()}</span>
       </div>
       <p class="hint scope-hint">${scope === "user" ? this.t("layers.mine_hint") : this.t("layers.house_hint")}</p>
       ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}
@@ -357,6 +366,10 @@ export class ViPanel extends LitElement {
 
   private renderTab(): TemplateResult {
     const c: PanelCtx = { draft: this.draft, inherited: this.inherited, t: this.t, set: this.setDraft };
+    if (this.effectiveScope === "defaults") {
+      c.mine = this.saved("user");
+      c.editMine = () => this.setScope("user");
+    }
     switch (this.tab) {
       case "look":
         return renderLookTab(c);
@@ -382,7 +395,9 @@ export class ViPanel extends LitElement {
     const preview = html`<vi-panel-preview .hass=${this.hass} .tokens=${this.previewTokens()}></vi-panel-preview>`;
     return html`
       <div class="page" data-tick=${this.tick}>
-        ${this.renderTop()} ${this.renderTabs()}
+        ${this.renderTop()}
+        <div class="savebar block ${this.dirty ? "dirty" : ""}">${this.renderSave()}</div>
+        ${this.renderTabs()}
         <div class="layout">
           <aside class="pv">
             <details class="block" ?open=${!this.narrow}>
@@ -493,6 +508,12 @@ export class ViPanel extends LitElement {
         flex-wrap: wrap;
         align-items: center;
         gap: 6px;
+      }
+      .wide {
+        display: contents;
+      }
+      .savebar {
+        display: none;
       }
       .scope-hint {
         flex-basis: 100%;
@@ -746,6 +767,25 @@ export class ViPanel extends LitElement {
         }
         .top {
           position: static;
+        }
+        /* Telefon: záhlaví odjede, Uložit ale musí být při změně pořád na očích (O260). */
+        .wide {
+          display: none;
+        }
+        .savebar {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 12px;
+        }
+        .savebar .status {
+          flex: 1;
+          min-width: 0;
+        }
+        .savebar.dirty {
+          position: sticky;
+          top: 8px;
+          z-index: 3;
         }
         .tiles {
           grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

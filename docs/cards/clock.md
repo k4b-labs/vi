@@ -36,7 +36,7 @@ The pencil on the card → the section → the field:
 
 - **Entities:** Weather (optional).
 - **Content:** Greeting by time of day, With the user's name, Custom title, Date, Time format, Seconds, Time zone.
-- **Layout:** Big time.
+- **Content → Card elements:** Big time.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -125,7 +125,7 @@ Tužka na kartě → sekce → pole:
 
 - **Entity:** Počasí (nepovinné).
 - **Obsah:** Pozdrav podle denní doby, Se jménem uživatele, Vlastní název, Datum, Formát času, Sekundy, Časové pásmo.
-- **Rozložení:** Velký čas.
+- **Obsah → Prvky karty:** Velký čas.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

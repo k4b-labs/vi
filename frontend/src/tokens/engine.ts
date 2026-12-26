@@ -12,6 +12,7 @@ import { LOW_MODE_CSS } from "./low-mode";
 import { pageBackgroundCss } from "./page-bg";
 import { clampToken } from "./limits";
 import { readableTokens } from "./readable";
+import { HA_THEME_ID, haPageColor, haThemeCss, haThemeOn } from "./ha-theme";
 
 export const STYLE_ID = "vi-tokens";
 export const CACHE_KEY = "vi-tokens-v1";
@@ -50,11 +51,11 @@ export function tokensToCss(values: TokenValues): string {
   return `html:root {\n${lines.join("\n")}\n}`;
 }
 
-function ensureStyle(): HTMLStyleElement {
-  let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
+function ensureStyle(id = STYLE_ID): HTMLStyleElement {
+  let el = document.getElementById(id) as HTMLStyleElement | null;
   if (!el) {
     el = document.createElement("style");
-    el.id = STYLE_ID;
+    el.id = id;
     document.head.appendChild(el);
   }
   return el;
@@ -71,6 +72,11 @@ export function currentBackground(): string | undefined {
   return backgroundOf(current);
 }
 
+/** Naposledy zjištěné pozadí stránky: pro vykreslování karet (currentBackground pokaždé přepočítá styly). */
+export function knownBackground(): string | undefined {
+  return lastBg;
+}
+
 /** Pozadí pod kartami pro dané tokeny (náhled v Nastavení Vi počítá s rozpracovaným návrhem). */
 export function backgroundOf(values: TokenValues): string | undefined {
   const pb = values["page-bg"] as string | undefined;
@@ -81,11 +87,17 @@ export function backgroundOf(values: TokenValues): string | undefined {
     const avg = url ? imageColor(url) : /#[0-9a-f]{3,8}(?![0-9a-f])|rgba?\([^)]*\)/i.exec(pb)?.[0];
     if (avg) return dimmed(avg, dim);
   }
+  if (haThemeOn(values)) return haPageColor(values);
+  // Skutečné pozadí HA: vlastní přebarvení se na chvíli vypne, jinak by Vi četlo svou barvu.
+  const own = document.getElementById(HA_THEME_ID) as HTMLStyleElement | null;
   try {
+    if (own) own.disabled = true;
     const v = getComputedStyle(document.documentElement).getPropertyValue("--primary-background-color").trim();
     return v || undefined;
   } catch {
     return undefined;
+  } finally {
+    if (own) own.disabled = false;
   }
 }
 
@@ -141,7 +153,10 @@ function imageColor(url: string): string | undefined {
 function render(): void {
   lastBg = currentBackground();
   // Čitelnost: k tokenům se přidají úpravy kontrastu (tokens/readable.ts).
-  ensureStyle().textContent = `${tokensToCss({ ...current, ...readableTokens(current, lastBg) })}
+  const readable = { ...current, ...readableTokens(current, lastBg) };
+  if (haThemeOn(current)) ensureStyle(HA_THEME_ID).textContent = haThemeCss(readable, lastBg);
+  else document.getElementById(HA_THEME_ID)?.remove();
+  ensureStyle().textContent = `${tokensToCss(readable)}
 ${LOW_MODE_CSS}
 ${pageBackgroundCss(current)}`;
   // Karty, které čtou volby z tokenů (styl ikon, probarvení), se překreslí.
@@ -152,7 +167,7 @@ ${pageBackgroundCss(current)}`;
 function watch(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    if (!document.getElementById(STYLE_ID)) {
+    if (!document.getElementById(STYLE_ID) || (haThemeOn(current) && !document.getElementById(HA_THEME_ID))) {
       restoreCount++;
       render();
     }
@@ -202,6 +217,7 @@ export function stopTokenEngine(): void {
   themeObserver?.disconnect();
   themeObserver = undefined;
   document.getElementById(STYLE_ID)?.remove();
+  document.getElementById(HA_THEME_ID)?.remove();
 }
 
 /** Kolikrát musel motor obnovit smazaný prvek s tokeny (pro sondu). */

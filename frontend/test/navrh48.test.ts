@@ -57,6 +57,7 @@ const q = (el: El, s: string) => el.shadowRoot!.querySelector<HTMLElement>(s);
 const CFG: Record<string, Record<string, unknown>> = {
   "vi-mode-card": { entity: "input_boolean.m", dial_entity: "input_number.d", slider_entity: "input_number.s", presets: [{ name: "A", value: 20 }], values: [{ entity: "sensor.x" }] },
   "vi-light-card": { entity: "light.l", values: [{ entity: "sensor.x" }] },
+  "vi-strip-card": { entity: "light.l", values: [{ entity: "sensor.x" }] },
   "vi-switch-card": { entity: "switch.s", values: [{ entity: "sensor.x" }], presets: [{ entity: "switch.s", name: "A" }] },
   "vi-cover-card": { entity: "cover.c", values: [{ entity: "sensor.x" }] },
   "vi-lock-card": { entity: "lock.l", values: [{ entity: "sensor.x" }] },
@@ -112,7 +113,7 @@ describe("vlastní popisky (m7)", () => {
         if (layout === "picture" && !["vi-lock-card", "vi-switch-card", "vi-thermostat-card", "vi-robot-card"].includes(type)) continue;
         const ed = (await mount(`${type}-editor`, { ...CFG[type], layout })) as Ed;
         const sec = document.createElement("div");
-        render((ed as unknown as { renderSection(i: string): unknown }).renderSection("layout") as never, sec);
+        render((ed as unknown as { renderSection(i: string): unknown }).renderSection("parts") as never, sec);
         const offers = [...sec.querySelectorAll("button.add")].some((b) => b.textContent!.includes("Přidat popisek"));
         const el = await mount(type, { ...CFG[type], layout, captions: [{ id: "1", text: "X" }] });
         const shows = !!q(el, ".plabel");
@@ -131,7 +132,7 @@ describe("vlastní popisky (m7)", () => {
 });
 
 describe("Ovládat smí jen vybraní (m4–m6)", () => {
-  it("karty jsou přesně ty schválené a Tlačítko", () => expect(ALLOWED_CARDS.length).toBe(17));
+  it("karty jsou přesně ty schválené, Tlačítko a LED pásek (staví na Světle)", () => expect(ALLOWED_CARDS.length).toBe(19));
 
   it.each(ALLOWED_CARDS)("%s: pole v editoru, bez oprávnění nic neudělá", async (type) => {
     const cfg = CFG[type] ?? (type === "vi-scenes-card" ? { scenes: ["scene.s"] } : type === "vi-heating-card" ? { parts: [] } : { entity: "switch.s" });

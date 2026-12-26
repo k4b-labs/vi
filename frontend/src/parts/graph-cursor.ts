@@ -17,6 +17,8 @@ export interface CursorRow {
 export class GraphCursor {
   /** Čas kurzoru (ms), nebo undefined = skrytý. */
   t?: number;
+  /** Který z malých grafů karty kurzor ukazuje (koment O206); jeden graf klíč nepotřebuje. */
+  key?: string;
   private timer?: number;
   private down = false;
   private moved = false;
@@ -24,10 +26,11 @@ export class GraphCursor {
 
   constructor(private update: () => void) {}
 
-  private show(t: number): void {
+  private show(t: number, key?: string): void {
     if (this.timer) window.clearTimeout(this.timer);
     this.timer = undefined;
     this.t = t;
+    this.key = key;
     this.update();
   }
 
@@ -47,7 +50,7 @@ export class GraphCursor {
   }
 
   /** Obsluha ukazatele nad plochou grafu (od–do = čas levého a pravého okraje). */
-  handlers(from: number, to: number) {
+  handlers(from: number, to: number, key?: string) {
     const at = (e: PointerEvent) => {
       const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
       const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
@@ -58,11 +61,11 @@ export class GraphCursor {
         this.down = true;
         this.moved = false;
         this.x0 = e.clientX;
-        if (e.pointerType === "mouse") this.show(at(e));
+        if (e.pointerType === "mouse") this.show(at(e), key);
       },
       move: (e: PointerEvent) => {
         if (this.down && Math.abs(e.clientX - this.x0) > 8) this.moved = true;
-        if (e.pointerType === "mouse" || (this.down && this.moved)) this.show(at(e));
+        if (e.pointerType === "mouse" || (this.down && this.moved)) this.show(at(e), key);
       },
       up: (e: PointerEvent) => {
         this.down = false;

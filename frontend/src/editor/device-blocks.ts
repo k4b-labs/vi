@@ -6,7 +6,7 @@ import { consumableKey, deviceBattery, deviceSiblings, type ConsumablesConfig, t
 import { entityListBlock } from "./entity-list";
 import type { ServiceConfig } from "../parts/service";
 import type { CareConfig } from "../parts/care";
-import { entityField, numberField, segmentedField, switchField, textField } from "./fields";
+import { entityField, numberField, numberOrEntityField, segmentedField, switchField, textField } from "./fields";
 
 type T = (k: string, v?: Record<string, string>) => string;
 
@@ -122,7 +122,7 @@ export function careBlock(t: T, hass: HomeAssistant | undefined, c: CareConfig, 
     <summary><span>${t("care.ed_title")}</span></summary>
     ${entityField({ hass, label: t("care.ed_use"), value: c.use_entity, domains: ["sensor", "input_number", "number"], onChange: (v) => set("use_entity", v || undefined) })}
     ${c.use_entity
-      ? html`${textField({ label: t("care.ed_price"), value: c.use_price === undefined ? undefined : String(c.use_price), onChange: (v) => set("use_price", !v ? undefined : Number.isFinite(Number(v.replace(",", "."))) ? Number(v.replace(",", ".")) : v) })}
+      ? html`${numberOrEntityField({ hass, label: t("care.ed_price"), value: c.use_price, onChange: (v) => set("use_price", v) })}
         ${textField({ label: t("care.ed_currency"), value: c.currency, placeholder: "Kč", onChange: (v) => set("currency", v || undefined) })}`
       : nothing}
     ${switchField({ label: t("care.ed_book"), checked: c.service_book === true, hint: t("care.ed_book_hint"), onChange: (v) => set("service_book", v ? true : undefined) })}

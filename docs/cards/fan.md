@@ -35,7 +35,7 @@ Fan, air purifier or humidifier in one card: speed (dial or slider), presets, os
 The pencil on the card → the section → the field:
 
 - **Entities:** Fan or humidifier, Find the device's entities, Humidity, Temperature, PM2.5, Water, Filter sensor, Filter life (days), Filter replaced button or date.
-- **Layout:** Slider, Humidity and PM2.5 scales, Icon spins with speed.
+- **Content → Card elements:** Slider, Humidity and PM2.5 scales, Icon spins with speed.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -125,7 +125,7 @@ Ventilátor, čistička vzduchu nebo zvlhčovač v jedné kartě: rychlost (ovla
 Tužka na kartě → sekce → pole:
 
 - **Entity:** Ventilátor nebo zvlhčovač, Najít entity zařízení, Vlhkost, Teplota, PM2.5, Voda, Čidlo filtru, Životnost filtru (dny), Tlačítko nebo datum výměny filtru.
-- **Rozložení:** Posuvník, Stupnice vlhkosti a PM2.5, Ikona se točí podle rychlosti.
+- **Obsah → Prvky karty:** Posuvník, Stupnice vlhkosti a PM2.5, Ikona se točí podle rychlosti.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

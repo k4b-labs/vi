@@ -38,7 +38,8 @@ The pencil on the card → the section → the field:
 - **Entities:** Power (optional), Second state entity (optional).
 - **Content:** When the state changed.
 - **Behaviour:** Confirm between times, Tap and hold.
-- **Layout:** Large picture, Switch.
+- **Content → Card elements:** Switch.
+- **Layout:** Large picture.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -114,7 +115,8 @@ Tužka na kartě → sekce → pole:
 - **Entity:** Příkon (nepovinné), Druhá entita stavu (nepovinné).
 - **Obsah:** Kdy se změnil stav.
 - **Chování:** Potvrzení v čase od–do, Ťuknutí a podržení.
-- **Rozložení:** Velký obrázek, Přepínač.
+- **Obsah → Prvky karty:** Přepínač.
+- **Rozložení:** Velký obrázek.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 

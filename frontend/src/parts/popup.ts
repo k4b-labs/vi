@@ -312,6 +312,7 @@ export class ViPopupWindow extends LitElement {
         linear-gradient(${tv("color-low-base")}, ${tv("color-low-base")}),
         ${tv("color-surface-base")};
       color: ${tv("color-text")};
+      --_on-surface: ${tv("color-text")};
       font-family: ${tv("font-body")};
       box-shadow: ${tv("shadow-card")};
       overflow: hidden;

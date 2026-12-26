@@ -986,7 +986,7 @@ export class ViCameraTimeline extends LitElement {
       margin: auto;
       width: 20px;
       height: 20px;
-      --mdc-icon-size: 20px;
+      --vi-icon-size: 20px;
       font-size: 20px;
       color: ${tv("color-text")};
       pointer-events: none;

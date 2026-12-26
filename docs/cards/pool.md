@@ -18,14 +18,14 @@ Everything around the pool in one card: water temperature with the ideal zone, t
 
 ## Your own pool photo
 
-Besides the plain card and the pipe diagram, the pool can be **your own photo** with the values on it. The water glows in the colour of the pool light when it is on, and pumps, heating and filtration show their state right where they are.
+Besides the plain card and the pipe diagram, the pool can be **your own photo** with the values on it. With a second photo the pool lights up when the pool light is on, and pumps, heating and filtration show their state right where they are.
 
 ## What it can do
 
 - **Water measurements** (pH, ORP, chlorine, salt, TDS, filter pressure) on scales with the recommended range.
 - **Devices with a second state,** for example Manual / Automatic; the tile shows its text.
 - **Quiet hours:** a warning before turning the pump on at night.
-- **Three looks:** plain card, a pipe diagram, or a photo with values, where the water lights up in the colour of the pool light.
+- **Three looks:** plain card, a pipe diagram, or a photo with values, with an optional second photo for the lights on.
 - Temperature and heating power graph, consumables, service dates and log.
 
 ## Layouts
@@ -72,8 +72,9 @@ layout: compact                                  # compact = header and slider, 
 **Diagram** (`schema`): `none` (default) = the card above; `pipes` = a pool → pump → filter → heater circuit like on the Heating card;
 `image` = a photo with values like on the Energy card. The built-in pool photo is part of the integration (values
 pre-placed); for your own photo set `photo: own` + `image`. A second "lit" photo cross-fades according to the light
-(`image_on`, `image_on_entity`), `image_background: true` = the photo as the background of the whole card. Areas on the photo (`areas`)
-react to an entity: `light` (the light's RGB color and direction), `water` (a gentle ripple during filtration), `spin` (a fan).
+(`image_on`, `image_on_entity`), `image_background: true` = the photo as the background of the whole card.
+Values are placed with `marks`, flowing water with `flows` (points in % of the photo; it runs when `run` is on).
+Drag a value past the edge of the photo and the canvas around it grows (`image_area` = where the photo lies: x, y, width, height in %).
 
 ```yaml
 type: custom:vi-pool-card
@@ -83,8 +84,12 @@ devices:
   - { entity: switch.pool_filtration, kind: pump }
   - { entity: switch.pool_heat_pump, kind: heater }
   - { entity: light.pool, kind: light }
-areas:                                           # only for your own photo; the built-in one has them pre-set
-  - { id: water, effect: light, entity: light.pool, points: [[27, 76], [63, 51], [76, 54], [41, 88]], dir: [[36, 80], [70, 53]] }
+photo: own
+image: /local/pool.jpg
+marks:
+  - { id: water, own: true, entity: sensor.pool_water_temperature, x: 40, y: 60 }
+flows:
+  - { id: in, own: true, entity: sensor.pool_pump_power, run: { entity: switch.pool_filtration }, points: [[1, 40], [17, 40]], anim: arrows }
 ```
 
 Examples: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
@@ -92,7 +97,7 @@ Examples: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
 ## Questions and answers
 
 **Can I use my own photo?**<br>
-Yes: `schema: image`, `photo: own` and `image`. You draw the areas of water and light in the editor.
+Yes: `schema: image`, `photo: own` and `image`. You place the values and flow paths in the editor.
 
 **The recommended range does not suit my pool.**<br>
 Set your own `ideal: [from, to]` for the sensor.
@@ -124,14 +129,14 @@ Vše kolem bazénu v jedné kartě: teplota vody s ideálním pásmem, požadova
 
 ## Vlastní fotka bazénu
 
-Kromě obyčejné karty a schématu potrubí může být bazén **vaše vlastní fotka** s hodnotami. Voda svítí barvou bazénového světla, když je zapnuté, a čerpadla, ohřev a filtrace ukazují stav přímo tam, kde jsou.
+Kromě obyčejné karty a schématu potrubí může být bazén **vaše vlastní fotka** s hodnotami. S druhou fotkou se bazén rozsvítí, když je zapnuté světlo, a čerpadla, ohřev a filtrace ukazují stav přímo tam, kde jsou.
 
 ## Co umí
 
 - **Měření vody** (pH, ORP, chlor, sůl, TDS, tlak filtru) na stupnicích s doporučeným rozsahem.
 - **Zařízení s druhým stavem,** třeba Ručně / Automaticky; dlaždice ukáže jeho text.
 - **Noční klid:** upozornění před zapnutím čerpadla v noci.
-- **Tři podoby:** běžná karta, schéma s potrubím, nebo fotka s hodnotami, kde voda svítí barvou bazénového světla.
+- **Tři podoby:** běžná karta, schéma s potrubím, nebo fotka s hodnotami, volitelně s druhou fotkou „rozsvíceno“.
 - Graf teploty a výkonu ohřevu, spotřební díly, termíny servisu a deník.
 
 ## Podoby
@@ -178,8 +183,9 @@ layout: compact                                  # compact = záhlaví a posuvn�
 **Schéma** (`schema`): `none` (výchozí) = karta výše; `pipes` = okruh bazén → čerpadlo → filtr → ohřev jako u karty Topení;
 `image` = fotka s hodnotami jako u karty Energie. Vestavěná fotka bazénu je součástí integrace (hodnoty předem
 rozmístěné), vlastní fotku zadáš `photo: own` + `image`. Druhá fotka „rozsvíceno“ se prolne podle světla
-(`image_on`, `image_on_entity`), `image_background: true` = fotka jako pozadí celé karty. Plochy na fotce (`areas`)
-reagují na entitu: `light` (barva RGB světla a směr), `water` (jemné vlnění při filtraci), `spin` (ventilátor).
+(`image_on`, `image_on_entity`), `image_background: true` = fotka jako pozadí celé karty.
+Hodnoty se umístí přes `marks`, proudící voda přes `flows` (body v % fotky; teče, když je `run` zapnuté).
+Přetáhni hodnotu za okraj fotky a plátno kolem ní se zvětší (`image_area` = kde fotka leží: x, y, šířka, výška v %).
 
 ```yaml
 type: custom:vi-pool-card
@@ -189,8 +195,12 @@ devices:
   - { entity: switch.bazen_filtrace, kind: pump }
   - { entity: switch.tepelne_cerpadlo_bazen, kind: heater }
   - { entity: light.bazen, kind: light }
-areas:                                           # jen u vlastní fotky; vestavěná je má předem
-  - { id: voda, effect: light, entity: light.bazen, points: [[27, 76], [63, 51], [76, 54], [41, 88]], dir: [[36, 80], [70, 53]] }
+photo: own
+image: /local/pool.jpg
+marks:
+  - { id: water, own: true, entity: sensor.teplota_vody_bazen, x: 40, y: 60 }
+flows:
+  - { id: in, own: true, entity: sensor.bazen_filtrace_vykon, run: { entity: switch.bazen_filtrace }, points: [[1, 40], [17, 40]], anim: arrows }
 ```
 
 Příklady: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
@@ -198,7 +208,7 @@ Příklady: [vi-pool-card.yaml](../priklady/vi-pool-card.yaml).
 ## Časté otázky
 
 **Můžu použít vlastní fotku?**<br>
-Ano: `schema: image`, `photo: own` a `image`. Plochy vody a světla nakreslíš v editoru.
+Ano: `schema: image`, `photo: own` a `image`. Hodnoty a cesty proudění rozmístíš v editoru.
 
 **Doporučený rozsah mi nesedí.**<br>
 Nastav u čidla vlastní `ideal: [od, do]`.
