@@ -41,6 +41,9 @@ try {
   await shot(icon(VI_DARK, 256), "vi-icon-dark@2x.png", 2);
   await shot(box(viLogoSvg(VI_ORIGINAL, "l"), 520), "vi-logo-light.png");
   await shot(box(viLogoSvg(VI_DARK, "d"), 520), "vi-logo-dark.png");
+  // Poloviční velikost pro HA: logo.png smí mít kratší stranu jen 128–256 px, logo@2x.png 256–512 px (kontroluje hassfest).
+  await shot(box(viLogoSvg(VI_ORIGINAL, "l"), 260), "vi-logo-light-260.png");
+  await shot(box(viLogoSvg(VI_DARK, "d"), 260), "vi-logo-dark-260.png");
   await shot(darkTile(viLogoSvg(VI_DARK, "t")), "vi-tile.png");
   await shot(`<div style="width:500px;height:500px;background:#e9edee;display:flex;align-items:center;justify-content:center">${box(k4bLogoSvg(), 380)}</div>`, "k4b-avatar-github.png");
   await shot(box(k4bLogoSvg(), 640), "k4b-logo.png");
@@ -52,6 +55,8 @@ copyFileSync(join(docs, "vi-icon.png"), join(brand, "icon.png"));
 copyFileSync(join(docs, "vi-icon@2x.png"), join(brand, "icon@2x.png"));
 copyFileSync(join(docs, "vi-icon-dark.png"), join(brand, "dark_icon.png"));
 copyFileSync(join(docs, "vi-icon-dark@2x.png"), join(brand, "dark_icon@2x.png"));
-copyFileSync(join(docs, "vi-logo-light.png"), join(brand, "logo.png"));
-copyFileSync(join(docs, "vi-logo-dark.png"), join(brand, "dark_logo.png"));
+copyFileSync(join(docs, "vi-logo-light-260.png"), join(brand, "logo.png"));
+copyFileSync(join(docs, "vi-logo-light.png"), join(brand, "logo@2x.png"));
+copyFileSync(join(docs, "vi-logo-dark-260.png"), join(brand, "dark_logo.png"));
+copyFileSync(join(docs, "vi-logo-dark.png"), join(brand, "dark_logo@2x.png"));
 console.log("Ikona integrace hotová.");
