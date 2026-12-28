@@ -355,6 +355,10 @@ export function cameraMinWidth(c: Pick<CameraCardConfig, "layout"> | undefined):
 }
 
 export class ViCameraCard extends ViModeCard {
+  protected fillsPanel(): boolean {
+    return true;
+  }
+
   static getConfigElement(): HTMLElement {
     return document.createElement(CAMERA_CARD_EDITOR);
   }

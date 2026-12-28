@@ -254,7 +254,8 @@
     "mode_min_label": "Etykieta minimum pokrętła",
     "mode_max_label": "Etykieta maksimum pokrętła",
     "confirm": "Potwierdzenie",
-    "confirm_main": "Potwierdzenie akcji głównego przycisku",
+    "confirm_main": "Potwierdzenie przełącznika (włączenie i wyłączenie)",
+    "confirm_power_hint": "Pytanie przed przełączeniem ustawisz na górze tej sekcji: {field}.",
     "color_pick": "Wybierz kolor",
     "color_area": "Nasycenie i jasność",
     "color_hue": "Odcień",
@@ -1409,7 +1410,8 @@
     "borders": "Obrysuj karty wewnętrzne (własne tło i ramka)",
     "scale": "Zmniejszaj karty w ich zwykłym układzie, aby zmieściły się obok siebie",
     "yaml": "Karty w środku ustaw w edytorze kodu (YAML).",
-    "frame": "Pokaż ramkę grupy (tło i obramowanie wokół wszystkich kart)"
+    "frame": "Pokaż ramkę grupy (tło i obramowanie wokół wszystkich kart)",
+    "side_padding": "Boczny margines grupy (wył. = szersza zawartość kart)"
   },
   "surface": {
     "title": "Powierzchnia karty",
@@ -2260,6 +2262,8 @@
     "guard_left": "do wyłączenia: {time}",
     "guard_cancel": "Anuluj odliczanie",
     "guard_cancel_ask": "Anulować odliczanie?",
+    "guard_cancel_off": "Anuluj odliczanie i wyłącz",
+    "guard_cancel_off_ask": "Anulować odliczanie i wyłączyć?",
     "guard_own": "Własny (min)",
     "guard_start": "Start",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automatycznie",
     "ed_state_entity": "Stan bramy z innej encji (opcjonalnie)",
     "ed_state_entity_hint": "Stany open, closed, opening, closing lub on / off. Przy innym stanie (czujnik offline) przycisków nie można nacisnąć.",
+    "ed_glow": "Karta świeci, gdy jest",
+    "ed_glow_open": "Otwarte",
+    "ed_glow_closed": "Zamknięte",
+    "ed_glow_unlocked": "Odblokowane",
+    "ed_glow_locked": "Zablokowane",
+    "ed_glow_hint": "Zmienia tylko poświatę karty. Odwrócona poświata nie świeci w ruchu, przy awarii i braku połączenia.",
     "ed_single_button": "Brama na jeden przycisk (przekaźnik)",
     "ed_single_button_hint": "Ten sam impuls otwiera i zamyka. Otwórz działa tylko przy zamkniętej bramie, Zamknij tylko przy otwartej, w ruchu nic.",
     "sensor_offline": "Czujnik offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Kolor ikony",
     "ed_active": "Wyróżnij, gdy",
     "ed_vars": "Każde pole może być zwykłym tekstem lub szablonem HA ({{ … }}). Zmienne: entity (encja karty), user (nazwa zalogowanego użytkownika). Kolor: #hex, rgb() lub nazwa (orange). Wyróżnienie: true / on / 1.",
-    "ed_power": "Przycisk zasilania na karcie"
+    "ed_power": "Przycisk zasilania na karcie",
+    "ed_off_hint": "Wiersz z wyborem czasu i odliczaniem. Karta zapisuje czas i koniec w pomocnikach i włącza encję; wyłączyć ją na końcu musi automatyzacja w HA.",
+    "ed_off_end": "Koniec (pomocnik Data i czas)",
+    "ed_off_minutes": "Czas w minutach (pomocnik Liczba, opcjonalnie)",
+    "ed_off_name": "Nazwa wiersza",
+    "ed_off_confirm": "Pytaj przed anulowaniem odliczania",
+    "ed_off_cancel": "Anulowanie odliczania",
+    "ed_off_cancel_off": "Wyłącza encję",
+    "ed_off_cancel_keep": "Pozostawia włączoną"
   },
   "clock": {
     "name": "Vi – Zegar",

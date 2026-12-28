@@ -35,6 +35,7 @@ The other sections (Appearance, Layout, Tap and hold, status chips, animations, 
 ```yaml
 type: custom:vi-horizontal-stack-card
 borders: true      # each nested card with its own background and border
+# side_padding: false   # joined cards (without borders): no side padding, content as wide as outside the group
 scale: true        # Horizontal only, on by default
 card_width: 380    # width at which the card is drawn before scaling down
 cards:
@@ -96,6 +97,7 @@ Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, 
 ```yaml
 type: custom:vi-horizontal-stack-card
 borders: true      # každá vnořená karta s vlastním pozadím a rámečkem
+# side_padding: false   # spojené karty (bez borders): bez bočního okraje, obsah široký jako mimo skupinu
 scale: true        # jen Horizontal, výchozí zapnuto
 card_width: 380    # šířka, ve které se karta kreslí před zmenšením
 cards:

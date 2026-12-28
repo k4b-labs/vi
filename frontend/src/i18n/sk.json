@@ -254,7 +254,8 @@
     "mode_min_label": "Popis minima ovládača",
     "mode_max_label": "Popis maxima ovládača",
     "confirm": "Potvrdenie",
-    "confirm_main": "Potvrdenie akcie hlavného tlačidla",
+    "confirm_main": "Potvrdenie prepínača (zapnutie a vypnutie)",
+    "confirm_power_hint": "Otázku pred prepnutím nastavíš hore v tejto sekcii: {field}.",
     "color_pick": "Vybrať farbu",
     "color_area": "Sýtosť a jas",
     "color_hue": "Odtieň",
@@ -1409,7 +1410,8 @@
     "borders": "Ohraničiť vnorené karty (každá svoje pozadie a rámik)",
     "scale": "Karty v normálnej podobe zmenšiť, aby sa zmestili vedľa seba",
     "yaml": "Karty vnútri nastavíš v editore kódu (YAML).",
-    "frame": "Zobraziť rámik skupiny (pozadie a okraj okolo všetkých kariet)"
+    "frame": "Zobraziť rámik skupiny (pozadie a okraj okolo všetkých kariet)",
+    "side_padding": "Bočný okraj skupiny (vypnuté = obsah kariet je širší)"
   },
   "surface": {
     "title": "Povrch kariet",
@@ -2260,6 +2262,8 @@
     "guard_left": "Do vypnutia zostáva {time}",
     "guard_cancel": "Zrušiť odpočet",
     "guard_cancel_ask": "Naozaj zrušiť odpočet?",
+    "guard_cancel_off": "Zrušiť odpočet a vypnúť",
+    "guard_cancel_off_ask": "Zrušiť odpočet a vypnúť?",
     "guard_own": "Vlastný (min)",
     "guard_start": "Spustiť",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automaticky",
     "ed_state_entity": "Stav brány z inej entity (nepovinné)",
     "ed_state_entity_hint": "Stavy open, closed, opening, closing alebo on / off. Pri inom stave (výpadok senzora) sa tlačidlá nedajú stlačiť.",
+    "ed_glow": "Karta svieti, keď je",
+    "ed_glow_open": "Otvorené",
+    "ed_glow_closed": "Zatvorené",
+    "ed_glow_unlocked": "Odomknuté",
+    "ed_glow_locked": "Zamknuté",
+    "ed_glow_hint": "Mení len žiaru karty. Pri pohybe, poruche a výpadku obrátená žiara nesvieti.",
     "ed_single_button": "Brána na jedno tlačidlo (relé)",
     "ed_single_button_hint": "Rovnaký impulz otvára aj zatvára. Otvoriť sa dá stlačiť len pri zatvorenej bráne, Zatvoriť len pri otvorenej, počas pohybu nič.",
     "sensor_offline": "Senzor offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Farba ikony",
     "ed_active": "Zvýrazniť, keď",
     "ed_vars": "Každé pole môže byť obyčajný text alebo šablóna HA ({{ … }}). Premenné: entity (entita karty), user (meno prihláseného používateľa). Farba: #hex, rgb() alebo názov (orange). Zvýrazniť: true / on / 1.",
-    "ed_power": "Vypínač na karte"
+    "ed_power": "Vypínač na karte",
+    "ed_off_hint": "Riadok s výberom dĺžky a odpočtom. Karta zapíše dĺžku a koniec do pomocníkov a zapne entitu; vypnúť ju po konci musí automatizácia v HA.",
+    "ed_off_end": "Koniec (pomocník Dátum a čas)",
+    "ed_off_minutes": "Dĺžka v minútach (pomocník Číslo, nepovinný)",
+    "ed_off_name": "Názov riadka",
+    "ed_off_confirm": "Pýtať sa pred zrušením odpočtu",
+    "ed_off_cancel": "Zrušenie odpočtu",
+    "ed_off_cancel_off": "Vypne entitu",
+    "ed_off_cancel_keep": "Nechá zapnutú"
   },
   "clock": {
     "name": "Vi – Hodiny",

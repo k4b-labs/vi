@@ -2,6 +2,26 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.5.0
+
+### Added
+- Universal: **Turn off in** (`off_timer`), the same window as on the TV card: ready lengths, a custom length, a countdown and cancel. The card writes the length and the end to helpers and turns the entity on; an automation in Home Assistant turns it off. Choose whether cancelling the countdown turns the entity off (default) or keeps it on (`cancel: keep`).
+- Calendar, Month: **swipe left or right** on the grid to change the month. A short or slanted swipe and page scrolling do nothing.
+- Vertical and Horizontal: **Side padding of the stack** can be turned off (`side_padding: false`), so joined cards are as large as outside the stack.
+- Lock, gate and garage: choose whether the card **glows when open or when closed** (unlocked / locked) – *Appearance → Effects*, `glow_when: "off"`. State, icon and buttons stay the same.
+
+### Fixed
+- **Readable text on light and milky palettes**: secondary text, state colours, chips and preset numbers are now also checked against the coloured glow of a switched-on card. A light glass card on a dark Home Assistant is denser, and on milky palettes the glow is weaker where it made the text unreadable. Dark palettes on a dark Home Assistant look the same.
+- Integration logo in the sizes Home Assistant expects (`logo.png`, `logo@2x.png` and the dark variants).
+- **Confirmation of the power switch** works on every card also when its tap is set to *Toggle* (it was skipped), and on the Timer card. The field in *Behaviour* is now named after the switch.
+- Light with several parts: the **icon of each part** shines in the colour of its own bulb, also the third and further ones and icons without a Vi drawing.
+- Hue wall and ceiling icons from the hass-hue-icons pack (`hue:wall-appear`, `hue:wall-resonate`, `hue:ceiling-aurelle-circle`…) are now drawn by Vi and light up.
+- Cards in a **Panel (single card)** view keep the same distance from the edges as in Sections; Photo frame and Camera still fill the whole screen.
+- Graphs in all cards: the axis no longer goes **below zero** when there are no negative values (and not above zero when all are negative).
+- Heating, Energy and Pool, buttons in the schema: a button with only an icon has a **larger icon**, no longer lost in empty space.
+- Heating, Energy and Pool, labels in the schema: more room at the sides and the icon with the text is exactly centred.
+- Heating, Energy and Pool: a label can stand **right next to a tile**; after dropping it no longer jumps away, and a label never moves a tile.
+
 ## 1.4.0
 
 ### Added

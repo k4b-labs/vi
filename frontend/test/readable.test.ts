@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PALETTES } from "../src/tokens/palettes";
 import { TOKEN_DEFAULTS } from "../src/tokens/tokens";
-import { contrast, fitText, parseColor, readableTokens } from "../src/tokens/readable";
+import { contrast, fitText, mix, over, parseColor, readableTokens, type RGBA } from "../src/tokens/readable";
 
 const pal = (id: string) => PALETTES.find((p) => p.id === id)!.tokens;
 
@@ -35,5 +35,37 @@ describe("čitelnost stylů", () => {
     expect(dark).toBe(50);
     expect(light).toBeGreaterThan(60);
     expect(readableTokens({ ...g, "glass-floor": "10%" }, "#f3f4f6")["glass-floor"]).toBeUndefined();
+  });
+
+  // Karta se září: vlevo nahoře je barva stavu (28. 12. 2026, nečitelné texty ve světlém prostředí).
+  const LIGHT = PALETTES.filter((p) => {
+    const c = parseColor(String({ ...TOKEN_DEFAULTS, ...p.tokens }["color-text"]))!;
+    return c[0] + c[1] + c[2] < 300;
+  });
+  it("světlé palety: tlumený text, čísla předvoleb i barvy stavů jsou čitelné i na záři a na štítku", () => {
+    expect(LIGHT.length).toBeGreaterThan(3);
+    for (const p of LIGHT) {
+      const t = { ...TOKEN_DEFAULTS, ...p.tokens, ...readableTokens(p.tokens, "#f3f4f6") } as Record<string, string>;
+      const c = (k: string) => parseColor(t[k])!;
+      const plain = over(c("color-surface-3"), c("color-surface-base"));
+      const heat = c("color-heat");
+      const lit = over([heat[0], heat[1], heat[2], parseFloat(t["glow-corner-opacity"]) * 1.8 * 0.6], plain);
+      const text = c("color-text");
+      const dim: RGBA = [text[0], text[1], text[2], parseFloat(t["text-dim"])];
+      for (const b of [plain, lit]) {
+        expect(contrast(over(c("color-text-muted"), b), b), p.id).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(over(dim, b), b), p.id).toBeGreaterThanOrEqual(4.5);
+      }
+      const chip = over([heat[0], heat[1], heat[2], 0.13], plain);
+      expect(contrast(mix(heat, text, 1 - parseFloat(t["state-text-mix"] ?? "100") / 100), chip), p.id).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it("světlé sklo na tmavém HA je hustší, ať šedá neubere čitelnost", () => {
+    for (const p of LIGHT) expect(parseFloat(String(readableTokens({ ...p.tokens, "glass-mode": "glass" }, "#111318")["glass-floor"])), p.id).toBeGreaterThan(50);
+  });
+  it("tmavá paleta na tmavém HA se kvůli záři nemění", () => {
+    const r = readableTokens(pal("night"), "#111318");
+    expect(r["glow-corner-opacity"]).toBeUndefined();
+    expect(r["text-dim"]).toBeUndefined();
   });
 });

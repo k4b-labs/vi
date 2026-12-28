@@ -107,7 +107,7 @@ export const BRANDS: IconDef[] = [
     brand: HUE,
     model: "Inara",
     mdi: "mdi:coach-lamp",
-    aliases: ["hue:inara", "phu:hue-inara"],
+    aliases: ["hue:inara", "hue:wall-inara", "phu:hue-inara"],
     draw: () => svg`
       <rect x="6" y="12" width="1.2" height="26" style="fill: var(--_metal-dark)" opacity="0.6" />
       <circle class="halo" cx="27" cy="25" r="16" fill="url(#h)" />

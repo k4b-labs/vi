@@ -210,6 +210,7 @@ Zápis v YAML zůstane po prvcích, například `actions.icon.tap_action` nebo `
 | Animace podle stavu | `core/anim-rules.ts` | pravidla podmínka → animace |
 | Potvrzení | `parts/confirm.ts` | dialog Vi |
 | Plovoucí seznam | `parts/floating.ts` | rozbalovací nabídka nad kartou |
+| Vypnout za | `parts/off-timer.ts` | řádek s délkami, vlastní délkou a odpočtem (Televize, Univerzální) |
 | Okno popupu | `parts/popup.ts`, `parts/popup-router.ts` | popupy, adresy #nazev |
 | Vytvoření karet | `core/create-card.ts` | karty uvnitř karet (skupiny, popup) |
 | Editor | `editor/editor-base.ts`, `fields.ts`, `action-field.ts`, `action-item-editor.ts`, `appearance.ts`, `control-settings.ts`, `icon-settings.ts`, `anim-rules-editor.ts`, `vi-entity-picker.ts`, `vi-popup-picker.ts`, `vi-icon-picker.ts` | sekce, pole, výběry |

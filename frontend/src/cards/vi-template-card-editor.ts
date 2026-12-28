@@ -7,6 +7,7 @@ import type { CardSection } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
 import { entityField, segmentedField, switchField, textField } from "../editor/fields";
+import { OFF_TIMER_TIMES, parseTimes } from "../parts/off-timer";
 import type { StatusKind } from "../parts/status-chips";
 import type { TokenGroup } from "../tokens/tokens";
 
@@ -36,7 +37,35 @@ export class ViTemplateCardEditor extends ViModeCardEditor {
   }
 
   protected extraParts(): CardSection[] {
-    return ["values", "presets", "slider"];
+    return [...(this.tc.off_timer?.end ? (["offtimer"] as CardSection[]) : []), "values", "presets", "slider"];
+  }
+
+  protected orderName(p: CardSection): string | undefined {
+    return p === "offtimer" ? this.tc.off_timer?.name || this.t("audio.guard_timer") : super.orderName(p);
+  }
+
+  /** Vypnout za: rozbalovací blok v Entitě (parts/off-timer.ts). */
+  private offTimerFields(): TemplateResult {
+    const o = this.tc.off_timer ?? {};
+    const t = (k: string) => this.t(k);
+    return html`<details class="group" ?open=${!!o.end}>
+      <summary><span>${t("audio.guard_timer")}</span></summary>
+      <span class="hint">${t("template.ed_off_hint")}</span>
+      ${entityField({ hass: this.hass, label: t("template.ed_off_end"), value: o.end, domains: ["input_datetime"], onChange: (v) => this.set("off_timer.end", v || undefined) })}
+      ${entityField({ hass: this.hass, label: t("template.ed_off_minutes"), value: o.minutes, domains: ["input_number"], onChange: (v) => this.set("off_timer.minutes", v || undefined) })}
+      ${textField({ label: t("template.ed_off_name"), value: o.name, placeholder: t("audio.guard_timer"), onChange: (v) => this.set("off_timer.name", v || undefined) })}
+      ${textField({ label: t("audio.guard_times"), value: Array.isArray(o.times) ? o.times.join(", ") : undefined, placeholder: OFF_TIMER_TIMES.join(", "), hint: t("audio.guard_times_hint"), onChange: (v) => this.set("off_timer.times", parseTimes(v)) })}
+      ${segmentedField({
+        label: t("template.ed_off_cancel"),
+        value: o.cancel ?? "off",
+        options: [
+          { value: "off", label: t("template.ed_off_cancel_off") },
+          { value: "keep", label: t("template.ed_off_cancel_keep") },
+        ],
+        onChange: (v) => this.set("off_timer.cancel", v === "keep" ? "keep" : undefined),
+      })}
+      ${switchField({ label: t("template.ed_off_confirm"), checked: o.confirm !== false, onChange: (v) => this.set("off_timer.confirm", v ? undefined : false) })}
+    </details>`;
   }
 
   protected renderSection(id: SectionId): TemplateResult | undefined {
@@ -50,6 +79,7 @@ export class ViTemplateCardEditor extends ViModeCardEditor {
           ${entityField({ hass: this.hass, label: t("template.ed_entity"), value: c.entity, onChange: (v) => this.set("entity", v || undefined) })}
           <span class="hint">${t("template.ed_entity_hint")}</span>
           ${entityField({ hass: this.hass, label: t("editor.mode_slider_entity"), value: c.slider_entity, domains: ["light", "fan", "cover", "media_player", "number", "input_number", "climate", "valve"], onChange: (v) => this.set("slider_entity", v || undefined) })}
+          ${c.entity ? this.offTimerFields() : ""}
         `;
       case "content":
         return html`

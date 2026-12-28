@@ -27,7 +27,7 @@ Agenda from several calendars grouped by day, a week strip, an Add event button 
 ## Layouts
 
 - **Normal** – everything above, the default.
-- **Month** (`layout: month`) – a month grid with events, browsing, the selected day and calendar switches; dots instead of names on a narrow card. `week_numbers: true` adds week numbers.
+- **Month** (`layout: month`) – a month grid with events, browsing (arrows or a swipe to the side), the selected day and calendar switches; dots instead of names on a narrow card. `week_numbers: true` adds week numbers.
 - **Compact** (`layout: compact`) – the nearest event and collection.
 - **Minimal** (`layout: minimal`) – a small tile.
 - **Waste only** (`layout: waste`) – waste collection only.
@@ -135,7 +135,7 @@ Agenda z více kalendářů po dnech, týdenní pás, tlačítko Přidat událos
 ## Podoby
 
 - **Normální** – vše uvedené výše, výchozí.
-- **Měsíc** (`layout: month`) – mřížka měsíce s událostmi, listování, vybraný den a přepínače kalendářů; na úzké kartě tečky místo názvů. `week_numbers: true` přidá čísla týdnů.
+- **Měsíc** (`layout: month`) – mřížka měsíce s událostmi, listování (šipkami nebo přetažením do strany), vybraný den a přepínače kalendářů; na úzké kartě tečky místo názvů. `week_numbers: true` přidá čísla týdnů.
 - **Zjednodušená** (`layout: compact`) – nejbližší událost a svoz.
 - **Minimalistická** (`layout: minimal`) – malá dlaždice.
 - **Jen svoz odpadu** (`layout: waste`) – jen svoz odpadu.

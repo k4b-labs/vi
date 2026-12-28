@@ -118,7 +118,7 @@ export const HUE_WALL: IconDef[] = [
   // Impress sloupek: hranatý sloupek se svítícím oknem nahoře.
   def("hue-impress-pedestal", "Impress pedestal", "mdi:outdoor-lamp", ["hue:impress-pedestal"], () => post(5, [8, 16])),
   // Turaco: černá lucerna se svítícím panelem (nástěnná i sloupek).
-  def("hue-turaco", "Turaco outdoor wall light", "mdi:wall-sconce-flat", ["hue:turaco", "hue:turaco-wall"], () => svg`
+  def("hue-turaco", "Turaco outdoor wall light", "mdi:wall-sconce-flat", ["hue:turaco", "hue:wall-turaco", "hue:turaco-wall"], () => svg`
     ${wallGlow(24, 23, 16, 16)}
     ${box(17, 9, 15, 29, 4)}
     ${face(19, 11.5, 11, 24)}
@@ -132,7 +132,7 @@ export const HUE_WALL: IconDef[] = [
     <circle cx="24" cy="24" r="11" fill="url(#g)" />
     <circle class="shade-lit" cx="24" cy="24" r="11" fill="url(#k)" />`),
   // Lucca: zaoblená černá lucerna s vodorovnými svítícími pruhy (nástěnná i sloupek).
-  def("hue-lucca", "Lucca outdoor wall light", "mdi:wall-sconce-flat", ["hue:lucca", "hue:lucca-wall"], () => svg`
+  def("hue-lucca", "Lucca outdoor wall light", "mdi:wall-sconce-flat", ["hue:lucca", "hue:wall-lucca", "hue:lucca-wall"], () => svg`
     ${wallGlow(24, 24, 16, 15)}
     <rect x="14" y="9" width="20" height="29" rx="5" style="fill: var(--_dark)" />
     ${bands(16, 16, [12.5, 18, 23.5, 29], 3.4)}`),
@@ -143,7 +143,7 @@ export const HUE_WALL: IconDef[] = [
     <rect x="20" y="6" width="1.6" height="38" rx="0.8" style="fill: var(--_metal-dark)" opacity="0.6" />
     ${bands(20.2, 7.6, [8, 12, 16], 2.4)}`),
   // Nyro: černé tělo se stříškou, světlo jen dolů po zdi (nástěnná i sloupek).
-  def("hue-nyro", "Nyro outdoor wall light", "mdi:wall-sconce-flat", ["hue:nyro", "hue:nyro-wall"], () => svg`
+  def("hue-nyro", "Nyro outdoor wall light", "mdi:wall-sconce-flat", ["hue:nyro", "hue:wall-nyro", "hue:nyro-wall"], () => svg`
     ${beamDown(12, 36, 15, 4, 46)}
     <rect x="15" y="13" width="18" height="24" rx="1" style="fill: color-mix(in srgb, var(--_dark) 85%, var(--_metal-light))" />
     <path d="M10 9 H38 L37 15 H11 Z" style="fill: var(--_dark)" />

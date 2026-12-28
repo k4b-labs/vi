@@ -4,8 +4,10 @@
 // přes CSS.registerProperty (core/register-properties.ts), takže změna barvy plynule přejde.
 import { css } from "lit";
 import { tv } from "../tokens/tokens";
+import { panelViewStyles } from "./panel-view";
 
 export const cardBaseStyles = css`
+  ${panelViewStyles}
   :host {
     position: relative;
     display: block;

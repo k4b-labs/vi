@@ -185,7 +185,7 @@ export const HUE_SPOTS: IconDef[] = [
   // Resonate: černý hranol, světlo nahoru i dolů po zdi.
   // V HA má Resonate dvě entity (horní a dolní světlo); varianty -upper a -lower svítí jen tou svou
   // částí, celá ikona (obě) se hodí pro skupinu nebo kartu se dvěma entitami.
-  def("hue-resonate", "Resonate outdoor wall light", "mdi:wall-sconce-flat", ["hue:resonate"], () => drawResonate(true, true)),
+  def("hue-resonate", "Resonate outdoor wall light", "mdi:wall-sconce-flat", ["hue:resonate", "hue:wall-resonate"], () => drawResonate(true, true)),
   { ...def("hue-resonate-upper", "", "mdi:wall-sconce-flat", ["hue:resonate-upper"], () => drawResonate(true, false)), model: undefined },
   { ...def("hue-resonate-lower", "", "mdi:wall-sconce-flat", ["hue:resonate-lower"], () => drawResonate(false, true)), model: undefined },
   // Resonate Downward: černá kostka, svítí jen dolů.
@@ -196,7 +196,7 @@ export const HUE_SPOTS: IconDef[] = [
     <rect x="15" y="14" width="2" height="18" rx="1" style="fill: var(--_metal-dark)" opacity="0.5" />
     ${slit(15, 32.4, 18)}`),
   // Appear: štíhlý černý válec, úzké světlo nahoru i dolů.
-  def("hue-appear", "Appear outdoor wall light", "mdi:wall-sconce-flat", ["hue:appear"], () => svg`
+  def("hue-appear", "Appear outdoor wall light", "mdi:wall-sconce-flat", ["hue:appear", "hue:wall-appear"], () => svg`
     ${beamUp(20, 28, 9, 6)}
     ${beamDown(20, 28, 39, 6)}
     <rect x="19" y="9" width="10" height="30" rx="2.5" style="fill: var(--_dark)" />

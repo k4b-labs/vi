@@ -48,8 +48,21 @@ export const css = (c: RGBA): string => {
 const BLACK: RGBA = [0, 0, 0, 1];
 const WHITE: RGBA = [255, 255, 255, 1];
 export const MIN_CONTRAST = 4.5;
+/** Velký text (WCAG AA: tučně od 19 px): stačí kontrast 3 : 1, barva zůstane sytější. */
+export const BIG_TEXT_CONTRAST = 3;
+/** Sklo Auto u světlých palet: hlavní text aspoň tak čitelný, aby stačily i tlumené a barevné texty. */
+const LIGHT_GLASS_CONTRAST = 9;
+/** Podbarvení štítku barvou jeho textu (.vchip v parts-styles.ts). */
+const CHIP_TINT = 0.13;
 /** Barvy stavů a médií, které karty používají i jako text (stav, popisek, hodnota). */
 const STATE_TOKENS: TokenName[] = ["status-on", "status-ok", "status-warn", "status-crit", "color-heat", "color-cool", "color-accent-1", "color-accent-2", "color-accent-3"];
+
+/** Teplé bílé světlo: nejsvětlejší běžná barva záře (karta Světlo svítí barvou žárovky). */
+const BULB: RGBA = [255, 196, 138, 1];
+/** Kolik ze síly záře v rohu zbude tam, kde leží název, stav a první řádky (záře od rohu slábne). */
+const GLOW_AT_TEXT = 0.62;
+/** Podíl záře pod textem pro sílu záře v rohu (stejný výpočet jako .card::before: síla × 180 %). */
+const glowAlpha = (strength: number): number => Math.min(1, Math.max(0, strength) * 1.8) * GLOW_AT_TEXT;
 
 const cache = new Map<string, TokenValues>();
 
@@ -89,7 +102,9 @@ function compute(values: TokenValues, background?: string): TokenValues {
   const away = lightText ? BLACK : WHITE;
 
   /** Všechny plochy, na kterých může ležet text: povrch (oba konce přechodu), panel, dlaždice. */
-  const surfaces = (base: RGBA, floor?: number): RGBA[] => {
+  const glowColors = [...STATE_TOKENS.map((k) => parseColor(get(k))).filter((c): c is RGBA => !!c && c[3] >= 1), BULB];
+  // glow = podíl barevné záře zapnuté karty pod textem (28. 12. 2026: bez ní byl text na záři nečitelný).
+  const surfaces = (base: RGBA, floor?: number, glow = 0): RGBA[] => {
     const behind = known ? [known] : [WHITE, BLACK];
     const k = floor === undefined ? undefined : glassLayers(floor);
     const bottoms = k === undefined ? [base] : behind.map((bg) => over([base[0], base[1], base[2], k.under], bg));
@@ -97,9 +112,11 @@ function compute(values: TokenValues, background?: string): TokenValues {
     for (const b of bottoms)
       for (const s0 of [s1, s3]) {
         const s: RGBA = k === undefined ? s0 : [s0[0], s0[1], s0[2], s0[3] * k.surface];
-        const c = over(s, b);
-        const p = over(panel, c);
-        out.push(c, p, over(tile, c), over(tile, p));
+        const plain = over(s, b);
+        for (const c of glow > 0 ? [plain, ...glowColors.map((g) => over([g[0], g[1], g[2], glow], plain))] : [plain]) {
+          const p = over(panel, c);
+          out.push(c, p, over(tile, c), over(tile, p));
+        }
       }
     return out;
   };
@@ -120,7 +137,10 @@ function compute(values: TokenValues, background?: string): TokenValues {
       safe = Math.round(f * 100) / 100;
       break;
     }
-  const autoK = Math.max(safe, GLASS_AUTO_MIN);
+  // Světlá paleta na tmavém HA: přes sklo prosvítá šedá, na které jsou tlumené a barevné texty slabé.
+  // Auto je proto hustší (hlavní text aspoň 9 : 1), ať zbude rezerva i pro ně.
+  let autoK = Math.max(safe, GLASS_AUTO_MIN);
+  if (!lightText) while (autoK < 1 && worst(text, surfaces(base, autoK)) < LIGHT_GLASS_CONTRAST) autoK = Math.min(1, Math.round(autoK * 100 + 1) / 100);
   const ownRaw = get("glass-floor");
   const own = parseFloat(ownRaw ?? "");
   const floor = ownRaw && ownRaw !== "auto" && isFinite(own) ? Math.max(0, Math.min(1, own / 100)) : autoK;
@@ -133,15 +153,29 @@ function compute(values: TokenValues, background?: string): TokenValues {
   out["glass-under-k"] = `${Math.round(layers.under * 100)}%`;
   // Plochy pro barvy textu: jen ty, které platí (sklo jen při povrchu Sklo), ať se barvy zbytečně neblední.
   const glass = get("glass-mode") === "glass";
-  const all = glass ? surfaces(base, floor) : surfaces(base);
+  // Záře zapnuté karty: když na ní nejde přečíst ani hlavní text, zeslábne (jen výchozí síla, vlastní platí přesně).
+  const onGlow = (strength: number) => surfaces(base, glass ? floor : undefined, glowAlpha(strength));
+  // Tmavé palety: na záři stačí 3 : 1 (záře patří k jejich vzhledu, text je světlý); světlé palety plný požadavek.
+  const glowMin = lightText ? BIG_TEXT_CONTRAST : MIN_CONTRAST;
+  const glowSet = parseFloat((values["glow-corner-opacity"] as string | undefined) ?? "");
+  let glow = isFinite(glowSet) ? glowSet : parseFloat(TOKEN_DEFAULTS["glow-corner-opacity"]);
+  if (!isFinite(glowSet)) {
+    const full = glow;
+    while (glow > 0.1 && worst(text, onGlow(glow)) < glowMin) glow -= 0.02;
+    if (glow < full) out["glow-corner-opacity"] = glow.toFixed(2);
+  }
+  const plain = glass ? surfaces(base, floor) : surfaces(base);
+  const lit = onGlow(glow);
+  /** Čitelné na čisté ploše, u světlých palet i na záři (u tmavých stačí zeslabená záře výše, vzhled se nemění). */
+  const readable = (fg: RGBA) => worst(fg, plain) >= MIN_CONTRAST && (lightText || worst(fg, lit) >= MIN_CONTRAST);
 
   // 3. Tlumený text a vypnutý stav: hustší, případně blíž barvě textu.
   for (const k of ["color-text-muted", "status-off"] as TokenName[]) {
     const c0 = parseColor(get(k));
-    if (!c0 || worst(c0, all) >= MIN_CONTRAST) continue;
+    if (!c0 || readable(c0)) continue;
     let c = c0;
-    for (let i = 0; i < 12 && c[3] < 0.96 && worst(c, all) < MIN_CONTRAST; i++) c = [c[0], c[1], c[2], Math.min(0.96, c[3] + 0.04)];
-    for (let i = 0; i < 12 && worst(c, all) < MIN_CONTRAST; i++) c = mix(c, text, 0.15);
+    for (let i = 0; i < 12 && c[3] < 0.96 && !readable(c); i++) c = [c[0], c[1], c[2], Math.min(0.96, c[3] + 0.04)];
+    for (let i = 0; i < 12 && !readable(c); i++) c = mix(c, text, 0.15);
     out[k] = css(c);
   }
 
@@ -152,19 +186,30 @@ function compute(values: TokenValues, background?: string): TokenValues {
   for (const k of STATE_TOKENS) {
     const c = parseColor(get(k));
     if (!c || c[3] < 1) continue;
-    while (m > 0.2 && worst(mix(c, text, 1 - m), all) < MIN_CONTRAST) m -= 0.05;
+    // Štítek má pod textem podklad ve stejné barvě: u světlých palet se počítá i s ním.
+    const chip = lightText ? [] : [...plain, ...lit].map((b) => over([c[0], c[1], c[2], CHIP_TINT], b));
+    const ok = (fg: RGBA) => readable(fg) && (!chip.length || worst(fg, chip) >= MIN_CONTRAST);
+    while (m > 0.2 && !ok(mix(c, text, 1 - m))) m -= 0.05;
   }
   if (m < 0.999) out["state-text-mix"] = `${Math.round(m * 100)}%`;
 
-  // 4b. Doplňková hodnota (číslo u předvolby): na světlém povrchu hustší, dokud není čitelná.
-  if (!lightText) {
-    let dim = parseFloat(get("text-dim") ?? "0.55");
-    while (dim < 0.95 && worst([text[0], text[1], text[2], text[3] * dim], all) < MIN_CONTRAST) dim += 0.05;
-    out["text-dim"] = dim.toFixed(2);
-  }
+  // 4b. Doplňková hodnota (číslo u předvolby): hustší, dokud není čitelná (i světlý text, třeba mléčné palety).
+  // U tmavých palet se číslo předvolby měří proti panelu, na kterém leží (dlaždice v panelu by ho zbytečně zesvětlila).
+  const panels = (glass ? [known ? [known] : [WHITE, BLACK]].flat().map((bg) => over([base[0], base[1], base[2], layers.under], bg)) : [base]).flatMap((b) =>
+    [s1, s3].map((x) => over(panel, over(glass ? [x[0], x[1], x[2], x[3] * layers.surface] : x, b))),
+  );
+  const dimOk = (fg: RGBA) => (lightText ? worst(fg, panels) >= MIN_CONTRAST : readable(fg));
+  const dim0 = parseFloat(get("text-dim") ?? "0.55");
+  let dim = dim0;
+  while (dim < 0.95 && !dimOk([text[0], text[1], text[2], text[3] * dim])) dim += 0.05;
+  if (dim !== dim0) out["text-dim"] = dim.toFixed(2);
 
   // 4c. Kreslené ikony: na světlém povrchu kov a stínidlo do tmavé (jinak bílá splyne s dlaždicí).
-  if (!lightText) out["icon-metal-back"] = css(mix(text, WHITE, 0.25));
+  if (!lightText) {
+    out["icon-metal-back"] = css(mix(text, WHITE, 0.25));
+    // Ikona jen z tenkých čar (vítr): světlý kov by na světlém skle zmizel.
+    out["icon-line"] = css(mix(text, WHITE, 0.45));
+  }
 
   // 5. Text na světlých prvcích (knoflík, vybraná předvolba).
   const light = parseColor(get("color-light"));
@@ -179,7 +224,7 @@ function compute(values: TokenValues, background?: string): TokenValues {
   return out as TokenValues;
 }
 
-const SURFACE_KEYS: TokenName[] = ["color-surface-base", "color-surface-1", "color-surface-3", "color-panel", "color-tile", "color-text", "glass-floor", "glass-mode"];
+const SURFACE_KEYS: TokenName[] = ["color-surface-base", "color-surface-1", "color-surface-3", "color-panel", "color-tile", "color-text", "glass-floor", "glass-mode", "glow-corner-opacity"];
 const fitCache = new Map<string, string>();
 
 /** min = nejmenší kontrast (velké číslo stačí 3 : 1), background = známé pozadí stránky (jinak černé i bílé). */
@@ -187,8 +232,6 @@ export interface FitOptions {
   min?: number;
   background?: string;
 }
-/** Velký text (WCAG AA: tučně od 19 px): stačí kontrast 3 : 1, barva zůstane sytější. */
-export const BIG_TEXT_CONTRAST = 3;
 
 /**
  * Barva z YAML / editoru použitá jako text (barva řádku, štítku): když by na povrchu karty nebyla
@@ -234,6 +277,7 @@ function fitAgainst(c0: RGBA, values: TokenValues, { min = MIN_CONTRAST, backgro
   const layer = (k: TokenName) => parseColor(get(k)) ?? clear;
   const floor = parseFloat(get("glass-floor") ?? "70") / 100;
   const list: RGBA[] = [];
+  const glow = glowAlpha(parseFloat(get("glow-corner-opacity") ?? "0.3"));
   const gl = glassLayers(floor);
   const isGlass = get("glass-mode") === "glass";
   const kb = parseColor(background);
@@ -243,7 +287,13 @@ function fitAgainst(c0: RGBA, values: TokenValues, { min = MIN_CONTRAST, backgro
     for (const sk of ["color-surface-1", "color-surface-3"] as TokenName[]) {
       const l = layer(sk);
       const c = over(isGlass ? [l[0], l[1], l[2], l[3] * gl.surface] : l, b);
-      list.push(c, over(layer("color-panel"), c), over(layer("color-tile"), c));
+      const p = over(layer("color-panel"), c);
+      list.push(c, p, over(layer("color-tile"), c));
+      // Světlé palety: řádek může ležet i na dlaždici v panelu a na barevné záři zapnuté karty.
+      if (lum(text) <= 0.4) {
+        list.push(over(layer("color-tile"), p));
+        for (const g of [...STATE_TOKENS.map((k) => parseColor(get(k))), BULB]) if (g && g[3] >= 1) list.push(over([g[0], g[1], g[2], glow], c));
+      }
     }
   const worst = (fg: RGBA) => Math.min(...list.map((b) => contrast(over(fg, b), b)));
   if (worst(c0) >= min) return undefined;

@@ -57,6 +57,8 @@ confirm: { turn_on: true, turn_off: true }                           # ask befor
 confirm_hours: { from: "22:00", to: "07:00", text: "Quiet hours ({from}-{to})." }   # always ask in this time
 ```
 
+In the editor: *Behaviour → Confirm the power switch* (editor level Basic or Advanced). It works on every card with a power switch, also when its tap is set to *Toggle*; a confirmation set directly on the tap action wins.
+
 Your own text of the question is in Behaviour; `{name}` inserts the name of the card. **Vi Settings → Behaviour** can require a confirmation for all sensitive actions (unlocking, gates, garages).
 
 ## Who can control the card
@@ -237,6 +239,8 @@ actions:
 confirm: { turn_on: true, turn_off: true }                           # zeptat se před zapnutím / vypnutím
 confirm_hours: { from: "22:00", to: "07:00", text: "Noční klid ({from}-{to})." }   # v tuto dobu se zeptat vždy
 ```
+
+V editoru: *Chování → Potvrzení přepínače* (úroveň Základní nebo Pokročilé). Platí u každé karty s přepínačem, i když má ťuknutí nastavené na *Přepnout*; potvrzení nastavené přímo u akce má přednost.
 
 Vlastní text dotazu je v sekci Chování; `{name}` vloží název karty. **Nastavení Vi → Chování** může vyžadovat potvrzení u všech citlivých akcí (odemknutí, brána, garáž).
 

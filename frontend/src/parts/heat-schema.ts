@@ -611,15 +611,20 @@ export function pushApart<T extends { x: number; y: number; w: number; h: number
   return fixed.slice(1);
 }
 
-/** Rozestoupí části, které se překrývají nebo stojí těsněji než GAP (mezi nimi zůstane volná řada pro potrubí). */
-export function separate(parts: PartGeometry[]): void {
+/** Rozestoupí části, které se překrývají nebo stojí těsněji než GAP (mezi nimi zůstane volná řada pro potrubí).
+ * `full`: rozměry jsou ještě plné rámečky; u štítku se počítá jen to, co je vidět (koment O359: štítek po puštění
+ * odskočil od dlaždice o prázdný okraj svého rámečku). Štítek dlaždicí nikdy nehne, uhne on. */
+export function separate(parts: PartGeometry[], full = false): void {
+  const inset = (p: PartGeometry): [number, number] => (full && p.type === "label" ? [p.dx ?? 0, p.dy ?? 0] : [0, 0]);
   const hits = (p: PartGeometry, x: number, y: number) =>
     parts.some((q) => {
-      if (q === p) return false;
+      if (q === p || (q.type === "label" && p.type !== "label")) return false;
       const g = gapOf(p, q);
-      return x < q.x + q.w + g && x + p.w + g > q.x && y < q.y + q.h + g && y + p.h + g > q.y;
+      const [px, py] = inset(p);
+      const [qx, qy] = inset(q);
+      return x + px < q.x + q.w - qx + g && x + p.w - px + g > q.x + qx && y + py < q.y + q.h - qy + g && y + p.h - py + g > q.y + qy;
     });
-  for (const p of parts) {
+  for (const p of [...parts].sort((a, b) => Number(a.type === "label") - Number(b.type === "label"))) {
     p.x = Math.max(GAP, p.x);
     p.y = Math.max(GAP, p.y);
     if (!hits(p, p.x, p.y)) continue;

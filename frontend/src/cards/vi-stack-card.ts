@@ -11,6 +11,7 @@ import { TOKENS_EVENT } from "../tokens/engine";
 import { STACK_EVENT, withWidth } from "../core/card-base";
 import { viEditorClosed, viEditorOpened } from "../core/custom-cards";
 import { createCards, type CardEl, type CardHelpers } from "../core/create-card";
+import { inPanelView, panelViewStyles } from "../core/panel-view";
 import { CARD_WIDTHS, widthsFrom, type CardWidth } from "../core/card-base";
 import { SECTION_ICONS, renderSections } from "../editor/editor-base";
 import { segmentedField, switchField } from "../editor/fields";
@@ -34,6 +35,8 @@ interface StackConfig {
   borders?: boolean;
   /** Rámeček a sklo samotné skupiny (výchozí zapnuto); false = jen neviditelný obal. */
   frame?: boolean;
+  /** Boční okraj skupiny kolem spojených karet (výchozí zapnuto); false = obsah stejně velký jako u karty mimo skupinu. */
+  side_padding?: boolean;
   /** Horizontal: karty se vykreslí v šířce card_width a zmenší se, aby se vešly (výchozí zapnuto). */
   scale?: boolean;
   card_width?: number;
@@ -94,6 +97,7 @@ export class ViStackCard extends LitElement {
     if (n !== this.build) return;
     this.toggleAttribute("data-borders", this.config?.borders === true);
     this.toggleAttribute("data-noframe", this.config?.frame === false);
+    this.toggleAttribute("data-noside", this.config?.side_padding === false);
     for (const el of els) {
       // Vnořená karta bez vlastního pozadí, rámečku a stínu (karty Vi i ha-card), pokud nechce ohraničení.
       if (!this.config?.borders) {
@@ -119,7 +123,13 @@ export class ViStackCard extends LitElement {
 
   /** Vnořené karty vlastní záři nemají, svítí za ně skupina: barva stavu první zapnuté karty. */
   private readGlow = (): void => {
-    const on = this.cards.map((el) => el.shadowRoot?.querySelector<HTMLElement>(".card.on")).find((x) => !!x);
+    // Karta s obrácenou září (Zámek, glow_when) říká atributem data-glow, jestli právě svítí.
+    const on = this.cards
+      .map((el) => {
+        const own = el.getAttribute("data-glow");
+        return own === "off" ? null : el.shadowRoot?.querySelector<HTMLElement>(own === "on" ? ".card" : ".card.on");
+      })
+      .find((x) => !!x);
     this.glow = on ? on.style.getPropertyValue("--vi-state-color").trim() || on.style.getPropertyValue("--_state").trim() : undefined;
   };
 
@@ -187,6 +197,7 @@ export class ViStackCard extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener(TOKENS_EVENT, this.onTokens);
+    this.toggleAttribute("data-panel-view", inPanelView(this));
     this.surface();
   }
 
@@ -214,6 +225,7 @@ export class ViStackCard extends LitElement {
   }
 
   static styles = css`
+    ${panelViewStyles}
     :host {
       display: block;
     }
@@ -290,6 +302,10 @@ export class ViStackCard extends LitElement {
       box-shadow: none;
       backdrop-filter: none;
     }
+    /* Bez bočního okraje: spojené karty mají svůj. Ohraničené karty okraj od rámečku skupiny potřebují. */
+    :host([data-noside]:not([data-borders])) .card {
+      padding-inline: 0;
+    }
     /* Text vnořené skupiny bez rámečku na tmavém povrchu skupiny (dědí se dovnitř). */
     :host(:not([data-noframe])) .stack {
       --_on-surface: ${tv("color-text")};
@@ -363,10 +379,11 @@ export class ViStackCardEditor extends LitElement {
 
   /** Konfigurace pro editor HA (bez voleb Vi). */
   private haPart(): Record<string, unknown> {
-    const { borders: _b, scale: _s, card_width: _w, width: _wd, frame: _f, icon: _i, fonts: _fo, ...rest } = this.config ?? ({} as StackConfig);
+    const { borders: _b, scale: _s, card_width: _w, width: _wd, frame: _f, side_padding: _sp, icon: _i, fonts: _fo, ...rest } = this.config ?? ({} as StackConfig);
     void _i;
     void _fo;
     void _f;
+    void _sp;
     void _b;
     void _s;
     void _w;
@@ -379,7 +396,7 @@ export class ViStackCardEditor extends LitElement {
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
   }
 
-  private set(key: "borders" | "scale" | "frame" | "width" | "icon" | "fonts", value: boolean | string | object | undefined): void {
+  private set(key: "borders" | "scale" | "frame" | "side_padding" | "width" | "icon" | "fonts", value: boolean | string | object | undefined): void {
     const next = { ...(this.config ?? ({ type: "" } as StackConfig)) } as Record<string, unknown>;
     if (value === undefined) delete next[key];
     else next[key] = value;
@@ -395,7 +412,7 @@ export class ViStackCardEditor extends LitElement {
     ed.addEventListener("config-changed", (e) => {
       e.stopPropagation();
       const c = (e as CustomEvent<{ config: Record<string, unknown> }>).detail.config;
-      const own = { borders: this.config?.borders, frame: this.config?.frame, scale: this.config?.scale, card_width: this.config?.card_width, width: this.config?.width, icon: this.config?.icon, fonts: this.config?.fonts };
+      const own = { borders: this.config?.borders, frame: this.config?.frame, side_padding: this.config?.side_padding, scale: this.config?.scale, card_width: this.config?.card_width, width: this.config?.width, icon: this.config?.icon, fonts: this.config?.fonts };
       const merged = { ...c, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) } as unknown as StackConfig;
       this.emit(merged);
     });
@@ -441,7 +458,8 @@ export class ViStackCardEditor extends LitElement {
           body: html`${iconField({ hass: this.hass, label: t("editor.icon"), value: c?.icon, onChange: (v) => this.set("icon", v || undefined) })}
             ${renderTextStyle({ t, label: t("editor.text_name"), value: c?.fonts?.name, sizeToken: "font-size-title", weightToken: "font-weight-title", onChange: (v) => this.set("fonts", v ? { ...(c?.fonts ?? {}), name: v } : undefined) })}
             ${switchField({ label: t("stack.frame"), checked: c?.frame !== false, onChange: (v) => this.set("frame", v ? undefined : false) })}
-            ${switchField({ label: t("stack.borders"), checked: c?.borders === true, onChange: (v) => this.set("borders", v || undefined) })}`,
+            ${switchField({ label: t("stack.borders"), checked: c?.borders === true, onChange: (v) => this.set("borders", v || undefined) })}
+            ${c?.frame !== false && c?.borders !== true ? switchField({ label: t("stack.side_padding"), checked: c?.side_padding !== false, onChange: (v) => this.set("side_padding", v ? undefined : false) }) : nothing}`,
         },
         {
           id: "layout",

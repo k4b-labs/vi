@@ -254,7 +254,8 @@
     "mode_min_label": "Label minimum draaiknop",
     "mode_max_label": "Label maximum draaiknop",
     "confirm": "Bevestiging",
-    "confirm_main": "Actie van hoofdknop bevestigen",
+    "confirm_main": "Schakelaar bevestigen (aan en uit)",
+    "confirm_power_hint": "De vraag voor het schakelen stel je bovenaan deze sectie in: {field}.",
     "color_pick": "Kleur kiezen",
     "color_area": "Verzadiging en helderheid",
     "color_hue": "Tint",
@@ -1409,7 +1410,8 @@
     "borders": "Geneste kaarten omlijnen (eigen achtergrond en rand)",
     "scale": "Kaarten in normale indeling verkleinen zodat ze naast elkaar passen",
     "yaml": "Stel de kaarten erin in via de code-editor (YAML).",
-    "frame": "Kader van de stapel tonen (achtergrond en rand om alle kaarten)"
+    "frame": "Kader van de stapel tonen (achtergrond en rand om alle kaarten)",
+    "side_padding": "Zijmarge van de stapel (uit = bredere kaartinhoud)"
   },
   "surface": {
     "title": "Kaartoppervlak",
@@ -2260,6 +2262,8 @@
     "guard_left": "Nog {time} tot uit",
     "guard_cancel": "Aftellen annuleren",
     "guard_cancel_ask": "Aftellen annuleren?",
+    "guard_cancel_off": "Aftellen annuleren en uitschakelen",
+    "guard_cancel_off_ask": "Aftellen annuleren en uitschakelen?",
     "guard_own": "Eigen (min)",
     "guard_start": "Starten",
     "guard_h": "{h} u",
@@ -4066,6 +4070,12 @@
     "by_auto": "automatisch",
     "ed_state_entity": "Poortstatus van een andere entiteit (optioneel)",
     "ed_state_entity_hint": "Statussen open, closed, opening, closing of on / off. Bij een andere status (sensor offline) werken de knoppen niet.",
+    "ed_glow": "Kaart gloeit bij",
+    "ed_glow_open": "Open",
+    "ed_glow_closed": "Gesloten",
+    "ed_glow_unlocked": "Ontgrendeld",
+    "ed_glow_locked": "Vergrendeld",
+    "ed_glow_hint": "Verandert alleen de gloed van de kaart. De omgekeerde gloed is uit tijdens beweging, bij een storing en bij uitval.",
     "ed_single_button": "Poort met één knop (relais)",
     "ed_single_button_hint": "Dezelfde puls opent en sluit. Openen werkt alleen bij een gesloten poort, Sluiten alleen bij een open poort en niets tijdens het bewegen.",
     "sensor_offline": "Sensor offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Pictogramkleur",
     "ed_active": "Markeren als",
     "ed_vars": "Elk veld kan gewone tekst of een HA-sjabloon zijn ({{ … }}). Variabelen: entity (entiteit van de kaart), user (naam van aangemelde gebruiker). Kleur: #hex, rgb() of een naam (orange). Markeren: true / on / 1.",
-    "ed_power": "Aan-uitknop op de kaart"
+    "ed_power": "Aan-uitknop op de kaart",
+    "ed_off_hint": "Een rij met keuze van de duur en een aftelling. De kaart schrijft duur en einde naar helpers en zet de entiteit aan; een automatisering in HA moet haar aan het einde uitzetten.",
+    "ed_off_end": "Einde (helper Datum en tijd)",
+    "ed_off_minutes": "Duur in minuten (helper Nummer, optioneel)",
+    "ed_off_name": "Naam van de rij",
+    "ed_off_confirm": "Vragen voor het annuleren van de aftelling",
+    "ed_off_cancel": "Aftellen annuleren",
+    "ed_off_cancel_off": "Schakelt de entiteit uit",
+    "ed_off_cancel_keep": "Laat deze aan"
   },
   "clock": {
     "name": "Vi – Klok",

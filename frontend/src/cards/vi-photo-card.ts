@@ -95,6 +95,10 @@ const WEATHER_ICONS: Record<string, string> = {
 const WAKE_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "mousemove"] as const;
 
 export class ViPhotoCard extends ViModeCard {
+  protected fillsPanel(): boolean {
+    return true;
+  }
+
   static getConfigElement(): HTMLElement {
     return document.createElement(PHOTO_CARD_EDITOR);
   }

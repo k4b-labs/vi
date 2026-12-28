@@ -3684,9 +3684,9 @@ export class ViHeatingCard extends ViModeCard {
     if (p.type === "label") {
       const show = p.value?.show ?? (p.label_show === "icon" ? "icon" : p.label_show === "value" || p.label_show === "text" ? "text" : "both");
       const icon = show === "text" ? 0 : this.labelSize(p) * 1.5 + 8;
-      // Koment O198: štítek jen o okraj větší než jeho text; okraj roste s velikostí textu (O222), nejméně 11 px (O274).
+      // Koment O198: štítek jen o okraj větší než jeho text; okraj roste s velikostí textu (O222), nejméně 15 px (O274, O356).
       if (fit) {
-        const side = Math.max(11, this.labelSize(p) * 0.75);
+        const side = Math.max(15, this.labelSize(p) * 0.75 + 4);
         const text = show === "icon" ? 0 : Math.max(measureText(this.labelText(p), this.labelSize(p), this, 600) + 2, p.name ? p.name.length * 7.4 : 0);
         return Math.max(24, Math.ceil((text + (text ? icon : Math.max(0, icon - 8)) + 2 * side + 2) / 2) * 2);
       }
@@ -3821,7 +3821,7 @@ export class ViHeatingCard extends ViModeCard {
       // Plný rámeček pro odsunutí, ořez a plochu; zmenšení podle obsahu se použije až na konci.
       return { id: p.id, type: p.type, x: x0, y: y0, w: wFull, h: full + grow, nodes: partNodes(p.type, p.nodes), ...(grow ? { grow } : {}), ...(dy ? { dy } : {}), ...(dx ? { dx } : {}) };
     });
-    separate(geo);
+    separate(geo, true);
     // Prázdný pruh nahoře a vlevo se ořízne (např. bez cirkulace), vzájemné polohy zůstanou. Když má
     // každá část svou polohu (uživatel rozložení upravil), neořezává se – jinak by po posunu krajní části
     // celé schéma poskočilo (připomínka 9); jen se nic nesmí dostat do záporu.
@@ -6815,7 +6815,7 @@ export class ViHeatingCard extends ViModeCard {
     const bg = this.tileBg({} as HeatPartConfig);
     const bgCls = bg.mode === "none" ? "bare" : bg.mode === "glass" ? "glass" : bg.mode === "state" && on ? "lit" : "";
     const tint = this.tileTint(bg);
-    const style = [`left:${g.x}px`, `top:${g.y}px`, `width:${g.w}px`, `height:${g.h}px`, `--vi-icon-size:${Math.round(g.h * 0.5)}px`, `font-size:${Math.round(g.h * 0.3)}px`, on && b.color ? (b.color_target === "bg" ? `background:${b.color};color:var(--vi-color-on-light, #111);--_selbg:${b.color};--_selfg:var(--vi-color-on-light, #111)` : `--_ic:${b.color}`) : "", tint, rule.style].join(";");
+    const style = [`left:${g.x}px`, `top:${g.y}px`, `width:${g.w}px`, `height:${g.h}px`, `--_bh:${g.h}px`, `--vi-icon-size:${Math.round(g.h * 0.5)}px`, `font-size:${Math.round(g.h * 0.3)}px`, on && b.color ? (b.color_target === "bg" ? `background:${b.color};color:var(--vi-color-on-light, #111);--_selbg:${b.color};--_selfg:var(--vi-color-on-light, #111)` : `--_ic:${b.color}`) : "", tint, rule.style].join(";");
     const body = html`${b.icon && show !== "text" ? html`<vi-icon .icon=${b.icon} ?on=${on}></vi-icon>` : nothing}${show === "icon" && b.icon ? nothing : html`<span>${name}</span>`}`;
     if (this.editing())
       return html`<button
@@ -8141,6 +8141,10 @@ export class ViHeatingCard extends ViModeCard {
         color: ${tv("color-text")};
         white-space: nowrap;
       }
+      /* Koment O355: samotná ikona vyplní tlačítko, ne jen jeho třetinu. */
+      .mode.sbtn > vi-icon:only-child {
+        --vi-icon-size: calc(var(--_bh, 46px) * 0.62);
+      }
       .mode.sbtn.active {
         border-color: color-mix(in srgb, ${tv("color-accent-1")} 60%, transparent);
       }
@@ -8502,7 +8506,7 @@ export class ViHeatingCard extends ViModeCard {
         min-width: 0;
       }
       .rplay.dim .rpbar > :not(.rpchips):not(.float) {
-        opacity: 0.45;
+        opacity: max(0.7, ${tv("text-dim")});
       }
       .rpbtn,
       .rpnow,
@@ -9950,6 +9954,10 @@ export class ViHeatingCard extends ViModeCard {
         --vi-icon-size: calc(var(--_ls, 16px) * 1.5);
         color: var(--_lic, inherit);
         flex: none;
+      }
+      /* Koment O356: kresba ikony má kolem sebe prázdný okraj (1/12); bez něj je obsah štítku opravdu na středu. */
+      .tlabel .licon:not(:last-child) {
+        margin-left: calc(var(--_ls, 16px) * -0.125);
       }
       .ltexts {
         display: grid;

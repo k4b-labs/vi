@@ -33,6 +33,7 @@ export const TOKEN_DEFAULTS = {
   "color-lamp": "#ffd9a6",
   /** Do čeho se míchá kov a stínidlo kreslených ikon: průhledně (tmavé styly), na světlých tmavá. */
   "icon-metal-back": "var(--vi-color-surface-base, #16181e)",
+  "icon-line": "var(--_shade, #dcdde0)",
   // Studená bílá pro „Barva světla z ikon“ (23. 11. 2026).
   "color-lamp-cool": "#dcecff",
   "color-low-base": "rgba(22, 25, 36, 0.9)",

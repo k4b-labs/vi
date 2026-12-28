@@ -254,7 +254,8 @@
     "mode_min_label": "Beschriftung Minimum des Drehreglers",
     "mode_max_label": "Beschriftung Maximum des Drehreglers",
     "confirm": "Bestätigung",
-    "confirm_main": "Bestätigung der Hauptschalter-Aktion",
+    "confirm_main": "Schalter bestätigen (Ein und Aus)",
+    "confirm_power_hint": "Die Rückfrage vor dem Schalten stellst du oben in diesem Abschnitt ein: {field}.",
     "color_pick": "Farbe wählen",
     "color_area": "Sättigung und Helligkeit",
     "color_hue": "Farbton",
@@ -1409,7 +1410,8 @@
     "borders": "Innere Karten umranden (eigener Hintergrund und Rahmen)",
     "scale": "Karten im normalen Layout verkleinern, damit sie nebeneinander passen",
     "yaml": "Die inneren Karten stellst du im Code-Editor (YAML) ein.",
-    "frame": "Rahmen des Stapels anzeigen (Hintergrund und Rand um alle Karten)"
+    "frame": "Rahmen des Stapels anzeigen (Hintergrund und Rand um alle Karten)",
+    "side_padding": "Seitlicher Innenabstand des Stapels (aus = breiterer Karteninhalt)"
   },
   "surface": {
     "title": "Kartenoberfläche",
@@ -2260,6 +2262,8 @@
     "guard_left": "Noch {time} bis zum Ausschalten",
     "guard_cancel": "Countdown abbrechen",
     "guard_cancel_ask": "Countdown abbrechen?",
+    "guard_cancel_off": "Countdown abbrechen und ausschalten",
+    "guard_cancel_off_ask": "Countdown abbrechen und ausschalten?",
     "guard_own": "Eigene (min)",
     "guard_start": "Starten",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automatisch",
     "ed_state_entity": "Torzustand aus anderer Entität (optional)",
     "ed_state_entity_hint": "Zustände open, closed, opening, closing oder on / off. Bei anderem Zustand (Sensor ausgefallen) sind die Tasten gesperrt.",
+    "ed_glow": "Karte leuchtet bei",
+    "ed_glow_open": "Offen",
+    "ed_glow_closed": "Geschlossen",
+    "ed_glow_unlocked": "Entsperrt",
+    "ed_glow_locked": "Verriegelt",
+    "ed_glow_hint": "Ändert nur das Leuchten der Karte. Umgekehrt leuchtet sie nicht bei Bewegung, Störung oder Ausfall.",
     "ed_single_button": "Tor mit einer Taste (Relais)",
     "ed_single_button_hint": "Derselbe Impuls öffnet und schließt. Öffnen geht nur bei geschlossenem Tor, Schließen nur bei offenem, während der Fahrt nichts.",
     "sensor_offline": "Sensor offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Symbolfarbe",
     "ed_active": "Hervorheben, wenn",
     "ed_vars": "Jedes Feld kann reiner Text oder ein HA-Template ({{ … }}) sein. Variablen: entity (Entität der Karte), user (Name des angemeldeten Benutzers). Farbe: #hex, rgb() oder ein Name (orange). Hervorhebung: true / on / 1.",
-    "ed_power": "Ein/Aus-Taste auf der Karte"
+    "ed_power": "Ein/Aus-Taste auf der Karte",
+    "ed_off_hint": "Eine Zeile mit Auswahl der Dauer und Countdown. Die Karte schreibt Dauer und Ende in Helfer und schaltet die Entität ein; ausschalten muss sie am Ende eine Automatisierung in HA.",
+    "ed_off_end": "Ende (Helfer Datum und Uhrzeit)",
+    "ed_off_minutes": "Dauer in Minuten (Helfer Nummer, optional)",
+    "ed_off_name": "Name der Zeile",
+    "ed_off_confirm": "Vor dem Abbrechen des Countdowns fragen",
+    "ed_off_cancel": "Abbrechen des Countdowns",
+    "ed_off_cancel_off": "Schaltet die Entität aus",
+    "ed_off_cancel_keep": "Lässt sie an"
   },
   "clock": {
     "name": "Vi – Uhr",

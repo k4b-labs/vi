@@ -142,7 +142,7 @@ export class ViTimerCard extends ViModeCard {
   /** Vypínač: spustit (i pokračovat po pauze) / pozastavit. */
   protected async togglePower(): Promise<void> {
     const id = this.tc.entity;
-    if (!id) return;
+    if (!id || !(await this.confirmPower(this.st()?.state === "active" ? "turn_off" : "turn_on"))) return;
     await this.callService("timer", this.st()?.state === "active" ? "pause" : "start", { entity_id: id });
   }
 

@@ -95,3 +95,90 @@ export function guardScroll(el: HTMLElement): void {
     true,
   );
 }
+
+/** Jak daleko (podíl šířky, nejméně px) musí prst dojet, aby se stránka přepnula; kratší tah se vrátí. */
+export const SWIPE_PART = 0.22;
+export const SWIPE_MIN = 56;
+const swipes = new WeakMap<HTMLElement, { id: number; x: number; y: number; dx: number; drag: boolean }>();
+const swiped = new WeakSet<HTMLElement>();
+
+/**
+ * Přepnutí stránky přetažením do strany (měsíc v Kalendáři, koment O354). Stejná ochrana jako u pásů: jen prst
+ * nebo pero, zřetelně vodorovný tah, ne při rolování stránky; po tažení se neklikne na den pod prstem.
+ * Prvek potřebuje touch-action: pan-y. `onStep`: 1 = další (tah doleva), -1 = předchozí.
+ */
+export function swipePages(onStep: (n: 1 | -1) => void) {
+  const el = (e: Event) => e.currentTarget as HTMLElement;
+  const still = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const slide = (t: HTMLElement, from: number) => {
+    t.style.transform = "";
+    if (!still()) t.animate?.([{ transform: `translateX(${from}px)` }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+  };
+  const cancel = (e: PointerEvent) => {
+    const g = swipes.get(el(e));
+    if (!g || g.id !== e.pointerId) return;
+    swipes.delete(el(e));
+    if (g.drag) slide(el(e), g.dx);
+  };
+  return {
+    down: (e: PointerEvent) => {
+      const t = el(e);
+      swiped.delete(t);
+      // Druhý prst (přiblížení stránky) tah zruší.
+      const g = swipes.get(t);
+      if (g) {
+        swipes.delete(t);
+        if (g.drag) slide(t, g.dx);
+        return;
+      }
+      if (e.pointerType === "mouse" || pageScrolledWithin(450)) return;
+      swipes.set(t, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, drag: false });
+    },
+    move: (e: PointerEvent) => {
+      const t = el(e);
+      const g = swipes.get(t);
+      if (!g || g.id !== e.pointerId) return;
+      if (!g.drag) {
+        const dx = Math.abs(e.clientX - g.x);
+        const dy = Math.abs(e.clientY - g.y);
+        if (pageScrolledWithin(100)) swipes.delete(t);
+        else if (dx >= TOUCH_SLOP && dx > dy * 1.5) {
+          g.drag = true;
+          g.x = e.clientX; // bez poskočení o práh
+          try {
+            t.setPointerCapture(e.pointerId);
+          } catch {
+            /* tažení funguje i bez zachycení */
+          }
+        } else if (dy >= TOUCH_SLOP / 2 && dy * 1.5 >= dx) swipes.delete(t);
+        return;
+      }
+      g.dx = e.clientX - g.x;
+      if (!still()) t.style.transform = `translateX(${Math.round(g.dx)}px)`;
+    },
+    up: (e: PointerEvent) => {
+      const t = el(e);
+      const g = swipes.get(t);
+      if (!g || g.id !== e.pointerId) return;
+      if (!g.drag) {
+        swipes.delete(t);
+        return;
+      }
+      swiped.add(t);
+      if (Math.abs(g.dx) < Math.max(SWIPE_MIN, t.clientWidth * SWIPE_PART)) return cancel(e);
+      swipes.delete(t);
+      const n = g.dx < 0 ? 1 : -1;
+      onStep(n);
+      slide(t, n * t.clientWidth * 0.4);
+    },
+    cancel,
+    click: {
+      capture: true,
+      handleEvent: (e: Event) => {
+        if (!swiped.delete(el(e))) return;
+        e.stopPropagation();
+        e.preventDefault();
+      },
+    },
+  };
+}

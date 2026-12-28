@@ -109,11 +109,11 @@ export const HUE_CEILING: IconDef[] = [
 
   // ---------- válcová stropní ----------
   // Infuse: nízký bílý válec, svítící prstenec kolem bílého středového kotouče, svítí i nahoru.
-  def("hue-infuse", "Infuse ceiling lamp", "mdi:ceiling-light", ["hue:infuse"], () =>
+  def("hue-infuse", "Infuse ceiling lamp", "mdi:ceiling-light", ["hue:infuse", "hue:ceiling-infuse"], () =>
     round({ fy: 21, rx: 18, ry: 6, h: 5, inset: 1, disc: 9, up: true }),
   ),
   // Xamento: menší a vyšší válec do koupelny, kovový středový kotouč.
-  def("hue-xamento", "Xamento ceiling lamp", "mdi:ceiling-light", ["hue:xamento"], () =>
+  def("hue-xamento", "Xamento ceiling lamp", "mdi:ceiling-light", ["hue:xamento", "hue:ceiling-xamento"], () =>
     round({ fy: 22, rx: 15, ry: 5.2, h: 7, inset: 1, disc: 6.5, metalDisc: true, up: true }),
   ),
   // Enrave: černý prstenec kolem bílého čela, svítí dolů i ke stropu.
@@ -121,15 +121,15 @@ export const HUE_CEILING: IconDef[] = [
     round({ fy: 22, rx: 18, ry: 6, h: 6, inset: 1.4, dark: true, up: true }),
   ),
   // Devere: bílý válec se zaobleným okrajem, světlo dolů i do stran.
-  def("hue-devere", "Devere ceiling lamp", "mdi:ceiling-light", ["hue:devere"], () =>
+  def("hue-devere", "Devere ceiling lamp", "mdi:ceiling-light", ["hue:devere", "hue:ceiling-devere"], () =>
     round({ fy: 23, rx: 16, ry: 5.5, h: 8, inset: 0.8, up: true }),
   ),
   // Fair (strop): bílý válec s matným svítícím pláštěm.
-  def("hue-fair-ceiling", "Fair ceiling light", "mdi:ceiling-light", ["hue:fair-ceiling"], () => svg`
+  def("hue-fair-ceiling", "Fair ceiling light", "mdi:ceiling-light", ["hue:fair-ceiling", "hue:ceiling-fair"], () => svg`
     ${round({ fy: 25, rx: 14, ry: 5, h: 11, inset: 1 })}
     <path class="shade-lit" d="${band(14, 5, 16.5, 22.5)}" style="fill: var(--_light)" opacity="0.6" />`),
   // Still: černá mělká mísa, světlo ze středu dolů a z okraje ke stropu.
-  def("hue-still", "Still ceiling light", "mdi:ceiling-light", ["hue:still"], () => svg`
+  def("hue-still", "Still ceiling light", "mdi:ceiling-light", ["hue:still", "hue:ceiling-still"], () => svg`
     <ellipse class="halo" cx="24" cy="13" rx="25" ry="10" fill="url(#h)" />
     <path class="beam" d="M18 23 H30 L38 47 H10 Z" fill="url(#b)" />
     <path d="M4 14 A20 4 0 0 1 44 14 Q41 23 32 23.6 H16 Q7 23 4 14 Z" style="fill: var(--_dark)" />
@@ -139,9 +139,9 @@ export const HUE_CEILING: IconDef[] = [
 
   // ---------- panely ----------
   // Aurelle: tenký panel s tmavým rámečkem (obdélník, čtverec, kruh).
-  def("hue-aurelle", "Aurelle panel (rectangle)", "mdi:ceiling-light", ["hue:aurelle", "hue:aurelle-rectangle"], () => panel(RECT, 1.6, 0.07, true)),
+  def("hue-aurelle", "Aurelle panel (rectangle)", "mdi:ceiling-light", ["hue:aurelle", "hue:aurelle-rectangle", "hue:ceiling-aurelle", "hue:ceiling-aurelle-rect"], () => panel(RECT, 1.6, 0.07, true)),
   def("hue-aurelle-square", "Aurelle panel (square)", "mdi:ceiling-light", ["hue:aurelle-square"], () => panel(SQUARE, 1.6, 0.08, true)),
-  def("hue-aurelle-round", "Aurelle panel (round)", "mdi:ceiling-light", ["hue:aurelle-round"], () =>
+  def("hue-aurelle-round", "Aurelle panel (round)", "mdi:ceiling-light", ["hue:aurelle-round", "hue:ceiling-aurelle-circle"], () =>
     round({ fy: 20, rx: 19, ry: 6.5, h: 1.8, inset: 1.6, dark: true }),
   ),
   // Surimu: panel se širším bílým rámem, barevný (obdélník, čtverec, kruh).

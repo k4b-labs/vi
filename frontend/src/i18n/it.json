@@ -254,7 +254,8 @@
     "mode_min_label": "Etichetta del minimo",
     "mode_max_label": "Etichetta del massimo",
     "confirm": "Conferma",
-    "confirm_main": "Conferma azione del pulsante principale",
+    "confirm_main": "Conferma dell’interruttore (accensione e spegnimento)",
+    "confirm_power_hint": "La domanda prima della commutazione si imposta in alto in questa sezione: {field}.",
     "color_pick": "Scegli colore",
     "color_area": "Saturazione e luminosità",
     "color_hue": "Tonalità",
@@ -1409,7 +1410,8 @@
     "borders": "Contorna le schede interne (sfondo e bordo propri)",
     "scale": "Riduci le schede nel layout normale perché stiano affiancate",
     "yaml": "Imposta le schede interne nell'editor di codice (YAML).",
-    "frame": "Mostra la cornice del gruppo (sfondo e bordo intorno a tutte le schede)"
+    "frame": "Mostra la cornice del gruppo (sfondo e bordo intorno a tutte le schede)",
+    "side_padding": "Margine laterale del gruppo (disattivato = contenuto più largo)"
   },
   "surface": {
     "title": "Superficie della scheda",
@@ -2260,6 +2262,8 @@
     "guard_left": "Spegnimento tra {time}",
     "guard_cancel": "Annulla conto alla rovescia",
     "guard_cancel_ask": "Annullare il conto alla rovescia?",
+    "guard_cancel_off": "Annulla conto alla rovescia e spegni",
+    "guard_cancel_off_ask": "Annullare il conto alla rovescia e spegnere?",
     "guard_own": "Personalizzato (min)",
     "guard_start": "Avvia",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automaticamente",
     "ed_state_entity": "Stato del cancello da un’altra entità (facoltativo)",
     "ed_state_entity_hint": "Stati open, closed, opening, closing oppure on / off. Con un altro stato (sensore offline) i pulsanti non si possono premere.",
+    "ed_glow": "La scheda si illumina quando è",
+    "ed_glow_open": "Aperto",
+    "ed_glow_closed": "Chiuso",
+    "ed_glow_unlocked": "Sbloccato",
+    "ed_glow_locked": "Bloccato",
+    "ed_glow_hint": "Cambia solo il bagliore della scheda. Il bagliore invertito è spento in movimento, in caso di guasto o se non disponibile.",
     "ed_single_button": "Cancello a un solo pulsante (relè)",
     "ed_single_button_hint": "Lo stesso impulso apre e chiude. Apri funziona solo a cancello chiuso, Chiudi solo a cancello aperto, nulla durante il movimento.",
     "sensor_offline": "Sensore offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Colore dell'icona",
     "ed_active": "Evidenzia quando",
     "ed_vars": "Ogni campo può essere testo semplice o un template di HA ({{ … }}). Variabili: entity (entità della scheda), user (nome dell'utente connesso). Colore: #hex, rgb() o un nome (orange). Evidenziazione: true / on / 1.",
-    "ed_power": "Pulsante di accensione sulla scheda"
+    "ed_power": "Pulsante di accensione sulla scheda",
+    "ed_off_hint": "Una riga con scelta della durata e conto alla rovescia. La scheda scrive durata e fine negli aiutanti e accende l'entità; alla fine deve spegnerla un'automazione di HA.",
+    "ed_off_end": "Fine (aiutante Data e ora)",
+    "ed_off_minutes": "Durata in minuti (aiutante Numero, facoltativo)",
+    "ed_off_name": "Nome della riga",
+    "ed_off_confirm": "Chiedi prima di annullare il conto alla rovescia",
+    "ed_off_cancel": "Annullamento del conto alla rovescia",
+    "ed_off_cancel_off": "Spegne l’entità",
+    "ed_off_cancel_keep": "La lascia accesa"
   },
   "clock": {
     "name": "Vi – Orologio",

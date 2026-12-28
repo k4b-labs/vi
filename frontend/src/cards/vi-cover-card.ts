@@ -243,7 +243,7 @@ export class ViCoverCard extends ViModeCard {
   private rowPreview: Record<string, number> = {};
 
   /** Rolety seznamu: členové skupiny + covers; bez skupiny je první hlavní roleta (každá jde ovládat zvlášť). */
-  private members(): CoverMember[] {
+  protected members(): CoverMember[] {
     const c = this.cc;
     const g = this.stateOf(c.entity)?.attributes?.entity_id;
     const list = coverMembers(g, c);

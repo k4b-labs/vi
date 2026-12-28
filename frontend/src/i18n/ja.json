@@ -254,7 +254,8 @@
     "mode_min_label": "ダイヤル最小値のラベル",
     "mode_max_label": "ダイヤル最大値のラベル",
     "confirm": "確認",
-    "confirm_main": "メインボタン操作の確認",
+    "confirm_main": "スイッチの確認(オン・オフ)",
+    "confirm_power_hint": "切り替え前の確認は、このセクションの上部で設定します: {field}",
     "color_pick": "色を選択",
     "color_area": "彩度と明るさ",
     "color_hue": "色相",
@@ -1409,7 +1410,8 @@
     "borders": "内側のカードに枠（独自の背景と縁）",
     "scale": "通常レイアウトのカードを縮小して横に収める",
     "yaml": "内側のカードはコードエディター (YAML) で設定します。",
-    "frame": "スタックの枠を表示（全カードを囲む背景と縁）"
+    "frame": "スタックの枠を表示（全カードを囲む背景と縁）",
+    "side_padding": "スタックの左右の余白（オフ＝カードの内容が広くなる）"
   },
   "surface": {
     "title": "カードの表面",
@@ -2260,6 +2262,8 @@
     "guard_left": "オフまで残り {time}",
     "guard_cancel": "カウントダウンを中止",
     "guard_cancel_ask": "カウントダウンを中止しますか？",
+    "guard_cancel_off": "カウントダウンを中止してオフ",
+    "guard_cancel_off_ask": "カウントダウンを中止してオフにしますか？",
     "guard_own": "カスタム（分）",
     "guard_start": "開始",
     "guard_h": "{h} 時間",
@@ -4066,6 +4070,12 @@
     "by_auto": "自動",
     "ed_state_entity": "別のエンティティからの扉の状態(任意)",
     "ed_state_entity_hint": "状態は open、closed、opening、closing、または on / off。それ以外(センサーがオフライン)のときはボタンを押せません。",
+    "ed_glow": "カードが光る状態",
+    "ed_glow_open": "開",
+    "ed_glow_closed": "閉",
+    "ed_glow_unlocked": "解錠",
+    "ed_glow_locked": "施錠",
+    "ed_glow_hint": "カードの光だけが変わります。反転時は、動作中・故障・利用不可のときは光りません。",
     "ed_single_button": "ボタン1つの扉(リレー)",
     "ed_single_button_hint": "同じパルスで開閉します。「開く」は閉まっているとき、「閉じる」は開いているときだけ押せ、動作中は押せません。",
     "sensor_offline": "センサーがオフライン"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "アイコンの色",
     "ed_active": "強調する条件",
     "ed_vars": "各欄には通常のテキストか HA テンプレート ({{ … }}) を入力できます。変数: entity（カードのエンティティ）、user（サインイン中のユーザー名）。色: #hex、rgb()、色名 (orange)。強調: true / on / 1。",
-    "ed_power": "カード上の電源ボタン"
+    "ed_power": "カード上の電源ボタン",
+    "ed_off_hint": "時間の選択とカウントダウンの行です。カードは時間と終了時刻をヘルパーに書き込み、エンティティをオンにします。終了時にオフにするには HA のオートメーションが必要です。",
+    "ed_off_end": "終了時刻（日時ヘルパー）",
+    "ed_off_minutes": "時間（分、数値ヘルパー、任意）",
+    "ed_off_name": "行の名前",
+    "ed_off_confirm": "カウントダウンの取り消し前に確認",
+    "ed_off_cancel": "カウントダウンの中止",
+    "ed_off_cancel_off": "エンティティをオフにする",
+    "ed_off_cancel_keep": "オンのままにする"
   },
   "clock": {
     "name": "Vi – 時計",

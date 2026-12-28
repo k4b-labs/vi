@@ -2,16 +2,13 @@
 // Nový sdílený díl: žádný dosavadní neumí zámek hlídaný integrací. Stav drží integrace Vi
 // (custom_components/vi/tvguard.py), karta ho odebírá (vi/tv/subscribe) a jen ukazuje a mění.
 // Vzhled z hotových dílů: řádek .lt-menu (Další… / efekty Světla), přepínač renderPowerSwitch,
-// plovoucí seznam délek renderFloat + renderPresets (časovač vypnutí, Boost Rekuperace),
-// odpočet timerText (karta Entity), proužek zbývajícího času jako Boost Rekuperace.
+// řádek Vypnout za s plovoucím seznamem délek a odpočtem je sdílený díl parts/off-timer.ts.
 import { keepSubscribed } from "../core/keep-subscribed";
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../core/types";
 import { recall, remember } from "../core/last-data";
-import { closeFloat, floatSupported, renderFloat, toggleFloat } from "./floating";
-import { renderPresets } from "./presets";
+import { OFF_TIMER_TIMES, minutesText, offTimes, renderOffTimer } from "./off-timer";
 import { renderPowerSwitch, type PowerSwitchOptions } from "./switch";
-import { timerText } from "../cards/vi-entities-card";
 import { stateText, tv } from "../tokens/tokens";
 
 export interface TvGuardConfig {
@@ -38,20 +35,11 @@ export interface TvGuardState {
   can_timer: boolean;
 }
 
-export const TV_GUARD_TIMES = [30, 60, 90, 120];
+export { minutesText };
+export const TV_GUARD_TIMES = OFF_TIMER_TIMES;
 
 export function guardTimes(c: TvGuardConfig | undefined): number[] {
-  const t = Array.isArray(c?.times) ? c!.times.map(Number).filter((x) => Number.isFinite(x) && x > 0 && x <= 720) : [];
-  return t.length ? t.slice(0, 8) : TV_GUARD_TIMES;
-}
-
-/** Délka „1 h 30 min“ / „45 min“. */
-export function minutesText(m: number, t: (k: string, v?: Record<string, string>) => string): string {
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  if (h && r) return t("audio.guard_hm", { h: String(h), m: String(r) });
-  if (h) return t("audio.guard_h", { h: String(h) });
-  return t("audio.guard_m", { m: String(r) });
+  return offTimes(c?.times);
 }
 
 /** Odběr stavu z integrace pro jeden přehrávač; při změně zavolá onChange. */
@@ -138,8 +126,6 @@ export function renderTvGuard(o: TvGuardOptions): TemplateResult | typeof nothin
   const confirm = cfg.confirm !== false;
   const lockAfter = cfg.lock_after ?? !!cfg.lock;
   const base = o.remote ? { remote: o.remote } : {};
-  const left = link.left();
-  const running = left > 0;
 
   const toggleLock = async () => {
     const next = !s.locked;
@@ -147,7 +133,6 @@ export function renderTvGuard(o: TvGuardOptions): TemplateResult | typeof nothin
     await link.set(o.hass, { ...base, locked: next });
   };
   const start = async (m: number) => {
-    if (floatSupported) closeFloat(o.host, o.id);
     if (!m || m <= 0) {
       if (confirm && !(await o.ask(t("audio.guard_cancel_ask")))) return;
       await link.set(o.hass, { ...base, minutes: 0 });
@@ -156,7 +141,6 @@ export function renderTvGuard(o: TvGuardOptions): TemplateResult | typeof nothin
     await link.set(o.hass, { ...base, minutes: Math.round(m), lock_after: lockAfter });
   };
 
-  const times = guardTimes(cfg);
   const lockRow = cfg.lock
     ? html`<div class="lt-menu tvg-row tvg-lock ${s.locked ? "locked" : ""}">
         <vi-icon .icon=${s.locked ? "mdi:lock" : "mdi:lock-open-variant-outline"} still></vi-icon>
@@ -168,46 +152,21 @@ export function renderTvGuard(o: TvGuardOptions): TemplateResult | typeof nothin
       </div>`
     : nothing;
 
-  const timeText = running ? timerText(left) : t("audio.guard_idle");
-  const total = Math.max(left, (s.minutes || 0) * 60);
-  const bar = running
-    ? html`<div class="tvg-bar" role="progressbar" aria-label=${t("audio.guard_left", { time: timeText })} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round((left / total) * 100)}>
-        <i style=${`width:${Math.min(100, (left / total) * 100).toFixed(1)}%`}></i>
-      </div>`
-    : nothing;
-  const canTimer = s.can_timer && (!cfg.lock || s.can_edit);
-  const timerRow = cfg.timer
-    ? canTimer && floatSupported
-      ? html`<button type="button" class="lt-menu tvg-row tvg-timer ${running ? "run" : ""}" aria-haspopup="dialog" @click=${(e: Event) => toggleFloat(e.currentTarget as HTMLElement, o.id)}>
-            <vi-icon .icon=${"mdi:timer-sand"} still></vi-icon><span>${t("audio.guard_timer")}</span><b>${timeText}</b><span class="lt-chev" aria-hidden="true">›</span>
-          </button>
-          ${renderFloat({
-            id: o.id,
-            label: t("audio.guard_timer"),
-            content: html`${renderPresets({
-                items: [
-                  ...times.map((m) => ({ name: minutesText(m, t), value: m, valueText: "" })),
-                  ...(running ? [{ name: t("audio.guard_cancel"), value: 0, valueText: "" }] : []),
-                ],
-                activeIndex: running ? times.indexOf(s.minutes) : -1,
-                label: t("audio.guard_timer"),
-                onSelect: (it) => void start(Number(it.value)),
-              })}
-              <form class="tvg-own" @submit=${(e: Event) => {
-                e.preventDefault();
-                const v = Number(((e.currentTarget as HTMLFormElement).elements.namedItem("m") as HTMLInputElement).value);
-                if (Number.isFinite(v) && v > 0) void start(Math.min(720, v));
-              }}>
-                <input name="m" type="number" inputmode="numeric" min="1" max="720" placeholder=${t("audio.guard_own")} aria-label=${t("audio.guard_own")} />
-                <button type="submit" class="eqc on">${t("audio.guard_start")}</button>
-              </form>`,
-          })}`
-      : html`<div class="lt-menu tvg-row tvg-timer ro ${running ? "run" : ""}">
-          <vi-icon .icon=${"mdi:timer-sand"} still></vi-icon><span>${t("audio.guard_timer")}</span><b>${timeText}</b>
-        </div>`
-    : nothing;
+  const timer = cfg.timer
+    ? renderOffTimer({
+        host: o.host,
+        id: o.id,
+        t,
+        label: t("audio.guard_timer"),
+        left: link.left(),
+        minutes: s.minutes,
+        times: guardTimes(cfg),
+        canEdit: s.can_timer && (!cfg.lock || s.can_edit),
+        onPick: (m) => void start(m),
+      })
+    : undefined;
 
-  return html`<div class="tvguard" part="tv-guard">${lockRow}${timerRow}${bar}</div>`;
+  return html`<div class="tvguard" part="tv-guard">${lockRow}${timer?.row ?? nothing}${timer?.bar ?? nothing}</div>`;
 }
 
 /** Styly dílu (karta je přidá ke svým). */
@@ -309,5 +268,18 @@ export const tvGuardStyles = css`
     background: ${tv("color-panel")};
     color: ${tv("color-text")};
     font: inherit;
+  }
+  /* Spustit: stejné ve všech kartách (styl .eqc má jen Média). */
+  .tvg-own button.eqc.on {
+    min-height: ${tv("size-touch")};
+    padding: 0 ${tv("space-row")};
+    border: ${tv("border-width")} solid transparent;
+    border-radius: ${tv("radius-preset")};
+    background: var(--vi-color-selected, ${tv("color-light")});
+    color: var(--vi-color-on-selected, ${tv("color-on-light")});
+    font: inherit;
+    font-size: ${tv("font-size-small")};
+    font-weight: ${tv("font-weight-label")};
+    cursor: pointer;
   }
 `;

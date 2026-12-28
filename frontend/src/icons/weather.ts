@@ -19,7 +19,7 @@ const flake = (x: number, y: number, cls = "") => `<g class="wfall ${cls}"><circ
 const hail = (x: number, y: number, cls = "") => `<g class="wfall ${cls}"><circle cx="${x}" cy="${y}" r="2.6" style="fill: var(--_cold)"/></g>`;
 const BOLT = `<path class="wflash" d="M25.5 27 L18 39 H23.5 L21 47 L31.5 34 H25.5 L29 27 Z" style="fill: var(--_heat)"/>`;
 const bar = (x: number, y: number, w: number) => `<rect x="${x}" y="${y}" width="${w}" height="3.2" rx="1.6" fill="url(#s)"/>`;
-const wind = (d: string) => `<path d="${d}" style="stroke: var(--_shade); stroke-width: 3.4; stroke-linecap: round; fill: none"/>`;
+const wind = (d: string) => `<path d="${d}" style="stroke: var(--vi-icon-line, var(--_shade)); stroke-width: 3.4; stroke-linecap: round; fill: none"/>`;
 
 const W = (id: string, mdi: string, s: string): IconDef => ({ id: `weather-${id}`, group: "weather", mdi, draw: draw(s) });
 

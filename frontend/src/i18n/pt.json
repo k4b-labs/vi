@@ -254,7 +254,8 @@
     "mode_min_label": "Rótulo do mínimo",
     "mode_max_label": "Rótulo do máximo",
     "confirm": "Confirmação",
-    "confirm_main": "Confirmar ação do botão principal",
+    "confirm_main": "Confirmar o interruptor (ligar e desligar)",
+    "confirm_power_hint": "A pergunta antes de comutar define-se no topo desta secção: {field}.",
     "color_pick": "Escolher cor",
     "color_area": "Saturação e brilho",
     "color_hue": "Matiz",
@@ -1409,7 +1410,8 @@
     "borders": "Contornar cartões interiores (fundo e margem próprios)",
     "scale": "Reduzir os cartões em disposição normal para caberem lado a lado",
     "yaml": "Defina os cartões interiores no editor de código (YAML).",
-    "frame": "Mostrar a moldura do grupo (fundo e margem à volta de todos os cartões)"
+    "frame": "Mostrar a moldura do grupo (fundo e margem à volta de todos os cartões)",
+    "side_padding": "Margem lateral do grupo (desligada = conteúdo mais largo)"
   },
   "surface": {
     "title": "Superfície do cartão",
@@ -2260,6 +2262,8 @@
     "guard_left": "faltam {time} para desligar",
     "guard_cancel": "Cancelar contagem",
     "guard_cancel_ask": "Cancelar a contagem decrescente?",
+    "guard_cancel_off": "Cancelar contagem e desligar",
+    "guard_cancel_off_ask": "Cancelar a contagem decrescente e desligar?",
     "guard_own": "Personalizado (min)",
     "guard_start": "Iniciar",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automaticamente",
     "ed_state_entity": "Estado do portão de outra entidade (opcional)",
     "ed_state_entity_hint": "Estados open, closed, opening, closing ou on / off. Com outro estado (sensor offline) os botões não podem ser premidos.",
+    "ed_glow": "O cartão brilha quando está",
+    "ed_glow_open": "Aberto",
+    "ed_glow_closed": "Fechado",
+    "ed_glow_unlocked": "Desbloqueado",
+    "ed_glow_locked": "Trancado",
+    "ed_glow_hint": "Muda apenas o brilho do cartão. O brilho invertido apaga-se em movimento, em avaria ou sem ligação.",
     "ed_single_button": "Portão de um só botão (relé)",
     "ed_single_button_hint": "O mesmo impulso abre e fecha. Abrir só funciona com o portão fechado, Fechar só com o portão aberto e nada durante o movimento.",
     "sensor_offline": "Sensor offline"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Cor do ícone",
     "ed_active": "Destacar quando",
     "ed_vars": "Cada campo pode ser texto simples ou um modelo do HA ({{ … }}). Variáveis: entity (a entidade do cartão), user (nome do utilizador com sessão iniciada). Cor: #hex, rgb() ou um nome (orange). Destaque: true / on / 1.",
-    "ed_power": "Botão ligar/desligar no cartão"
+    "ed_power": "Botão ligar/desligar no cartão",
+    "ed_off_hint": "Uma linha com escolha da duração e contagem decrescente. O cartão grava a duração e o fim em auxiliares e liga a entidade; uma automação do HA tem de a desligar no fim.",
+    "ed_off_end": "Fim (auxiliar Data e hora)",
+    "ed_off_minutes": "Duração em minutos (auxiliar Número, opcional)",
+    "ed_off_name": "Nome da linha",
+    "ed_off_confirm": "Perguntar antes de cancelar a contagem",
+    "ed_off_cancel": "Ao cancelar a contagem",
+    "ed_off_cancel_off": "Desliga a entidade",
+    "ed_off_cancel_keep": "Mantém ligada"
   },
   "clock": {
     "name": "Vi – Relógio",

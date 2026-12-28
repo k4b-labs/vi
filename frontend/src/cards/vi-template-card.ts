@@ -2,15 +2,33 @@
 // ze šablon HA (jako Mushroom template), „aktivní“ podle šablony, k tomu vše ze sdílené kostry ViModeCard (hodnoty,
 // předvolby, posuvník, štítky, ťuknutí a podržení, podoby). Šablony vykresluje server (sdílený díl core/templates.ts).
 // Proměnné šablon: entity (entita karty), user (jméno uživatele), config.
-import { css } from "lit";
-import { ViModeCard, blockItems, cardBlocks, type CardBlock, type ModeCardConfig } from "./vi-mode-card";
+import { css, html, nothing } from "lit";
+import { ViModeCard, blockItems, cardBlocks, type CardBlock, type CardSection, type ModeCardConfig } from "./vi-mode-card";
 import type { HomeAssistant } from "../core/types";
 import { autoColumns, withWidth, type EntityStatus } from "../core/card-base";
 import type { ActionItem, ResolvedItem } from "../core/entity-actions";
 import { TemplateWatch, isTemplate, truthy } from "../core/templates";
+import { OFF_TIMER_MAX, OFF_TIMER_NEVER, offTimerNever, offTimes, renderOffTimer } from "../parts/off-timer";
+import { tvGuardStyles } from "../parts/tv-guard";
 
 export const TEMPLATE_CARD_TYPE = "vi-template-card";
 export const TEMPLATE_CARD_EDITOR = "vi-template-card-editor";
+
+/** Vypnout za (parts/off-timer.ts): karta zapíše délku a konec do pomocníků a zapne entitu, vypnutí dělá automatizace v HA. */
+export interface OffTimerConfig {
+  /** Pomocník Datum a čas s koncem odpočtu (input_datetime s datem i časem). */
+  end?: string;
+  /** Pomocník Číslo s délkou v minutách (nepovinný). */
+  minutes?: string;
+  /** Délky v nabídce v minutách (výchozí 30, 60, 90, 120). */
+  times?: number[];
+  /** Název řádku (výchozí Vypnout za). */
+  name?: string;
+  /** Ptát se před zrušením odpočtu (výchozí ano). */
+  confirm?: boolean;
+  /** Co udělá zrušení odpočtu: `off` entitu vypne (výchozí), `keep` ji nechá zapnutou bez odpočtu. */
+  cancel?: "off" | "keep";
+}
 
 export interface TemplateCardConfig extends ModeCardConfig {
   /** Hlavní text (název). */
@@ -23,6 +41,8 @@ export interface TemplateCardConfig extends ModeCardConfig {
   icon_color?: string;
   /** Karta „svítí“ (šablona: true / on / 1); bez ní podle stavu entity. */
   active?: string;
+  /** Řádek Vypnout za s výběrem délky a odpočtem (jen s entitou, která jde zapnout). */
+  off_timer?: OffTimerConfig;
 }
 
 /** Barva z výsledku šablony: #hex, rgb()/hsl(), var(), název CSS barvy; jinak nic. */
@@ -51,9 +71,84 @@ export class ViTemplateCard extends ViModeCard {
     return "";
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    // Odpočet Vypnout za běží po sekundách; jindy se karta zbytečně nepřekresluje.
+    this.tick = window.setInterval(() => {
+      if (!this.offLeft() && !this.offRan) return;
+      this.offRan = this.offLeft() > 0;
+      this.requestUpdate();
+    }, 1000);
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.clearInterval(this.tick);
     this.tpl.clear();
+  }
+
+  private tick?: number;
+  private offRan = false;
+
+  /** Zbývající sekundy odpočtu; 0 = neběží (vypnutá entita nebo konec v minulosti). */
+  private offLeft(now = Date.now()): number {
+    const { entity, off_timer: o } = this.tc;
+    if (!entity || !o?.end || this.hass?.states?.[entity]?.state !== "on") return 0;
+    const end = Number(this.hass?.states?.[o.end]?.attributes?.timestamp) * 1000;
+    if (offTimerNever(end / 1000)) return 0;
+    return end > now ? Math.ceil((end - now) / 1000) : 0;
+  }
+
+  private async pickOff(m: number): Promise<void> {
+    const { entity, off_timer: o } = this.tc;
+    if (!entity || !o?.end) return;
+    const domain = entity.split(".")[0];
+    if (m <= 0) {
+      const keep = o.cancel === "keep";
+      if (o.confirm !== false && !(await this.confirm.ask(this.t(keep ? "audio.guard_cancel_ask" : "audio.guard_cancel_off_ask")))) return;
+      if (!keep) {
+        await this.callService(domain, "turn_off", { entity_id: entity });
+        return;
+      }
+      // Jen zrušit odpočet, entita zůstane zapnutá (stejně jako u Televize).
+      await this.callService("input_datetime", "set_datetime", { entity_id: o.end, timestamp: OFF_TIMER_NEVER });
+      return;
+    }
+    // Odpočet entitu zapne: platí i potvrzení zapnutí u karty (koment O362).
+    if (this.hass?.states?.[entity]?.state !== "on" && !(await this.confirmPower("turn_on"))) return;
+    const min = Math.max(1, Math.round(m));
+    // Nejdřív délka a konec, pak zapnout: automatizace v HA už najde správné hodnoty.
+    if (o.minutes && !(await this.callService("input_number", "set_value", { entity_id: o.minutes, value: min }))) return;
+    if (!(await this.callService("input_datetime", "set_datetime", { entity_id: o.end, timestamp: Math.floor(Date.now() / 1000) + min * 60 }))) return;
+    if (this.hass?.states?.[entity]?.state !== "on") await this.callService(domain, "turn_on", { entity_id: entity });
+  }
+
+  protected extraPart(p: CardSection): unknown {
+    if (p !== "offtimer") return super.extraPart(p);
+    const { entity, off_timer: o, layout } = this.tc;
+    const st = entity ? this.hass?.states?.[entity] : undefined;
+    // Pomocník jen s časem (bez data) nejde použít: konec by neplatil jednou, ale každý den.
+    if (!st || !o?.end || !this.hass?.states?.[o.end] || this.hass.states[o.end].attributes?.has_date === false || layout === "compact") return nothing;
+    const num = o.minutes ? this.hass.states[o.minutes] : undefined;
+    const max = Math.min(OFF_TIMER_MAX, Number(num?.attributes?.max) || OFF_TIMER_MAX);
+    const { row, bar } = renderOffTimer({
+      host: this,
+      id: "tp-off",
+      t: (k, v) => this.t(k, v),
+      label: o.name || this.t("audio.guard_timer"),
+      left: this.offLeft(),
+      cancelLabel: o.cancel === "keep" ? undefined : this.t("audio.guard_cancel_off"),
+      minutes: Number(num?.state) || 0,
+      times: offTimes(o.times, max),
+      max,
+      canEdit: st.state !== "unavailable" && !this.controlDenied(),
+      onPick: (m) => void this.pickOff(m),
+    });
+    return html`<div class="tvguard" part="off-timer">${row}${bar}</div>`;
+  }
+
+  protected sectionDefaults(classicDial: boolean, verticalDial: boolean): CardSection[] {
+    return ["offtimer", ...super.sectionDefaults(classicDial, verticalDial)];
   }
 
   private vars(): Record<string, unknown> {
@@ -152,6 +247,7 @@ export class ViTemplateCard extends ViModeCard {
 
   static styles = [
     ...ViModeCard.styles,
+    tvGuardStyles,
     css`
       :host {
         display: block;

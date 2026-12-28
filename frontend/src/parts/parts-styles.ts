@@ -3220,11 +3220,19 @@ export const partsStyles = css`
     flex: none;
     --vi-icon-size: calc(var(--vi-size-tile-minimal, ${tv("size-tile")}) * 0.5);
   }
+  /* Ikona bez kresby Vi (ikona HA nebo jiné sady) svítí aspoň barvou žárovky (koment O361). */
+  .card.min .mpart.on .mpicon {
+    --vi-icon-plain-color: var(--_state);
+  }
   .card.min .mpname,
   .card.min .mpval {
     font-size: ${tv("font-size-small")};
     color: ${tv("color-text-muted")};
     white-space: nowrap;
+  }
+  /* Zapnutá karta: názvy a hodnoty leží přímo v barevné záři, tlumený text by na ní zanikl. */
+  .card.min.on .mpart.on :is(.mpname, .mpval) {
+    color: ${tv("color-text")};
   }
   .card.min .mpval {
     font-weight: ${tv("font-weight-number")};

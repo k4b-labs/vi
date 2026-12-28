@@ -254,7 +254,8 @@
     "mode_min_label": "Dial minimum label",
     "mode_max_label": "Dial maximum label",
     "confirm": "Confirmation",
-    "confirm_main": "Confirm main button action",
+    "confirm_main": "Confirm the power switch (on and off)",
+    "confirm_power_hint": "The question before switching is set at the top of this section: {field}.",
     "color_pick": "Pick a colour",
     "color_area": "Saturation and brightness",
     "color_hue": "Hue",
@@ -1409,7 +1410,8 @@
     "borders": "Outline nested cards (own background and border)",
     "scale": "Shrink cards in their normal layout so they fit side by side",
     "yaml": "Set the cards inside in the code editor (YAML).",
-    "frame": "Show the stack frame (background and border around all cards)"
+    "frame": "Show the stack frame (background and border around all cards)",
+    "side_padding": "Side padding of the stack (off = wider card content)"
   },
   "surface": {
     "title": "Card surface",
@@ -2260,6 +2262,8 @@
     "guard_left": "{time} left until off",
     "guard_cancel": "Cancel countdown",
     "guard_cancel_ask": "Cancel the countdown?",
+    "guard_cancel_off": "Cancel countdown and turn off",
+    "guard_cancel_off_ask": "Cancel the countdown and turn off?",
     "guard_own": "Custom (min)",
     "guard_start": "Start",
     "guard_h": "{h} h",
@@ -4110,6 +4114,12 @@
     "by_auto": "automatically",
     "ed_state_entity": "Gate state from another entity (optional)",
     "ed_state_entity_hint": "States open, closed, opening, closing or on / off. With any other state (sensor offline) the buttons cannot be pressed.",
+    "ed_glow": "The card glows when",
+    "ed_glow_open": "Open",
+    "ed_glow_closed": "Closed",
+    "ed_glow_unlocked": "Unlocked",
+    "ed_glow_locked": "Locked",
+    "ed_glow_hint": "Changes only the glow of the card. The reversed glow is off while moving, on a fault and when unavailable.",
     "ed_single_button": "One-button gate (relay)",
     "ed_single_button_hint": "The same pulse opens and closes. Open works only when the gate is closed, Close only when it is open, nothing works while it is moving.",
     "sensor_offline": "Sensor offline"
@@ -5782,7 +5792,15 @@
     "ed_icon_color": "Icon colour",
     "ed_active": "Highlight when",
     "ed_vars": "Each field can be plain text or an HA template ({{ … }}). Variables: entity (the card's entity), user (signed-in user's name). Colour: #hex, rgb() or a name (orange). Highlight: true / on / 1.",
-    "ed_power": "Power button on the card"
+    "ed_power": "Power button on the card",
+    "ed_off_hint": "A row with a choice of length and a countdown. The card writes the length and the end to helpers and turns the entity on; an HA automation has to turn it off at the end.",
+    "ed_off_end": "End (Date and time helper)",
+    "ed_off_minutes": "Length in minutes (Number helper, optional)",
+    "ed_off_name": "Row name",
+    "ed_off_confirm": "Ask before cancelling the countdown",
+    "ed_off_cancel": "Cancelling the countdown",
+    "ed_off_cancel_off": "Turns the entity off",
+    "ed_off_cancel_keep": "Keeps it on"
   },
   "clock": {
     "name": "Vi – Clock",

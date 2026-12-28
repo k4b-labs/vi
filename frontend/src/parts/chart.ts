@@ -8,7 +8,7 @@ import { css, html, svg, nothing, type TemplateResult } from "lit";
 import type { Point } from "../core/history";
 import type { Threshold } from "../core/thresholds";
 import { cssVar, tv, TOKEN_DEFAULTS, type TokenName } from "../tokens/tokens";
-import { graphTicks, graphYPercent, monoPath, outOfRange, rangeClip, thresholdStops, type ValueGradient } from "./graph";
+import { graphTicks, graphYPercent, keepSign, monoPath, outOfRange, rangeClip, thresholdStops, type ValueGradient } from "./graph";
 
 export const CHART_W = 300;
 const W = CHART_W;
@@ -109,7 +109,7 @@ export function chartRange(series: ChartSeries[], o: { min?: number; max?: numbe
     if (o.max === undefined) hi += r;
     if (o.min === undefined && !(o.fromZero || bars) ) lo -= r;
   }
-  return [lo, hi];
+  return keepSign(vals, lo, hi, o);
 }
 
 function linePath(xy: [number, number][], smooth: boolean, step: boolean): string {

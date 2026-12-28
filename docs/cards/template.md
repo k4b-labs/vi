@@ -21,6 +21,7 @@ Your own card from Home Assistant templates: primary and secondary text, icon, i
 - **Texts, icon, colour and highlight from templates,** evaluated by Home Assistant and updated live.
 - **Variables** `entity` and `user`.
 - **Values, presets, a slider and chips** like on every Vi card.
+- **Turn off in** (`off_timer`): a row with ready lengths, a custom length and a countdown.
 - Works without an entity too.
 
 ## Layouts
@@ -33,7 +34,7 @@ Your own card from Home Assistant templates: primary and secondary text, icon, i
 
 The pencil on the card → the section → the field:
 
-- **Entities:** Entity (optional), Slider (number, brightness, position…).
+- **Entities:** Entity (optional), Slider (number, brightness, position…), Turn off in.
 - **Content:** Primary text, Secondary text, Icon colour, Highlight when.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
@@ -65,6 +66,7 @@ In templates the variables `entity` (the entity id) and `user` (the signed-in us
 | `name` | Own title when `primary` is not set. |
 | `values` | Additional values row (shared block). |
 | `elements` | Show or hide parts, e.g. `power_button: true` adds a switch for the entity. |
+| `off_timer` | Row *Turn off in*, only with an `entity` that can be turned on: `end` (`input_datetime` with date and time, required), `minutes` (`input_number`), `times` (lengths, default 30, 60, 90, 120), `name`, `confirm: false` (cancel without asking). `cancel`: what cancelling the countdown does – `off` turns the entity off (default), `keep` keeps it on (the card moves `end` to the year 2099, so an automation that compares the current time with `end` does not turn it off). The card sets the length and the end and turns the entity on; **your automation has to turn it off at the end**. |
 | `layout` | `compact` or `minimal` (small tile). |
 
 Options shared by all Vi cards (`layout`, `width`, `order`, `style`, `actions`, `css` …) are described in [Common to all cards](common.md).
@@ -114,6 +116,7 @@ Vlastní karta ze šablon Home Assistantu: hlavní a vedlejší text, ikona, bar
 - **Texty, ikona, barva a zvýraznění ze šablon,** které počítá Home Assistant a hned se mění.
 - **Proměnné** `entity` a `user`.
 - **Hodnoty, předvolby, posuvník a štítky** jako u každé karty Vi.
+- **Vypnout za** (`off_timer`): řádek s hotovými délkami, vlastní délkou a odpočtem.
 - Funguje i bez entity.
 
 ## Podoby
@@ -126,7 +129,7 @@ Vlastní karta ze šablon Home Assistantu: hlavní a vedlejší text, ikona, bar
 
 Tužka na kartě → sekce → pole:
 
-- **Entity:** Entita (nepovinná), Posuvník (číslo, jas, poloha…).
+- **Entity:** Entita (nepovinná), Posuvník (číslo, jas, poloha…), Vypnout za.
 - **Obsah:** Hlavní text, Vedlejší text, Barva ikony, Zvýraznit, když.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
@@ -158,6 +161,7 @@ V šablonách jsou proměnné `entity` (id entity) a `user` (přihlášený uži
 | `name` | Vlastní název, když není `primary`. |
 | `values` | Řádek Další hodnoty (sdílený blok). |
 | `elements` | Zobrazení částí, např. `power_button: true` přidá vypínač entity. |
+| `off_timer` | Řádek *Vypnout za*, jen s `entity`, která jde zapnout: `end` (`input_datetime` s datem i časem, povinné), `minutes` (`input_number`), `times` (délky, výchozí 30, 60, 90, 120), `name`, `confirm: false` (zrušit bez ptaní). `cancel`: co udělá zrušení odpočtu – `off` entitu vypne (výchozí), `keep` ji nechá zapnutou (karta posune `end` do roku 2099, takže ji automatizace porovnávající čas s `end` nevypne). Karta zapíše délku a konec a entitu zapne; **po konci ji musí vypnout vaše automatizace**. |
 | `layout` | `compact` nebo `minimal` (malá dlaždice). |
 
 Volby společné všem kartám Vi (`layout`, `width`, `order`, `style`, `actions`, `css` …) popisuje návod [Společné všem kartám](common.md#cesky).

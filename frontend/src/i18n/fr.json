@@ -254,7 +254,8 @@
     "mode_min_label": "Libellé du minimum",
     "mode_max_label": "Libellé du maximum",
     "confirm": "Confirmation",
-    "confirm_main": "Confirmer l’action du bouton principal",
+    "confirm_main": "Confirmer l’interrupteur (marche et arrêt)",
+    "confirm_power_hint": "La question avant la commutation se règle en haut de cette section : {field}.",
     "color_pick": "Choisir une couleur",
     "color_area": "Saturation et luminosité",
     "color_hue": "Teinte",
@@ -1409,7 +1410,8 @@
     "borders": "Contour des cartes imbriquées (fond et bordure propres)",
     "scale": "Réduire les cartes en disposition normale pour qu’elles tiennent côte à côte",
     "yaml": "Définissez les cartes internes dans l’éditeur de code (YAML).",
-    "frame": "Afficher le cadre de la pile (fond et bordure autour de toutes les cartes)"
+    "frame": "Afficher le cadre de la pile (fond et bordure autour de toutes les cartes)",
+    "side_padding": "Marge latérale de la pile (désactivée = contenu plus large)"
   },
   "surface": {
     "title": "Surface de la carte",
@@ -2260,6 +2262,8 @@
     "guard_left": "Extinction dans {time}",
     "guard_cancel": "Annuler le décompte",
     "guard_cancel_ask": "Annuler le décompte ?",
+    "guard_cancel_off": "Annuler le décompte et éteindre",
+    "guard_cancel_off_ask": "Annuler le décompte et éteindre ?",
     "guard_own": "Perso (min)",
     "guard_start": "Démarrer",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automatiquement",
     "ed_state_entity": "État du portail depuis une autre entité (facultatif)",
     "ed_state_entity_hint": "États open, closed, opening, closing ou on / off. Avec un autre état (capteur hors ligne), les boutons sont bloqués.",
+    "ed_glow": "La carte brille quand c’est",
+    "ed_glow_open": "Ouvert",
+    "ed_glow_closed": "Fermé",
+    "ed_glow_unlocked": "Déverrouillé",
+    "ed_glow_locked": "Verrouillé",
+    "ed_glow_hint": "Ne change que la lueur de la carte. La lueur inversée s’éteint en mouvement, en cas de panne ou d’indisponibilité.",
     "ed_single_button": "Portail à un seul bouton (relais)",
     "ed_single_button_hint": "La même impulsion ouvre et ferme. Ouvrir ne marche que si le portail est fermé, Fermer que s’il est ouvert, rien pendant le mouvement.",
     "sensor_offline": "Capteur hors ligne"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Couleur de l’icône",
     "ed_active": "Surligner quand",
     "ed_vars": "Chaque champ peut être du texte simple ou un modèle HA ({{ … }}). Variables : entity (entité de la carte), user (nom de l’utilisateur connecté). Couleur : #hex, rgb() ou un nom (orange). Surlignage : true / on / 1.",
-    "ed_power": "Bouton marche/arrêt sur la carte"
+    "ed_power": "Bouton marche/arrêt sur la carte",
+    "ed_off_hint": "Une ligne avec choix de la durée et compte à rebours. La carte écrit la durée et la fin dans des entrées et allume l’entité ; une automatisation HA doit l’éteindre à la fin.",
+    "ed_off_end": "Fin (entrée Date et heure)",
+    "ed_off_minutes": "Durée en minutes (entrée Nombre, facultatif)",
+    "ed_off_name": "Nom de la ligne",
+    "ed_off_confirm": "Demander avant d’annuler le compte à rebours",
+    "ed_off_cancel": "Annulation du décompte",
+    "ed_off_cancel_off": "Éteint l’entité",
+    "ed_off_cancel_keep": "La laisse allumée"
   },
   "clock": {
     "name": "Vi – Horloge",

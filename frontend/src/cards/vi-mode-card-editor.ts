@@ -195,6 +195,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
         extra: part.extra,
         onChange: (v) => this.set(`actions.${part.id}.tap_action`, v),
       })}
+      ${part.id === "power" ? html`<span class="hint">${this.t("editor.confirm_power_hint", { field: this.confirmLabel() })}</span>` : nothing}
       ${actionField({
         t: (k, v) => this.t(k, v),
         hass: this.hass,
@@ -804,6 +805,11 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
   /** Volby karty na začátku Tvaru karty (Tlačítko: obrys podle ikony). */
   protected shapeExtra(): TemplateResult | undefined {
     return undefined;
+  }
+
+  /** Volby karty ve Vzhled → Efekty nad září kolem karty (Zámek: kdy karta svítí). */
+  protected effectsExtra(): TemplateResult | typeof nothing {
+    return nothing;
   }
 
   /** Další ikony ve Vzhled → Ikony (Světlo: ikony seznamu světel). */
@@ -1961,7 +1967,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
                 <div class="group">${renderIconSettings({ style, inherited: inheritedValue, t: (k, v) => this.t(k, v), setStyle: (s) => this.set("style", s), only: "rest", noSizes: true })}</div>
               </details>`,
             },
-            extraAfter: { icons: row ? html`` : html`${this.presetIcons() ?? nothing}${this.valueIcons()}${this.extraIcons()}`, effects: html`<details class="subsec">
+            extraAfter: { icons: row ? html`` : html`${this.presetIcons() ?? nothing}${this.valueIcons()}${this.extraIcons()}`, effects: html`${this.effectsExtra()}<details class="subsec">
               <summary><span>${this.t("editor.aura_title")}</span></summary>
               ${renderAura({
                 hass: this.hass,

@@ -279,7 +279,7 @@ const iconSizeOf = (r: { iconSize?: string | number }): string | undefined => {
 };
 
 /** Části karty pod záhlavím, jejichž pořadí jde měnit. */
-export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "tvguard" | "tvbuttons" | "tvapps" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "channels" | "cells" | "waste" | "clock" | "manual" | "strip" | "segs" | "colors" | "fx" | "saved" | `label:${string}` | `block:${string}`;
+export type CardSection = "values" | "dial" | "presets" | "slider" | "effects" | "members" | "modes" | "fan" | "schedule" | "graph" | "more" | "zones" | "playback" | "volume" | "device" | "eq" | "volpresets" | "group" | "tv" | "tvguard" | "offtimer" | "tvbuttons" | "tvapps" | "viz" | "covers" | "auto" | "water" | "chem" | "devices" | "camera" | "rooms" | "map" | "progress" | "wear" | "photo" | "hourly" | "daily" | "minutes" | "range" | "charge" | "tires" | "topview" | "stats" | "picture" | "players" | "favorites" | "channels" | "cells" | "waste" | "clock" | "manual" | "strip" | "segs" | "colors" | "fx" | "saved" | `label:${string}` | `block:${string}`;
 
 /** Popisek mezi částmi karty. */
 export interface CardLabel {
@@ -319,7 +319,7 @@ export const cardBlocks = (v: unknown): CardBlock[] =>
   (Array.isArray(v) ? v : []).filter((x): x is CardBlock => !!x && typeof x === "object" && /^\w+$/.test(String((x as CardBlock).id ?? "")) && ["presets", "values"].includes((x as CardBlock).kind));
 export const blockPart = (b: CardBlock): CardSection => `block:${b.id}`;
 export const blockItems = <T = ActionItem & ValueItem>(b: CardBlock): T[] => (Array.isArray(b.items) ? b.items : []).filter((x) => x && typeof x === "object") as T[];
-export const CARD_SECTIONS: readonly CardSection[] = ["values", "dial", "presets", "slider", "effects", "members", "modes", "fan", "schedule", "graph", "more", "zones", "playback", "volume", "device", "eq", "volpresets", "group", "tv", "tvguard", "tvbuttons", "tvapps", "viz", "covers", "auto", "water", "chem", "devices", "camera", "rooms", "map", "progress", "wear", "photo", "hourly", "daily", "minutes", "range", "charge", "tires", "topview", "stats", "picture", "players", "favorites", "channels", "cells", "waste", "clock", "manual", "strip", "segs", "colors", "fx", "saved"];
+export const CARD_SECTIONS: readonly CardSection[] = ["values", "dial", "presets", "slider", "effects", "members", "modes", "fan", "schedule", "graph", "more", "zones", "playback", "volume", "device", "eq", "volpresets", "group", "tv", "tvguard", "offtimer", "tvbuttons", "tvapps", "viz", "covers", "auto", "water", "chem", "devices", "camera", "rooms", "map", "progress", "wear", "photo", "hourly", "daily", "minutes", "range", "charge", "tires", "topview", "stats", "picture", "players", "favorites", "channels", "cells", "waste", "clock", "manual", "strip", "segs", "colors", "fx", "saved"];
 
 /** Výchozí pořadí: kruhový ovladač a předvolby nahoře; klasický posuvník ovladače pod předvolbami, svislý vlevo. */
 export function defaultOrder(classicDial: boolean, verticalDial: boolean): CardSection[] {
@@ -790,7 +790,18 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     entity: string | undefined,
     name: string,
   ): void {
-    void runHaAction(a, {
+    void this.doAction(a, entity, name);
+  }
+
+  private async doAction(a: HaAction, entity: string | undefined, name: string): Promise<void> {
+    // Zvolené „Přepnout“ na entitě karty se ptá stejně jako výchozí přepínač (koment O362); vlastní potvrzení akce má přednost.
+    const own = this.config?.entity;
+    if (a.action === "toggle" && !a.confirmation && own && (a.entity ?? entity) === own) {
+      // Zámek, vrata a ústředna mají vlastní cestu (kód, směr, jedno relé).
+      if (/^(lock|cover|alarm_control_panel)\./.test(own)) return this.togglePower();
+      if (!(await this.confirmPower(this.mainStatus() === "on" ? "turn_off" : "turn_on"))) return;
+    }
+    await runHaAction(a, {
       el: this,
       hass: this.hass,
       entity,

@@ -36,17 +36,31 @@ try {
               const { applyTokens } = await import("/src/tokens/engine.ts");
               const p = PALETTES.find((x) => x.id === pal);
               if (!p) return { missing: true };
-              applyTokens({ ...p.tokens, "glass-mode": surface });
+              // Bez přechodů a animací: jinak se barva textu přečte uprostřed přechodu z minulé palety (28. 12. 2026).
+              const still = (root) => {
+                const to = root instanceof ShadowRoot ? root : document.head;
+                if (!to.querySelector("style.vi-still")) {
+                  const st = document.createElement("style");
+                  st.className = "vi-still";
+                  st.textContent = "*,*::before,*::after{transition:none!important;animation:none!important}";
+                  to.appendChild(st);
+                }
+                for (const el of root.querySelectorAll("*")) if (el.shadowRoot) still(el.shadowRoot);
+              };
+              still(document);
+              // Nejdřív pozadí HA, pak paleta: hustota skla se počítá podle pozadí.
               document.documentElement.style.background = bg;
-          document.documentElement.style.setProperty("--primary-background-color", bg);
               document.documentElement.style.setProperty("--primary-background-color", bg);
               document.body.style.background = bg;
+              applyTokens({ ...p.tokens, "glass-mode": surface });
               const cards = [...document.querySelectorAll("*")].filter((e) => e.tagName.startsWith("VI-") && e.tagName.endsWith("-CARD") && e.shadowRoot);
               for (const c of cards) {
                 c.toggleAttribute("data-glass", surface === "glass");
                 c.requestUpdate?.();
               }
               await new Promise((r) => setTimeout(r, 450));
+              still(document);
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
               const up = (el) => el.parentElement ?? (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
               const texts = [];
               const roots = new Set();
@@ -54,6 +68,14 @@ try {
                 const label = (card.closest(".item")?.firstChild?.textContent ?? card.tagName).trim().slice(0, 40);
                 // Nedostupná entita, karta bez oprávnění a vypnuté zařízení jsou záměrně tlumené (neaktivní prvek, WCAG výjimka).
                 if (/nedostupn|chybějící|bez oprávnění|vypnut/i.test(label)) continue;
+                // Ekvalizér (layout: eq) nemá vlastní pozadí, otevírá se v okně: dostane povrch okna. Ostatní karty bez pozadí
+                // leží opravdu na stránce HA a měří se tak.
+                const face = card.shadowRoot.querySelector(".card");
+                if (face && (card.config?.layout ?? card._config?.layout) === "eq") {
+                  const other = cards.map((c) => c.shadowRoot.querySelector(".card")).find((f) => f && f !== face && getComputedStyle(f).backgroundImage !== "none");
+                  // Okno má vždy neprůhledný podklad palety, i když jsou karty ze skla (parts/popup.ts).
+                  if (other) face.style.background = "linear-gradient(160deg, var(--vi-color-surface-1, rgba(255, 255, 255, 0.12)), var(--vi-color-surface-3, rgba(255, 255, 255, 0.03))), var(--vi-color-surface-base, #101219)";
+                }
                 const walk = (root) => {
                   if (root instanceof ShadowRoot && root.host.tagName === "VI-ICON") return;
                   roots.add(root);
@@ -63,9 +85,16 @@ try {
                     if (!own || el.classList?.contains("fallback") || el.tagName === "STYLE") continue;
                     // Vypnuté tlačítko (WCAG výjimka) a kreslicí lišta editoru, která na stránce ukázek neleží na kartě.
                     if (el.closest(":disabled, .stools")) continue;
+                    // Zkratka aplikace v barvách značky (logo) není text Vi.
+                    if (el.classList?.contains("appabc")) continue;
                     const cs = getComputedStyle(el);
                     if (cs.visibility === "hidden" || cs.display === "none") continue;
-                    const r = el.getBoundingClientRect();
+                    // Jen plocha samotného textu, ne ikona vedle něj ve stejném prvku (28. 12. 2026).
+                    const node = [...el.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim()).sort((a, b) => b.textContent.trim().length - a.textContent.trim().length)[0];
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    const rr = range.getBoundingClientRect();
+                    const r = rr.width ? rr : el.getBoundingClientRect();
                     if (r.width < 2 || r.height < 4) continue;
                     // Text oříznutý posuvným pásem nebo skrytý za okrajem karty není vidět: neměří se.
                     let clipped = false;

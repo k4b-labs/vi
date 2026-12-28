@@ -6,6 +6,7 @@
 // - překreslí se jen při změně entit, které karta sleduje
 // - volání služeb bezpečně, s vrácením držené hodnoty při chybě
 // - přizpůsobení z YAML: style: (tokeny jen této karty) a css: (vlastní CSS)
+import { inPanelView } from "./panel-view";
 import { CHANGED_AT_EVENT, takeRelTime } from "./last-change";
 import { addIconCard, removeIconCard, withTileIcon } from "./shown-icon";
 import { markExplicitIcons } from "./explicit-icons";
@@ -303,7 +304,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
       const c = this.config as C & { style?: unknown };
       const own = cardTokens(c.style);
       // Vlastní barvy karty: dopočítat čitelnost proti výsledným tokenům (tokens/readable.ts).
-      const fix = Object.keys(own).some((k) => /^(color-|status-|glass-)/.test(k)) ? readableTokens({ ...getTokens(), ...own }, currentBackground()) : {};
+      const fix = Object.keys(own).some((k) => /^(color-|status-|glass-|glow-corner-|text-dim)/.test(k)) ? readableTokens({ ...getTokens(), ...own }, currentBackground()) : {};
       this.customProps = applyCardTokens(this, { ...own, ...fix }, this.customProps);
     }
     const denied = this.controlDenied();
@@ -348,12 +349,18 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     if (this.lastStates.has((e as CustomEvent<string>).detail)) this.requestUpdate();
   };
 
+  /** Karta přes celou obrazovku (Fotorámeček, Kamera): v záložce typu Panel bez odstupu. */
+  protected fillsPanel(): boolean {
+    return false;
+  }
+
   connectedCallback(): void {
     super.connectedCallback();
     addIconCard(this);
     // V náhledu editoru HA bez rozmazaného skla: Chrome ho v dialogu přepočítává při každém
     // překreslení (i při najetí myší na odkaz) a karta problikává (22. 11. 2026).
     this.toggleAttribute("data-in-editor", inEditorPreview(this));
+    this.toggleAttribute("data-panel-view", !this.fillsPanel() && inPanelView(this));
     window.addEventListener(TOKENS_EVENT, this.onTokens);
     window.addEventListener(CHANGED_AT_EVENT, this.onChangedAt);
     if (this.hasUpdated) this.requestUpdate();

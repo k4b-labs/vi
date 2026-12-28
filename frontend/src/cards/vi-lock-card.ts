@@ -4,7 +4,7 @@
 // jen u zámků se západkou, jde i ze zamčeného stavu), ikona a stav zámku (zaseknuto = štítek poruchy),
 // čidlo dveří (stav „dveře otevřené“ a štítek), zadání kódu u zámků s code_format (sdílené okno s poli,
 // kód se nikam neukládá) a seznam dalších zámků s tlačítkem Zamknout vše.
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViCoverCard, coverFeatures, type CoverCardConfig, type CoverCmd } from "./vi-cover-card";
 import type { CardPart, CardSection } from "./vi-mode-card";
 import { openPopup } from "../parts/popup";
@@ -16,6 +16,7 @@ import type { StatusChip } from "../parts/status-chips";
 import { pickRule, ruleStyle, type AnimRule } from "../core/anim-rules";
 import { renderModes } from "../parts/modes";
 import { press } from "../parts/press";
+import { tv } from "../tokens/tokens";
 import { sensitiveConfirm } from "../parts/confirm";
 export { lockBy, lockMethod } from "../parts/lock-control";
 import { LOCK_BUTTONS, LockRunner, lockButtonText, lockByText, lockStyles, lockActive, lockCanOpen, lockCmdIcon, lockIcon, type LockCmd } from "../parts/lock-control";
@@ -39,6 +40,8 @@ export interface LockCardConfig extends CoverCardConfig {
   state_entity?: string;
   /** Vrata na jedno tlačítko (relé): Otevřít jde jen u zavřených, Zavřít jen u otevřených, během jízdy nic. */
   single_button?: boolean;
+  /** Kdy karta svítí: on = otevřeno / odemčeno (výchozí), off = zavřeno / zamčeno (koment O360). Mění jen záři. */
+  glow_when?: "on" | "off";
   /** Další zámky: řádky se stavem a tlačítky; hlavní tlačítka pak ovládají všechny zámky (Zamknout / Odemknout vše). */
   locks?: (string | LockMember)[];
   /** Animace tlačítek Zamknout / Odemknout / Otevřít podle stavu. */
@@ -128,6 +131,26 @@ export class ViLockCard extends ViCoverCard {
   protected statusOf(id: string | undefined): EntityStatus {
     const st = id && id === this.lc.entity ? this.stateOf(id) : undefined;
     return st ? entityStatus({ states: { [id!]: st } } as unknown as HomeAssistant, id) : super.statusOf(id);
+  }
+
+  /** Obrácená záře (koment O360): svítí jen jistě zavřeno / zamčeno; za jízdy, při poruše a výpadku ne. */
+  private closedGlow(): boolean | undefined {
+    const c = this.lc;
+    if (c.glow_when !== "off") return undefined;
+    const ids = this.isLock() ? (this.locksShown() ? this.allLocks() : [c.entity]) : c.entity ? [c.entity] : this.members().map((m) => m.entity);
+    return ids.length > 0 && ids.every((id) => this.stateOf(id)?.state === (this.isLock() ? "locked" : "closed"));
+  }
+
+  protected auraOn(): boolean {
+    return this.closedGlow() ?? super.auraOn();
+  }
+
+  /** Atribut data-glow řídí jen záři; stav, ikona a ovládání zůstávají podle skutečnosti. */
+  protected willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const g = this.config ? this.closedGlow() : undefined;
+    if (g === undefined) this.removeAttribute("data-glow");
+    else this.setAttribute("data-glow", g ? "on" : "off");
   }
 
   private oneButton(): boolean {
@@ -278,7 +301,7 @@ export class ViLockCard extends ViCoverCard {
       width: "min(960px, 96vw)",
       cards: [
         { type: "custom:vi-camera-card", entity: c.camera_entity, camera_view: "live", in_popup: true, aspect_ratio: "auto", texts: { name: false, subtitle: false } },
-        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), ...(c.confirm ? { confirm: c.confirm } : {}), ...(c.lock ? { lock: c.lock } : {}), ...(c.min_position !== undefined ? { min_position: c.min_position } : {}), ...(c.max_position !== undefined ? { max_position: c.max_position } : {}), ...(c.limit_buttons !== undefined ? { limit_buttons: c.limit_buttons } : {}), ...(c.invert !== undefined ? { invert: c.invert } : {}), ...(c.state_entity ? { state_entity: c.state_entity } : {}), ...(c.single_button ? { single_button: true } : {}), ...(c.confirm_hours ? { confirm_hours: c.confirm_hours } : {}), ...(c.elements ? { elements: c.elements } : {}), ...((c as { style?: unknown }).style ? { style: (c as { style?: unknown }).style } : {}), layout: "compact" },
+        { type: "custom:vi-lock-card", entity: c.entity, ...(c.name ? { name: c.name } : {}), ...(c.door_entity ? { door_entity: c.door_entity } : {}), ...(c.by_entity ? { by_entity: c.by_entity } : {}), ...(c.confirm ? { confirm: c.confirm } : {}), ...(c.lock ? { lock: c.lock } : {}), ...(c.min_position !== undefined ? { min_position: c.min_position } : {}), ...(c.max_position !== undefined ? { max_position: c.max_position } : {}), ...(c.limit_buttons !== undefined ? { limit_buttons: c.limit_buttons } : {}), ...(c.invert !== undefined ? { invert: c.invert } : {}), ...(c.state_entity ? { state_entity: c.state_entity } : {}), ...(c.single_button ? { single_button: true } : {}), ...(c.glow_when ? { glow_when: c.glow_when } : {}), ...(c.confirm_hours ? { confirm_hours: c.confirm_hours } : {}), ...(c.elements ? { elements: c.elements } : {}), ...((c as { style?: unknown }).style ? { style: (c as { style?: unknown }).style } : {}), layout: "compact" },
       ],
     });
   }
@@ -420,6 +443,21 @@ export class ViLockCard extends ViCoverCard {
     ...ViCoverCard.styles,
     lockStyles,
     css`
+      /* Obrácená záře (glow_when: off, koment O360): v rohu karty i za ikonou. */
+      :host([data-glow="on"]) .card::before {
+        opacity: var(--vi-glow-level, 1);
+      }
+      :host([data-glow="off"]) .card.on::before {
+        opacity: 0;
+      }
+      :host([data-glow="on"]) .card .tile .glow {
+        opacity: calc(${tv("glow-opacity")} * var(--vi-glow-level, 1));
+        transform: scale(1);
+      }
+      :host([data-glow="off"]) .card .tile .glow {
+        opacity: 0;
+        transform: scale(0.6);
+      }
       /* Pulz během zamykání je ve sdíleném lockStyles. */
       /* Tři tlačítka na střední šířce: těsnější, aby se tučné „Odemknout“ nedělilo. */
       @container (max-width: 420px) {

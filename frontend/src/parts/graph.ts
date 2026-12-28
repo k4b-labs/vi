@@ -134,6 +134,14 @@ const H = 100;
 const PAD = 6;
 const tok = (n: "color-accent-1" | "color-accent-2" | "color-accent-3") => `var(${cssVar(n)}, ${TOKEN_DEFAULTS[n]})`;
 
+/** Rezerva osy nesmí přes nulu: bez záporných hodnot osa nejde pod nulu, bez kladných nad ni (koment O358). */
+export function keepSign(vals: number[], lo: number, hi: number, o: { min?: number; max?: number }): [number, number] {
+  if (!vals.length) return [lo, hi];
+  if (o.min === undefined && lo < 0 && vals.every((v) => v >= 0)) lo = 0;
+  else if (o.max === undefined && hi > 0 && vals.every((v) => v <= 0)) hi = 0;
+  return [lo, hi];
+}
+
 /** Rozsah osy: z hodnot (s malou rezervou), od nuly, nebo pevný. */
 export function graphRange(series: GraphSeries[], o: Pick<GraphOptions, "min" | "max" | "fromZero">): [number, number] {
   const vals = series.flatMap((s) => s.points.map((p) => p.v)).filter(Number.isFinite);
@@ -148,7 +156,7 @@ export function graphRange(series: GraphSeries[], o: Pick<GraphOptions, "min" | 
     hi += r;
     if (!o.fromZero) lo -= r;
   }
-  return [lo, hi];
+  return keepSign(vals, lo, hi, o);
 }
 
 /** Body převedené na souřadnice SVG (čísla jen). */

@@ -2,6 +2,7 @@
 // měsíců. Na úzké kartě tečky místo názvů. Data a výběr dne drží karta, tady je jen výpočet a vykreslení.
 import { css, html, nothing, type TemplateResult } from "lit";
 import { stateText, tv } from "../tokens/tokens";
+import { swipePages } from "./hscroll";
 
 export interface MonthEvent {
   title: string;
@@ -70,6 +71,7 @@ export function renderMonth(o: {
   const now = new Date();
   const max = o.max ?? 3;
   const step = (n: number) => () => o.onMonth(new Date(o.month.getFullYear(), o.month.getMonth() + n, 1));
+  const sw = swipePages((n) => step(n)());
   const title = o.month.toLocaleDateString(o.lang, { month: "long", year: "numeric" });
   // Týden začíná pondělím: číslo podle čtvrtka v řádku, ať platí i při začátku nedělí.
   const week = (i: number) => isoWeek(days.slice(i, i + 7).find((d) => d.getDay() === 4)!);
@@ -80,7 +82,7 @@ export function renderMonth(o: {
       <button type="button" class="mo-b" aria-label=${o.t("calendar.next_month")} @click=${step(1)}><vi-icon icon="mdi:chevron-right" still></vi-icon></button>
       <button type="button" class="mo-today" @click=${o.onToday}>${o.t("calendar.today")}</button>
     </div>
-    <div class="mo-grid ${o.weeks ? "wn" : ""}">
+    <div class="mo-clip"><div class="mo-grid ${o.weeks ? "wn" : ""}" @pointerdown=${sw.down} @pointermove=${sw.move} @pointerup=${sw.up} @pointercancel=${sw.cancel} @click=${sw.click}>
       ${o.weeks ? html`<span class="mo-wn" aria-hidden="true"></span>` : nothing}
       ${days.slice(0, 7).map((d) => html`<span class="mo-wd" aria-hidden="true">${d.toLocaleDateString(o.lang, { weekday: "short" })}</span>`)}
       ${days.map((d, i) => {
@@ -104,7 +106,7 @@ export function renderMonth(o: {
             <span class="mo-dots">${[...new Set(x.events.map((e) => e.color))].slice(0, 4).map((c) => html`<i style="background:${c}"></i>`)}</span>
           </button>`;
       })}
-    </div>
+    </div></div>
   </div>`;
 }
 
@@ -168,7 +170,13 @@ export const calendarMonthStyles = css`
     outline: ${tv("focus-width")} solid ${tv("color-light")};
     outline-offset: calc(-1 * ${tv("focus-width")});
   }
+  /* Při přetažení měsíce prstem (O354) mřížka nevyjede z karty; svisle dál roluje stránka. */
+  .mo-clip {
+    overflow: hidden;
+    overflow: clip;
+  }
   .mo-grid {
+    touch-action: pan-y pinch-zoom;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 3px;

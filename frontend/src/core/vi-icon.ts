@@ -131,6 +131,8 @@ export class ViIcon extends LitElement {
       justify-content: center;
       line-height: 0;
       --ha-icon-display: flex;
+      /* Barva ikony bez kresby Vi podle žárovky: jen kde ji karta zapne (nikdy na bílém tlačítku; koment O361). */
+      color: var(--vi-icon-plain-color, inherit);
     }
     .fallback {
       display: inline-flex;

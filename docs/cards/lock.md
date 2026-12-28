@@ -62,6 +62,7 @@ Garage door with one relay (the same pulse opens and closes): the button is acti
 ```yaml
 type: custom:vi-lock-card
 entity: cover.garage
+glow_when: "off"                          # the card glows when closed / locked (default: open / unlocked)
 state_entity: input_select.garage_state   # closed / open / opening / closing, anything else = sensor offline
 single_button: true
 ```
@@ -147,6 +148,7 @@ Garážová vrata na jedno relé (stejný impulz otevírá i zavírá): jde stis
 ```yaml
 type: custom:vi-lock-card
 entity: cover.garaz
+glow_when: "off"                          # karta svítí, když je zavřeno / zamknuto (výchozí: otevřeno / odemknuto)
 state_entity: input_select.garaz_stav     # closed / open / opening / closing, cokoli jiného = senzor offline
 single_button: true
 ```

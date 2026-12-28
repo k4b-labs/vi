@@ -22,3 +22,13 @@ active: "{{ states('sensor.pracka_zbyva') | int(0) > 0 }}"
 values:
   - entity: sensor.pracka_zbyva
 layout: compact
+---
+# Návštěva s výběrem doby (Vypnout za). Po konci ji vypne automatizace v HA podle input_datetime.navsteva_do.
+type: custom:vi-template-card
+entity: input_boolean.navsteva
+primary: Návštěva
+icon: mdi:account-group
+elements: {power_button: true}
+off_timer:
+  end: input_datetime.navsteva_do
+  minutes: input_number.navsteva_doba

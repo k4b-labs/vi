@@ -416,8 +416,8 @@ export class ViLightCard extends ViModeCard {
 
   protected look(r: { entity?: string; tint?: boolean }) {
     const c = this.lc;
-    if (!c?.entity_2 || (r.entity !== c.entity && r.entity !== c.entity_2)) return super.look(r);
-    // Dvě části: každá svou barvou i jasem, i když mají ostatní ikony jednotné teplé světlo (jde vypnout ve stylu karty).
+    if (!c?.entity_2 || (r.entity !== c.entity && r.entity !== c.entity_2 && !this.partIds().includes(r.entity ?? ""))) return super.look(r);
+    // Dvě a víc částí: každá svou barvou i jasem, i když mají ostatní ikony jednotné teplé světlo (jde vypnout ve stylu karty).
     const tint = r.tint ?? (c.style as Record<string, string> | undefined)?.["icon-tint"] !== "off";
     return super.look({ ...r, tint, entity: r.entity === c.entity && this.onlySecond() ? this.firstOn() : r.entity });
   }

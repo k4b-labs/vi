@@ -144,6 +144,21 @@ export class ViLockCardEditor extends ViCoverCardEditor {
       </button>`;
   }
 
+  /** Kdy karta svítí (koment O360): otevřeno / odemčeno, nebo zavřeno / zamčeno. */
+  protected effectsExtra(): TemplateResult {
+    const lock = this.isLock();
+    return html`${segmentedField<"on" | "off">({
+        label: this.t("lock.ed_glow"),
+        value: this.lc.glow_when === "off" ? "off" : "on",
+        options: [
+          { value: "on", label: this.t(lock ? "lock.ed_glow_unlocked" : "lock.ed_glow_open") },
+          { value: "off", label: this.t(lock ? "lock.ed_glow_locked" : "lock.ed_glow_closed") },
+        ],
+        onChange: (v) => this.set("glow_when", v === "off" ? "off" : undefined),
+      })}
+      <span class="hint">${this.t("lock.ed_glow_hint")}</span>`;
+  }
+
   private doorField(): TemplateResult {
     const t = (k: string) => this.t(k);
     return html`${entityField({ hass: this.hass, label: t("lock.ed_door"), value: this.lc.door_entity, domains: ["binary_sensor", "sensor", "input_boolean"], onChange: (v) => this.set("door_entity", v || undefined) })}

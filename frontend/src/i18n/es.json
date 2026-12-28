@@ -254,7 +254,8 @@
     "mode_min_label": "Etiqueta del mínimo del dial",
     "mode_max_label": "Etiqueta del máximo del dial",
     "confirm": "Confirmación",
-    "confirm_main": "Confirmar acción del botón principal",
+    "confirm_main": "Confirmar el interruptor (encender y apagar)",
+    "confirm_power_hint": "La pregunta antes de cambiar se configura arriba en esta sección: {field}.",
     "color_pick": "Elegir color",
     "color_area": "Saturación y brillo",
     "color_hue": "Tono",
@@ -1409,7 +1410,8 @@
     "borders": "Contorno de las tarjetas interiores (fondo y borde propios)",
     "scale": "Reducir las tarjetas en diseño normal para que quepan juntas",
     "yaml": "Configura las tarjetas interiores en el editor de código (YAML).",
-    "frame": "Mostrar el marco del grupo (fondo y borde alrededor de todas las tarjetas)"
+    "frame": "Mostrar el marco del grupo (fondo y borde alrededor de todas las tarjetas)",
+    "side_padding": "Margen lateral del grupo (desactivado = contenido más ancho)"
   },
   "surface": {
     "title": "Superficie de la tarjeta",
@@ -2260,6 +2262,8 @@
     "guard_left": "quedan {time} para apagarse",
     "guard_cancel": "Cancelar cuenta atrás",
     "guard_cancel_ask": "¿Cancelar la cuenta atrás?",
+    "guard_cancel_off": "Cancelar cuenta atrás y apagar",
+    "guard_cancel_off_ask": "¿Cancelar la cuenta atrás y apagar?",
     "guard_own": "Propio (min)",
     "guard_start": "Iniciar",
     "guard_h": "{h} h",
@@ -4066,6 +4070,12 @@
     "by_auto": "automáticamente",
     "ed_state_entity": "Estado de la puerta desde otra entidad (opcional)",
     "ed_state_entity_hint": "Estados open, closed, opening, closing u on / off. Con otro estado (sensor sin conexión) los botones no se pueden pulsar.",
+    "ed_glow": "La tarjeta brilla cuando está",
+    "ed_glow_open": "Abierto",
+    "ed_glow_closed": "Cerrado",
+    "ed_glow_unlocked": "Desbloqueado",
+    "ed_glow_locked": "Bloqueado",
+    "ed_glow_hint": "Solo cambia el brillo de la tarjeta. El brillo invertido se apaga en movimiento, con una avería o sin conexión.",
     "ed_single_button": "Puerta de un solo botón (relé)",
     "ed_single_button_hint": "El mismo impulso abre y cierra. Abrir solo funciona con la puerta cerrada, Cerrar solo con la puerta abierta y nada mientras se mueve.",
     "sensor_offline": "Sensor sin conexión"
@@ -5738,7 +5748,15 @@
     "ed_icon_color": "Color del icono",
     "ed_active": "Resaltar cuando",
     "ed_vars": "Cada campo puede ser texto normal o una plantilla de HA ({{ … }}). Variables: entity (la entidad de la tarjeta), user (nombre del usuario conectado). Color: #hex, rgb() o un nombre (orange). Resaltado: true / on / 1.",
-    "ed_power": "Botón de encendido en la tarjeta"
+    "ed_power": "Botón de encendido en la tarjeta",
+    "ed_off_hint": "Una fila con selección de duración y cuenta atrás. La tarjeta guarda la duración y el final en auxiliares y enciende la entidad; una automatización de HA debe apagarla al final.",
+    "ed_off_end": "Final (auxiliar Fecha y hora)",
+    "ed_off_minutes": "Duración en minutos (auxiliar Número, opcional)",
+    "ed_off_name": "Nombre de la fila",
+    "ed_off_confirm": "Preguntar antes de cancelar la cuenta atrás",
+    "ed_off_cancel": "Al cancelar la cuenta atrás",
+    "ed_off_cancel_off": "Apaga la entidad",
+    "ed_off_cancel_keep": "La deja encendida"
   },
   "clock": {
     "name": "Vi – Reloj",

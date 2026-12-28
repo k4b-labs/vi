@@ -958,7 +958,11 @@ export class ViEntitiesCard extends ViModeCard {
         color: ${tv("color-text")};
       }
       .erow.unavailable {
-        opacity: 0.55;
+        /* Světlé palety mají text-dim vyšší: název nedostupné entity zůstane čitelný. */
+        opacity: max(0.55, ${tv("text-dim")});
+      }
+      .erow.unavailable .es {
+        color: ${tv("color-text")};
       }
       .emain {
         flex: 1;
