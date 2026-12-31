@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Kodi のログイン",
+      "initiate_flow": {
+        "user": "Kodi のログインを追加",
+        "reconfigure": "Kodi のログインを編集"
+      },
+      "step": {
+        "user": {
+          "title": "Kodi のログイン",
+          "data": {
+            "entity": "どの Kodi"
+          }
+        },
+        "login": {
+          "title": "Kodi のログイン",
+          "description": "Kodi のウェブインターフェースのユーザー名とパスワード（Kodi：設定 → サービス → コントロール → HTTP によるリモートコントロールを許可）。Vi は独自にログインし、Kodi 統合は使用しません。ログインがない場合、カードには Home Assistant が把握している内容だけが表示されます。",
+          "data": {
+            "host": "アドレス",
+            "port": "ポート",
+            "ssl": "安全な接続（HTTPS）",
+            "username": "ユーザー名",
+            "password": "パスワード",
+            "save_anyway": "Kodi が応答しなくても保存する"
+          },
+          "data_description": {
+            "password": "空欄 = 変更なし。アドレスまたはユーザー名を変えた場合は再入力してください。"
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "名前または IP アドレスだけを入力してください。前後に何も付けないでください。",
+        "invalid_auth": "ユーザー名またはパスワードが違います。",
+        "cannot_connect": "このアドレスの機器が応答しません。",
+        "not_kodi": "Kodi 統合のプレーヤーを選んでください。",
+        "already_configured": "このログインは保存済みです。一覧から編集してください。"
+      },
+      "abort": {
+        "already_configured": "このログインは保存済みです。一覧から編集してください。"
+      }
+    },
+    "unifi_login": {
+      "entry_type": "UniFi のログイン",
+      "initiate_flow": {
+        "user": "UniFi のログインを追加",
+        "reconfigure": "UniFi のログインを編集"
+      },
+      "step": {
+        "login": {
+          "title": "UniFi のログイン",
+          "description": "カメラ（一日分のタイムライン、人物名）とネットワーク（ネットワークマップ、Port Manager）で共通のログインです。Protect と Network を閲覧できる UniFi コンソールのローカルアカウント（二段階認証なし）を使ってください。閲覧専用の別アカウントをおすすめします。どちらか一方の権限だけでも使えます。",
+          "data": {
+            "host": "アドレス",
+            "port": "ポート",
+            "username": "ユーザー名",
+            "password": "パスワード",
+            "verify_ssl": "証明書を確認する"
+          },
+          "data_description": {
+            "host": "Home Assistant ではなく、UniFi コンソール（UDM など）のアドレスです。",
+            "password": "空欄 = 変更なし。アドレスまたはユーザー名を変えた場合は再入力してください。"
+          }
+        },
+        "only_cameras": {
+          "title": "このアカウントではカメラのみ表示できます",
+          "description": "このアカウントではネットワーク（Network アプリ）を表示できないため、ネットワークマップと Port Manager はこのログインを使いません。このまま保存することもできます。ネットワークも使う場合は、このウィンドウを閉じ、UniFi でアカウントに Network の閲覧権限を付けてから、もう一度ログインしてください。"
+        },
+        "only_network": {
+          "title": "このアカウントではネットワークのみ表示できます",
+          "description": "このアカウントではカメラ（Protect アプリ）を表示できないため、カメラのタイムラインはこのログインを使いません。このまま保存することもできます。カメラも使う場合は、このウィンドウを閉じ、UniFi でアカウントに Protect の閲覧権限を付けてから、もう一度ログインしてください。"
+        }
+      },
+      "error": {
+        "invalid_host": "名前または IP アドレスだけを入力してください。前後に何も付けないでください。",
+        "invalid_auth": "ユーザー名またはパスワードが違います。",
+        "cannot_connect": "このアドレスの機器が応答しません。",
+        "no_access": "ログインできましたが、このアカウントではカメラ（Protect）もネットワーク（Network）も表示できません。"
+      },
+      "abort": {
+        "already_configured": "このログインは保存済みです。一覧から編集してください。"
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "字幕"
+      },
+      "network_clients": {
+        "name": "{name}: ネットワーク上の機器"
       }
     }
   }

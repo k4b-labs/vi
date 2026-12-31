@@ -14,6 +14,7 @@ import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles } from "./editor-styles";
 import { togStyles } from "./vi-action-list";
 import { controlSettingsStyles } from "./control-settings";
+import { LoginNotice, loginNoticeStyles } from "./login-notice";
 import { clearButton, segmentedField } from "./fields";
 import { getSettings, mergeLayers } from "../core/settings-sync";
 import { css } from "lit";
@@ -185,12 +186,21 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
     super.connectedCallback();
     viEditorOpened(this);
     window.addEventListener(SHOWN_ICON_EVENT, this.onShownIcon);
+    this.loginNotice.connect();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     viEditorClosed();
     window.removeEventListener(SHOWN_ICON_EVENT, this.onShownIcon);
+    this.loginNotice.disconnect();
+  }
+
+  private loginNotice = new LoginNotice(() => this.requestUpdate());
+
+  /** Entity, které mohou potřebovat vlastní přihlášení Vi (Kodi, UniFi Protect); chybí-li, je nahoře pruh. */
+  protected loginEntities(): (string | undefined)[] {
+    return [];
   }
 
   private onShownIcon = (): void => this.requestUpdate();
@@ -353,7 +363,7 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
     const more = hidden.length || filtered
       ? html`<p class="hint">${hidden.length ? this.t("editor.level_hidden", { list: hidden.map((id) => this.t(`editor.section_${id}`)).join(", ") }) : nothing} ${filtered ? this.t("editor.level_fields") : nothing}</p>`
       : nothing;
-    return html`${levelBar}${renderSections(
+    return html`${this.loginNotice.render(this.hass, this.loginEntities(), (k) => this.t(k))}${levelBar}${renderSections(
       ids.map((id) => ({ id, title: this.t(`editor.section_${id}`), icon: SECTION_ICONS[id], body: (() => {
         const b = this.renderSection(id);
         const x = this.sectionExtra(id);
@@ -366,5 +376,5 @@ export abstract class ViEditorBase<C extends LovelaceCardConfig> extends LitElem
     )}${more}`;
   }
 
-  static styles = [editorStyles, togStyles, controlSettingsStyles, levelStyles];
+  static styles = [editorStyles, togStyles, controlSettingsStyles, levelStyles, loginNoticeStyles];
 }

@@ -58,7 +58,7 @@ export const ALLOWED_CARDS = [
   "vi-button-card",
   ...["vi-lock-card", "vi-alarm-card", "vi-cover-card"],
   ...["vi-light-card", "vi-strip-card", "vi-switch-card", "vi-scenes-card", "vi-thermostat-card", "vi-fan-card", "vi-mode-card", "vi-media-card", "vi-tv-card"],
-  ...["vi-heating-card", "vi-pool-card", "vi-ventilation-card", "vi-robot-card", "vi-charger-card", "vi-irrigation-card"],
+  ...["vi-heating-card", "vi-pool-card", "vi-ventilation-card", "vi-robot-card", "vi-charger-card", "vi-irrigation-card", "vi-network-card", "vi-ports-card"],
 ];
 
 export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
@@ -762,8 +762,8 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       <p class="group-title">${t("editor.second_title")}</p>
       ${entityField({ hass: this.hass, label: t("editor.second_entity"), value: c.second_entity, onChange: (v) => this.set("second_entity", v || undefined) })}
       ${c.second_entity
-        ? html`${numberField({ label: t("editor.second_min"), value: c.second_min, onChange: (v) => this.set("second_min", v) })}
-            ${numberField({ label: t("editor.second_max"), value: c.second_max, onChange: (v) => this.set("second_max", v) })}`
+        ? html`${numberField({ label: t("editor.second_min"), value: c.second_min, placeholder: t("graph.auto"), onChange: (v) => this.set("second_min", v) })}
+            ${numberField({ label: t("editor.second_max"), value: c.second_max, placeholder: t("graph.auto"), onChange: (v) => this.set("second_max", v) })}`
         : nothing}
       <span class="hint">${t("editor.second_hint")}</span>
       ${this.buttonsWidthField()}
@@ -865,7 +865,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
 
   /** Počet v řadách u šířky Vlastní (koment O230). */
   protected rowsField(rows: unknown, save: (v: string | undefined) => void): TemplateResult {
-    return textField({ label: this.t("editor.width_rows"), value: Array.isArray(rows) ? rows.join(", ") : typeof rows === "string" ? rows : undefined, placeholder: "1, 3, 2", hint: this.t("editor.width_rows_hint"), onChange: (v) => save(v || undefined) });
+    return textField({ label: this.t("editor.width_rows"), value: Array.isArray(rows) ? rows.join(", ") : typeof rows === "string" ? rows : undefined, example: "1, 3, 2", hint: this.t("editor.width_rows_hint"), onChange: (v) => save(v || undefined) });
   }
 
   /** Stejné pole pro předvolby karty i pro další bloky. */
@@ -1322,7 +1322,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
           ${p.hide_icon
             ? nothing
             : html`${iconField({ hass: this.hass, label: this.t("editor.icon"), value: p.icon, placeholder: r.icon, onChange: (v) => put({ icon: v || undefined }) })}
-                ${numberField({ label: this.t("editor.icon_size"), value: Number.isFinite(size) ? size : undefined, min: 8, max: 64, step: 1, hint: this.t("editor.icon_size_hint"), onChange: (v) => put({ icon_size: v }) })}
+                ${numberField({ label: this.t("editor.icon_size"), value: Number.isFinite(size) ? size : undefined, min: 8, max: 64, step: 1, hint: this.t("editor.icon_size_hint"), placeholder: parseInt(TOKEN_DEFAULTS["size-button-icon"], 10), onChange: (v) => put({ icon_size: v }) })}
                 ${r.display !== "icon" && !p.show_icon ? html`<span class="hint">${this.t("editor.icon_where_hint")}</span>` : nothing}`}
         </details>`;
       })}
@@ -1418,7 +1418,7 @@ export class ViModeCardEditor extends ViEditorBase<ModeCardConfig> {
       ${iconField({ ess: true, hass: this.hass, label: this.t("editor.icon"), value: c.icon, placeholder: this.shownIcon(typeof st?.attributes?.icon === "string" ? st.attributes.icon : "mdi:party-popper"), onChange: (v) => this.set("icon", v) })}
       ${iconField({ hass: this.hass, label: this.t("editor.icon_off"), value: c.icon_off, placeholder: c.icon || this.shownIcon(typeof st?.attributes?.icon === "string" ? st.attributes.icon : ""), onChange: (v) => this.set("icon_off", v || undefined) })}
       <span class="hint">${this.t("editor.icon_off_hint")}</span>
-      ${textField({ label: this.t("editor.image"), value: c.image, placeholder: "/local/lampa.webp", hint: this.t("editor.image_hint"), onChange: (v) => this.set("image", v) })}
+      ${textField({ label: this.t("editor.image"), value: c.image, placeholder: "/local/", hint: this.t("editor.image_hint"), onChange: (v) => this.set("image", v) })}
     `;
   }
 

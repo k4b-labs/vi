@@ -408,6 +408,25 @@ describe("Okno nastavení a další podoby", () => {
     expect(r.textContent).toContain("VYPNOUT");
   });
 
+  it("rozklikávací skupina je zpočátku sbalená a klepnutím na nadpis se ukážou řádky", async () => {
+    const el = document.createElement("vi-settings-card") as ViSettingsCard;
+    el.hass = mk();
+    el.setConfig({ type: "custom:vi-settings-card", sections: [{ title: "Skrytá", hidden: true }, { title: "Další", collapsible: true, rows: [{ type: "text", entity: "sensor.dum", name: "Dům" }] }] } as never);
+    document.body.appendChild(el);
+    await el.updateComplete;
+    const r = el.shadowRoot!;
+    const head = () => r.querySelector(".sfold") as HTMLButtonElement;
+    expect(r.querySelectorAll(".srow").length).toBe(0);
+    expect(head().getAttribute("aria-expanded")).toBe("false");
+    head().click();
+    await el.updateComplete;
+    expect(r.querySelectorAll(".srow").length).toBe(1);
+    expect(head().getAttribute("aria-expanded")).toBe("true");
+    head().click();
+    await el.updateComplete;
+    expect(r.querySelectorAll(".srow").length).toBe(0);
+  });
+
   it("řádky, zjednodušená a minimalistická podoba bez schématu", async () => {
     const list = await mount({ parts: PARTS, view: "list" }, mk());
     expect(list.shadowRoot!.querySelectorAll(".hrow").length).toBe(5);

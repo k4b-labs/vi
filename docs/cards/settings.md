@@ -22,12 +22,13 @@ A settings window built from rows in groups: switches, values with − / +, pick
 - **Own actions** for arrows and buttons, for example `mqtt.publish`.
 - **Confirmation** for switches, text coloured by state, rows shown only when an entity is on.
 - Whole groups can be turned off and reordered.
+- **Expandable group** (`collapsible: true`): the card first shows only its title, a tap shows the rows.
 
 ## In the editor
 
 The pencil on the card → the section → the field:
 
-- **Rows:** Group title, Show group, Row type, Second line, Confirmation, “Active now” by entity, Show only when (entity on), Add row, + Add group.
+- **Rows:** Group title, Show group, Expandable, Row type, Second line, Confirmation, “Active now” by entity, Show only when (entity on), Add row, + Add group.
 
 The other sections (Appearance, Layout, Tap and hold, status chips, animations, own CSS) are the same on every card: [Common to all cards](common.md).
 
@@ -61,7 +62,7 @@ Two entities for the times (`select` or `input_datetime`) and optionally a switc
 
 <p align="center">
   Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
 </p>
 
 ---
@@ -90,12 +91,13 @@ Okno s nastavením poskládané z řádků ve skupinách: přepínače, hodnoty 
 - **Vlastní akce** šipek a tlačítek, třeba `mqtt.publish`.
 - **Potvrzení** u přepínačů, text barevný podle stavu, řádky viditelné jen při zapnuté entitě.
 - Celé skupiny jde vypnout a přeřadit.
+- **Rozklikávací skupina** (`collapsible: true`): na kartě je zpočátku jen nadpis, řádky se ukážou po klepnutí.
 
 ## V editoru
 
 Tužka na kartě → sekce → pole:
 
-- **Řádky:** Nadpis skupiny, Zobrazit skupinu, Druh řádku, Druhý řádek, Potvrzení, „Platí teď“ podle entity, Zobrazit jen když (entita zapnutá), Přidat řádek, + Přidat skupinu.
+- **Řádky:** Nadpis skupiny, Zobrazit skupinu, Rozklikávací, Druh řádku, Druhý řádek, Potvrzení, „Platí teď“ podle entity, Zobrazit jen když (entita zapnutá), Přidat řádek, + Přidat skupinu.
 
 Ostatní sekce (Vzhled, Rozložení, Ťuknutí a podržení, stavové štítky, animace, vlastní CSS) jsou u všech karet stejné: [Společné všem kartám](common.md#cesky).
 
@@ -129,5 +131,5 @@ Dvě entity s časy (`select` nebo `input_datetime`) a případně vypínač pro
 
 <p align="center">
   Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
 </p>

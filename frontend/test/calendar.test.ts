@@ -46,6 +46,13 @@ describe("Kalendář", () => {
     expect(wasteDays("", { daysTo: 4 }, now)).toBe(4);
     expect(wasteDays("unknown", {}, now)).toBeUndefined();
   });
+  it("barva události podle názvu, jinak barva kalendáře", async () => {
+    const entities = [{ entity: "calendar.rodina", color: "#112233" }];
+    const color = async (event_colors: unknown) => ((await mount({ entities, event_colors })).shadowRoot!.querySelector(".ag-ev") as HTMLElement).style.getPropertyValue("--_cc").trim();
+    expect(await color([{ match: "", color: "#000000" }, { match: "zub", color: "#f4511e" }])).toBe("#f4511e");
+    expect(await color([{ match: "popelnice", color: "#f4511e" }])).toBe("#112233");
+    expect(await color(true)).toBe("#112233");
+  });
   it("druhy odpadu a události", () => {
     expect(wasteKind("Svoz plastů")?.kind).toBe("plastic");
     expect(wasteKind("Paper")?.kind).toBe("paper");

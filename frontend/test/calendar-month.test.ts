@@ -65,6 +65,20 @@ describe("karta Kalendář, Měsíc", () => {
     expect([...el.shadowRoot.querySelectorAll("span.mo-wn")].map((x) => x.textContent).filter(Boolean)).toEqual(["49", "50", "51", "52", "53"]);
   });
 
+  it("nejbližší události pod dnem jen po zapnutí; událost vybraného dne se neopakuje (O379)", async () => {
+    expect((await mount()).el.shadowRoot.querySelector(".mo-next")).toBeNull();
+    const { el, day, flush } = await mount({ upcoming: true });
+    const titles = () => [...el.shadowRoot.querySelectorAll(".mo-next .ag-title")].map((x) => x.textContent);
+    const first = titles();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.length).toBeLessThanOrEqual(3);
+    day(28).click();
+    await flush();
+    const top = [...el.shadowRoot.querySelectorAll(".ag:not(.mo-next) .ag-title")].map((x) => x.textContent);
+    expect(top.length).toBe(2);
+    expect(titles().filter((x) => top.includes(x))).toEqual([]);
+  });
+
   it("výběr dne, listování a Dnes; vypnutý kalendář zmizí a pamatuje se", async () => {
     const { el, day, flush, callWS } = await mount();
     day(28).click();

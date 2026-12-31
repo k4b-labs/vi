@@ -7,7 +7,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "entity", "termostat", "audio", "televize", "topeni", "topeni-podoby", "energie", "pocasi", "led-pasek"];
+const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "entity", "termostat", "audio", "televize", "topeni", "topeni-podoby", "energie", "pocasi", "led-pasek", "mapa-site", "porty", "zigbee"];
 const args = process.argv.slice(2);
 const opt = (k) => args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const only = args.filter((a) => !a.startsWith("--"));

@@ -1,0 +1,30 @@
+# Karta Topologie Zigbee: síť Zigbee2MQTT. Bez nastavení se najde sama.
+type: custom:vi-zigbee-card
+---
+# Vějíř na celou šířku, světlo s vypínačem na zdi se nehlásí jako výpadek.
+type: custom:vi-zigbee-card
+view: fan
+devices:
+  - id: "0xfeed000000000001"
+    name: Lampa u vypínače
+    mute: true
+grid_options:
+  columns: full
+---
+# Přísnější meze a po ťuknutí na filtr jen vybraná zařízení.
+type: custom:vi-zigbee-card
+weak_lqi: 80
+battery_low: 30
+filter_mode: hide
+---
+# Všechny spoje mřížky (přehledné jen u menší sítě).
+type: custom:vi-zigbee-card
+mesh: all
+---
+# Jen to, co potřebuje pozornost.
+type: custom:vi-zigbee-card
+layout: compact
+---
+# Malá dlaždice s počtem zařízení.
+type: custom:vi-zigbee-card
+layout: minimal

@@ -1,5 +1,6 @@
 // Styly editoru. Editor leží v dialogu HA, proto barvy berou zálohu z motivu HA
 // (pole, text, oddělovače); vlastní tokeny Vi mají přednost.
+import { safeArea } from "../core/safe-area";
 import { css } from "lit";
 import { tv } from "../tokens/tokens";
 
@@ -276,7 +277,7 @@ export const editorStyles = css`
     max-width: none;
     max-height: none;
     margin: 0;
-    padding: ${tv("space-row")};
+    padding: calc(${tv("space-row")} + ${safeArea("top")}) max(${tv("space-row")}, ${safeArea("right")}) max(${tv("space-row")}, ${safeArea("bottom")}) max(${tv("space-row")}, ${safeArea("left")});
     border: 0;
     box-sizing: border-box;
     overflow: auto;
@@ -357,7 +358,7 @@ export const editorStyles = css`
     }
   }
   .ifs-panel {
-    height: calc(100vh - 2 * ${tv("space-row")});
+    height: calc(100vh - ${tv("space-row")} - ${safeArea("top")} - max(${tv("space-row")}, ${safeArea("bottom")}));
     overflow: auto;
     display: flex;
     flex-direction: column;
@@ -807,6 +808,7 @@ export const editorStyles = css`
   }
   input[type="text"],
   input[type="number"],
+  input[type="time"],
   select,
   textarea {
     width: 100%;
@@ -817,6 +819,11 @@ export const editorStyles = css`
     background: var(--_field);
     color: inherit;
     font: inherit;
+  }
+  /* Výchozí hodnota v poli šedě, vlastní bíle (O377, prefill.ts). */
+  input.is-def.is-def,
+  textarea.is-def.is-def {
+    color: var(--_muted);
   }
   textarea {
     resize: vertical;

@@ -168,7 +168,7 @@ export class ViMediaCard extends ViModeCard {
   /** Zámek TV a časovač z integrace Vi (odběr vi/tv/subscribe). */
   private tvGuard = new TvGuardLink(() => this.requestUpdate("tvGuard"));
   /** Co hraje Kodi: obrázek, pořad, kanál, délka živého vysílání (odběr vi/kodi/subscribe). */
-  private kodi = new KodiLink(() => this.requestUpdate("kodi"));
+  protected kodi = new KodiLink(() => this.requestUpdate("kodi"));
   /** Seznam kanálů z Kodi a jestli je rozbalený na kartě. */
   private chList = new ChannelList(() => this.requestUpdate("chList"));
   private chOpen = false;
@@ -287,9 +287,14 @@ export class ViMediaCard extends ViModeCard {
     super.willUpdate(changed);
     // Před vykreslením: nový náhled v editoru začne posledním stavem zámku (koment O303).
     const g = this.ac.tv?.guard;
-    this.kodi.sync(this.hass, this.playId());
+    this.syncKodi();
     this.chList.sync(this.hass, this.channelsVisible() ? this.channelsEntity() : undefined);
     this.tvGuard.sync(this.hass, this.ac.entity, !!(g?.lock || g?.timer) && this.ac.layout !== "compact");
+  }
+
+  /** Kterého Kodi se ptát, co hraje. */
+  protected syncKodi(): void {
+    this.kodi.sync(this.hass, this.playId());
   }
 
   /** Přepínač přehrávačů (sdílený segment), jen když je jich víc. */
@@ -1405,7 +1410,7 @@ export class ViMediaCard extends ViModeCard {
     const c = this.ac;
     const app = this.stateOf(c.entity)?.attributes?.app_id || (c.tv?.remote ? this.stateOf(c.tv.remote)?.attributes?.current_activity : undefined);
     if (app !== "org.xbmc.kodi" || !this.hass?.services?.kodi?.call_method) return undefined;
-    return this.channelIds().find((id) => isKodi(this.hass, id) && !["off", "unavailable", "unknown"].includes(this.stateOf(id)?.state ?? "off"));
+    return this.channelIds().find((id) => isKodi(this.hass, id) && !["off", "unavailable", "unknown"].includes(this.hass?.states?.[id!]?.state ?? "off"));
   }
 
   /** Klávesa ovladače TV podle integrace (parts/tv-remote.ts). */

@@ -268,7 +268,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                     ${textField({ label: t("graph.ed_max"), value: x.max === undefined ? "" : String(x.max), placeholder: "100", hint: t("graph.ed_max_hint"), onChange: (v) => put({ max: v.trim() === "" ? undefined : Number.isFinite(Number(v.replace(",", "."))) ? Number(v.replace(",", ".")) : v.trim() }) })}`}`
           : nothing}
         ${textField({ label: t("editor.value_unit"), value: x.unit, placeholder: typeof st?.attributes?.unit_of_measurement === "string" ? st.attributes.unit_of_measurement : "", onChange: (v) => put({ unit: v || undefined }) })}
-        ${numberField({ label: t("editor.value_decimals"), value: x.decimals, min: 0, max: 4, step: 1, onChange: (v) => put({ decimals: v }) })}
+        ${numberField({ label: t("editor.value_decimals"), value: x.decimals, min: 0, max: 4, step: 1, placeholder: t("graph.auto"), onChange: (v) => put({ decimals: v }) })}
         ${chart === "progress"
           ? html`<details class="subsec">
               <summary><span>${t("graph.ed_row_values")}</span>${x.values?.length ? html`<span class="badge custom">${x.values.length}</span>` : nothing}</summary>
@@ -385,7 +385,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
               ? textField({
                   label: t("graph.ed_event_states"),
                   value: (e.states ?? []).join(", "),
-                  placeholder: st?.state ?? "on",
+                  example: st?.state ?? "on",
                   hint: t("graph.ed_event_states_hint", { state: st?.state ?? "—" }),
                   onChange: (v) => put({ states: v.split(",").map((q) => q.trim()).filter(Boolean) }),
                 })
@@ -414,7 +414,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
   private lengthFields(key: string, hours: number, months: number | undefined, set: (h: number | undefined, m: number | undefined) => void): TemplateResult {
     const t = (k: string) => this.t(k);
     const unit = months ? "m" : (this.lengthUnits.get(key) ?? (hours >= 24 && hours % 24 === 0 ? "d" : "h"));
-    return html`${numberField({
+    return html`${numberField({ placeholder: null,
         label: t("graph.ed_length"),
         value: unit === "m" ? months : unit === "d" ? Math.round((hours / 24) * 100) / 100 : hours,
         min: unit === "h" ? 0.05 : 1,
@@ -573,13 +573,13 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                   ],
                   onChange: (v) => putPanel(k, { y_axis: (v || undefined) as GraphPanel["y_axis"] }),
                 })}
-                ${numberField({ label: t("sensor.g_min"), value: p.min, onChange: (v) => putPanel(k, { min: v }) })}
-                ${numberField({ label: t("sensor.g_max"), value: p.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => putPanel(k, { max: v }) })}
+                ${numberField({ label: t("sensor.g_min"), value: p.min, placeholder: t("graph.auto"), onChange: (v) => putPanel(k, { min: v }) })}
+                ${numberField({ label: t("sensor.g_max"), value: p.max, hint: t("sensor.g_minmax_hint"), placeholder: t("graph.auto"), onChange: (v) => putPanel(k, { max: v }) })}
                 ${graphItems(c).some((x) => x.axis === "right" && idx(x) === k)
-                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: p.y2_min, onChange: (v) => putPanel(k, { y2_min: v }) })}
-                    ${numberField({ label: t("graph.ed_y2_max"), value: p.y2_max, hint: t("graph.ed_y2_minmax_hint"), onChange: (v) => putPanel(k, { y2_max: v }) })}`
+                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: p.y2_min, placeholder: t("graph.auto"), onChange: (v) => putPanel(k, { y2_min: v }) })}
+                    ${numberField({ label: t("graph.ed_y2_max"), value: p.y2_max, hint: t("graph.ed_y2_minmax_hint"), placeholder: t("graph.auto"), onChange: (v) => putPanel(k, { y2_max: v }) })}`
                   : nothing}
-                ${axisTitle(c) ? textField({ label: t("graph.ed_y_title"), value: p.y_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => putPanel(k, { y_title: v || undefined }) }) : nothing}
+                ${axisTitle(c) ? textField({ label: t("graph.ed_y_title"), value: p.y_title, note: t("graph.ed_y_title_ph"), onChange: (v) => putPanel(k, { y_title: v || undefined }) }) : nothing}
                 ${this.bandsEditor(p.bands ?? [], (list) => putPanel(k, { bands: list.length ? list : undefined }))}
               </div>
             </details>
@@ -676,7 +676,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
       ${this.mainIconField(t("editor.text_icon"), true)}
       ${toggle("name", t("editor.text_name"), textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: entityName(st, main?.entity ?? ""), onChange: (v) => this.set("name", v) }))}
       ${noPlot ? nothing : toggle("value", t("sensor.text_value"), this.valuesFields(), t("graph.ed_value_hint"))}
-      ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: lists ? entityArea(this.hass, main?.entity ?? "") : t("graph.ed_subtitle_ph"), onChange: (v) => this.set("subtitle", v) }))}
+      ${toggle("subtitle", t("editor.text_subtitle"), textField({ label: t("editor.text_custom"), value: c.subtitle, placeholder: lists ? entityArea(this.hass, main?.entity ?? "") : undefined, note: lists ? undefined : t("graph.ed_subtitle_ph"), onChange: (v) => this.set("subtitle", v) }))}
       ${this.chart() === "ring" ? toggle("ring", t("graph.ed_ring_name"), undefined, t("graph.ed_ring_name_hint")) : nothing}
       ${noPlot ? nothing : toggle("stats", t("graph.ed_stats"), undefined, t("graph.ed_stats_hint"))}
       ${this.chart() === "history" && on("value") ? this.trendFields() : nothing}
@@ -749,7 +749,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
             ${textField({
               label: t("sensor.th_value"),
               value: x.value === undefined ? "" : String(x.value),
-              placeholder: "20",
+              example: "20",
               onChange: (v) => {
                 const n = Number(v.replace(",", "."));
                 put(i, { value: v.trim() !== "" && Number.isFinite(n) ? n : v.trim() });
@@ -884,7 +884,7 @@ export class ViGraphCardEditor extends ViModeCardEditor {
                 <button type="button" class="rule-btn" aria-label=${t("graph.ed_band_remove")} @click=${() => save(list.filter((_, j) => j !== i))}>×</button>
               </div>
               ${entityField({ hass: this.hass, label: t("sensor.ed_entity_short"), value: b2.entity, domains: ["binary_sensor", "input_boolean", "switch", "sensor", "input_select", "select", "sun", "schedule"], onChange: (v) => put(i, { entity: v, ...(b2.color ? {} : { color: this.sameEntityColor(v) }) }) })}
-              ${textField({ label: t("graph.ed_band_state"), value: b2.state, placeholder: "on", onChange: (v) => put(i, { state: v || undefined }) })}
+              ${textField({ label: t("graph.ed_band_state"), value: b2.state, example: "on", onChange: (v) => put(i, { state: v || undefined }) })}
               ${tokenField({ name: "color-accent-3", label: t("sensor.th_color"), value: b2.color, inherited: "", color: true, t, onChange: (v) => put(i, { color: v || undefined }) })}
             </div>`,
           )}
@@ -1176,8 +1176,8 @@ export class ViGraphCardEditor extends ViModeCardEditor {
           })}
           <span class="hint">${t("graph.ed_axis_title_h_hint")}</span>
           ${axisTitle(c) && !panels
-            ? html`${textField({ label: t("graph.ed_y_title"), value: c.y_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y_title", v || undefined) })}
-                ${textField({ label: t("graph.ed_y2_title"), value: c.y2_title, placeholder: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y2_title", v || undefined) })}`
+            ? html`${textField({ label: t("graph.ed_y_title"), value: c.y_title, note: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y_title", v || undefined) })}
+                ${textField({ label: t("graph.ed_y2_title"), value: c.y2_title, note: t("graph.ed_y_title_ph"), onChange: (v) => this.set("y2_title", v || undefined) })}`
             : nothing}
           ${shortField}
           ${segmentedField<"none" | "time">({
@@ -1193,11 +1193,11 @@ export class ViGraphCardEditor extends ViModeCardEditor {
           ${panels
             ? nothing
             : html`${chart === "history" ? switchField({ label: t("sensor.g_zero"), checked: c.from_zero === true, onChange: (v) => this.set("from_zero", v || undefined) }) : nothing}
-                ${numberField({ label: t("sensor.g_min"), value: c.min, onChange: (v) => this.set("min", v) })}
-                ${numberField({ label: t("sensor.g_max"), value: c.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => this.set("max", v) })}
+                ${numberField({ label: t("sensor.g_min"), value: c.min, placeholder: t("graph.auto"), onChange: (v) => this.set("min", v) })}
+                ${numberField({ label: t("sensor.g_max"), value: c.max, hint: t("sensor.g_minmax_hint"), placeholder: t("graph.auto"), onChange: (v) => this.set("max", v) })}
                 ${graphItems(c).some((x) => x.axis === "right")
-                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: c.y2_min, onChange: (v) => this.set("y2_min", v) })}
-                    ${numberField({ label: t("graph.ed_y2_max"), value: c.y2_max, hint: t("graph.ed_y2_minmax_hint"), onChange: (v) => this.set("y2_max", v) })}`
+                  ? html`${numberField({ label: t("graph.ed_y2_min"), value: c.y2_min, placeholder: t("graph.auto"), onChange: (v) => this.set("y2_min", v) })}
+                    ${numberField({ label: t("graph.ed_y2_max"), value: c.y2_max, hint: t("graph.ed_y2_minmax_hint"), placeholder: t("graph.auto"), onChange: (v) => this.set("y2_max", v) })}`
                   : nothing}`}
           ${numberField({ label: t("sensor.g_height"), value: c.height, min: 60, max: 400, step: 10, placeholder: 160, onChange: (v) => this.set("height", v) })}`,
       )}

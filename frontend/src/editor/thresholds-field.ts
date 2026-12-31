@@ -25,7 +25,7 @@ export function thresholdsField(o: ThresholdsFieldOptions): TemplateResult {
         ${textField({
           label: t("sensor.th_value"),
           value: x.value === undefined ? "" : String(x.value),
-          placeholder: "20",
+          example: "20",
           onChange: (v) => {
             const n = Number(v.replace(",", "."));
             put(i, { value: v.trim() !== "" && Number.isFinite(n) ? n : v.trim() });

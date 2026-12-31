@@ -13,13 +13,13 @@
 
 # Vi – glass design system for Home Assistant
 
-**Vi** turns Home Assistant into one consistent, dark glass interface: 43 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
+**Vi** turns Home Assistant into one consistent, dark glass interface: 44 cards for lights, climate, energy, security, media and more, a **Vi Settings** page that styles the whole of Home Assistant, and a visual editor for every card. It is a single integration from the Home Assistant Marketplace – no card-mod, no extra resources, nothing loaded from the internet.
 
 *[Česky ↓](#cesky)*
 
 <p align="center">
   Do you like my work? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
 </p>
 
 <p align="center"><b><a href="#cards">Cards</a> · <a href="#installation">Installation</a> · <a href="#first-steps">First steps</a> · <a href="#vi-settings">Vi Settings</a> · <a href="#common-questions">Questions</a> · <a href="#support">Support</a></b></p>
@@ -57,7 +57,7 @@ The highlight of Vi: **draw the energy flow, heating or pool right on a photo of
 
 Vi replaces a collection of separate cards, themes and card-mod code with one thing that fits together:
 
-- **43 cards**, each with a visual editor. From a small button to a live diagram of your heating or solar system.
+- **44 cards**, each with a visual editor. From a small button to a live diagram of your heating or solar system.
 - **Vi Settings** – one page where you choose the look of everything: colours, glass, shape, font, controls and effects. A change shows on all cards at once.
 - **One integration.** It registers the cards by itself, so there are no resources to add and nothing to copy into `www`.
 
@@ -231,6 +231,18 @@ Click a name for the guide: what the card can do, its layouts, the editor, YAML 
 
   <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-en.png" height="170" alt=""></a> <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/calendar.md"><img src="docs/snimky/navod-calendar-3-en.jpg" height="170" alt=""></a>
 
+- **[Network map](docs/cards/network.md)** – A live map of your home network from UniFi: tree or fan, traffic, outages, networks and the last 24 hours.
+
+  <a href="docs/cards/network.md"><img src="docs/snimky/navod-network-en.png" height="170" alt=""></a> <a href="docs/cards/network.md"><img src="docs/snimky/navod-network-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/network.md"><img src="docs/snimky/navod-network-3-en.jpg" height="170" alt=""></a>
+
+- **[Port Manager UniFi](docs/cards/ports.md)** – Ports of a UniFi switch: what is plugged in where, speed, power, traffic, warnings and a table with filters.
+
+  <a href="docs/cards/ports.md"><img src="docs/snimky/navod-ports-en.png" height="170" alt=""></a> <a href="docs/cards/ports.md"><img src="docs/snimky/navod-ports-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/ports.md"><img src="docs/snimky/navod-ports-3-en.jpg" height="170" alt=""></a>
+
+- **[Zigbee topology](docs/cards/zigbee.md)** – Zigbee2MQTT network: coordinator, routers and end devices, who connects through whom, link quality, batteries and what is unavailable.
+
+  <a href="docs/cards/zigbee.md"><img src="docs/snimky/navod-zigbee-en.png" height="170" alt=""></a> <a href="docs/cards/zigbee.md"><img src="docs/snimky/navod-zigbee-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/zigbee.md"><img src="docs/snimky/navod-zigbee-3-en.jpg" height="170" alt=""></a>
+
 - **[Notifications](docs/cards/notify.md)** – Home Assistant notifications with dismiss, repairs, available updates and own alerts from entities in one place.
 
   <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-en.png" height="170" alt=""></a> <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-2-en.jpg" height="170" alt=""></a> <a href="docs/cards/notify.md"><img src="docs/snimky/navod-notify-3-en.jpg" height="170" alt=""></a>
@@ -368,7 +380,7 @@ Vi follows the language set in Home Assistant: English and Czech (complete), plu
 
 Vi is free and open source. If you like my work and it saves you time, I'll be glad for your support via GitHub Sponsors – one-time or monthly, GitHub takes no fee from donations by individuals. Vi shows a short reminder in Home Assistant once a month; you can turn it off in the integration options (**Configure**).
 
-<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
+<p align="center"><a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a></p>
 
 Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issues).
 
@@ -382,13 +394,13 @@ Found a bug or have an idea? Open an [issue](https://github.com/k4b-labs/vi/issu
 
 # Vi – skleněný designový systém pro Home Assistant
 
-**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 43 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
+**Vi** dá Home Assistantu jednotný vzhled tmavého skla: 44 karet pro světla, klima, energii, zabezpečení, média a další, stránku **Nastavení Vi**, která mění styl celého Home Assistantu, a vizuální editor u každé karty. Je to jedna integrace z Home Assistant Marketplace – bez card-mod, bez dalších zdrojů a bez načítání čehokoli z internetu.
 
 *[English ↑](#readme)*
 
 <p align="center">
   Líbí se vám moje práce? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
 </p>
 
 <p align="center"><b><a href="#karty">Karty</a> · <a href="#instalace">Instalace</a> · <a href="#první-kroky">První kroky</a> · <a href="#nastavení-vi">Nastavení Vi</a> · <a href="#časté-otázky">Otázky</a> · <a href="#podpora-projektu">Podpora</a></b></p>
@@ -426,7 +438,7 @@ Hlavní lákadlo Vi: **tok energie, topení nebo bazén nakreslíte přímo na f
 
 Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věcí, která k sobě patří:
 
-- **43 karet**, každá s vizuálním editorem. Od malého tlačítka po živé schéma topení nebo fotovoltaiky.
+- **44 karet**, každá s vizuálním editorem. Od malého tlačítka po živé schéma topení nebo fotovoltaiky.
 - **Nastavení Vi** – jedna stránka, kde zvolíte vzhled všeho: barvy, sklo, tvar, písmo, ovládací prvky a efekty. Změna se projeví na všech kartách najednou.
 - **Jedna integrace.** Karty zaregistruje sama, takže se nepřidávají žádné zdroje a nic se nekopíruje do `www`.
 
@@ -600,6 +612,18 @@ Vi nahradí sbírku různých karet, témat a úprav přes card-mod jednou věc�
 
   <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-cs.png" height="170" alt=""></a> <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/calendar.md#cesky"><img src="docs/snimky/navod-calendar-3-cs.jpg" height="170" alt=""></a>
 
+- **[Mapa sítě](docs/cards/network.md#cesky)** – Živá mapa domácí sítě z UniFi: strom nebo vějíř, rychlost provozu, výpadky, sítě a posledních 24 hodin.
+
+  <a href="docs/cards/network.md#cesky"><img src="docs/snimky/navod-network-cs.png" height="170" alt=""></a> <a href="docs/cards/network.md#cesky"><img src="docs/snimky/navod-network-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/network.md#cesky"><img src="docs/snimky/navod-network-3-cs.jpg" height="170" alt=""></a>
+
+- **[Port Manager UniFi](docs/cards/ports.md#cesky)** – Porty switche UniFi: co je v kterém zapojené, rychlost, napájení, provoz, upozornění a tabulka s filtry.
+
+  <a href="docs/cards/ports.md#cesky"><img src="docs/snimky/navod-ports-cs.png" height="170" alt=""></a> <a href="docs/cards/ports.md#cesky"><img src="docs/snimky/navod-ports-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/ports.md#cesky"><img src="docs/snimky/navod-ports-3-cs.jpg" height="170" alt=""></a>
+
+- **[Topologie Zigbee](docs/cards/zigbee.md#cesky)** – Síť Zigbee2MQTT: koordinátor, routery a koncová zařízení, kdo je připojený přes koho, síla spojů, baterie a co je nedostupné.
+
+  <a href="docs/cards/zigbee.md#cesky"><img src="docs/snimky/navod-zigbee-cs.png" height="170" alt=""></a> <a href="docs/cards/zigbee.md#cesky"><img src="docs/snimky/navod-zigbee-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/zigbee.md#cesky"><img src="docs/snimky/navod-zigbee-3-cs.jpg" height="170" alt=""></a>
+
 - **[Upozornění](docs/cards/notify.md#cesky)** – Oznámení Home Assistantu se zavřením, opravy, dostupné aktualizace a vlastní upozornění z entit na jednom místě.
 
   <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-cs.png" height="170" alt=""></a> <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-2-cs.jpg" height="170" alt=""></a> <a href="docs/cards/notify.md#cesky"><img src="docs/snimky/navod-notify-3-cs.jpg" height="170" alt=""></a>
@@ -737,7 +761,7 @@ Vi mluví jazykem nastaveným v Home Assistantu: čeština a angličtina (úpln�
 
 Vi je zdarma a s otevřeným kódem. Pokud se vám moje práce líbí a šetří vám čas, budu rád za podporu přes GitHub Sponsors – jednorázově i měsíčně, GitHub si z darů od jednotlivců nebere žádný poplatek. Vi jednou za měsíc připomene podporu krátkým upozorněním v Home Assistantu; vypnete ho v nastavení integrace (**Nastavit**).
 
-<p align="center"><a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a></p>
+<p align="center"><a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a></p>
 
 Našli jste chybu nebo máte nápad? Založte [issue](https://github.com/k4b-labs/vi/issues).
 

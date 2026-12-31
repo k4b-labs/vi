@@ -78,6 +78,9 @@ const CFG: Record<string, Record<string, unknown>> = {
   "vi-appliance-card": { entity: "switch.s", values: [{ entity: "sensor.x" }] },
   "vi-room-card": { name: "R", entity: "light.l", values: [{ entity: "sensor.x" }], presets: [{ entity: "switch.s", name: "A" }] },
   "vi-camera-card": { entity: "camera.k", values: [{ entity: "sensor.x" }] },
+  "vi-network-card": { values: [{ entity: "sensor.x" }] },
+  "vi-ports-card": { values: [{ entity: "sensor.x" }] },
+  "vi-zigbee-card": { values: [{ entity: "sensor.x" }] },
   "vi-calendar-card": { entity: "calendar.x", values: [{ entity: "sensor.x" }] },
   "vi-car-card": { entity: "lock.l", values: [{ entity: "sensor.x" }] },
   "vi-photo-card": { values: [{ entity: "sensor.x" }] },
@@ -132,9 +135,10 @@ describe("vlastní popisky (m7)", () => {
 });
 
 describe("Ovládat smí jen vybraní (m4–m6)", () => {
-  it("karty jsou přesně ty schválené, Tlačítko a LED pásek (staví na Světle)", () => expect(ALLOWED_CARDS.length).toBe(19));
+  it("karty jsou přesně ty schválené, Tlačítko a LED pásek (staví na Světle)", () => expect(ALLOWED_CARDS.length).toBe(21));
 
-  it.each(ALLOWED_CARDS)("%s: pole v editoru, bez oprávnění nic neudělá", async (type) => {
+  // Mapa sítě omezuje jen ovládání v podrobnostech (test/network.test.ts).
+  it.each(ALLOWED_CARDS.filter((x) => x !== "vi-network-card" && x !== "vi-ports-card" && x !== "vi-zigbee-card"))("%s: pole v editoru, bez oprávnění nic neudělá", async (type) => {
     const cfg = CFG[type] ?? (type === "vi-scenes-card" ? { scenes: ["scene.s"] } : type === "vi-heating-card" ? { parts: [] } : { entity: "switch.s" });
     const ed = await mount(`${type}-editor`, cfg);
     expect((ed as unknown as { sectionIds(): string[] }).sectionIds()).toContain("behavior");

@@ -138,7 +138,7 @@ export class ViSensorCardEditor extends ViModeCardEditor {
               "value",
               t("sensor.text_value"),
               html`${textField({ label: t("editor.text_custom"), value: c.state_text, placeholder: "{state}", hint: t("editor.state_text_hint"), onChange: (v) => this.set("state_text", v) })}
-                ${numberField({ label: t("editor.value_decimals"), value: c.decimals, min: 0, max: 4, step: 1, onChange: (v) => this.set("decimals", v) })}
+                ${numberField({ label: t("editor.value_decimals"), value: c.decimals, min: 0, max: 4, step: 1, placeholder: t("graph.auto"), onChange: (v) => this.set("decimals", v) })}
                 ${textField({ label: t("editor.value_unit"), value: c.unit, placeholder: typeof st?.attributes?.unit_of_measurement === "string" ? st.attributes.unit_of_measurement : "", hint: t("editor.value_unit_hint"), onChange: (v) => this.set("unit", v || undefined) })}`,
             )}
             ${toggle("trend", t("sensor.text_trend"))}`}

@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Kodi login",
+      "initiate_flow": {
+        "user": "Add: Kodi login",
+        "reconfigure": "Edit: Kodi login"
+      },
+      "step": {
+        "user": {
+          "title": "Kodi login",
+          "data": {
+            "entity": "Which Kodi"
+          }
+        },
+        "login": {
+          "title": "Kodi login",
+          "description": "User name and password of the Kodi web interface (in Kodi: Settings → Services → Control → Allow remote control via HTTP). Vi signs in by itself and does not use the Kodi integration. Without a login the cards show only what Home Assistant knows about Kodi.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "ssl": "Secure connection (HTTPS)",
+            "username": "User name",
+            "password": "Password",
+            "save_anyway": "Save even if Kodi does not answer now"
+          },
+          "data_description": {
+            "password": "Empty = the password stays. Enter it again if the address or user name changes."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Enter only a name or IP address, nothing before or after it.",
+        "invalid_auth": "The user name or password is wrong.",
+        "cannot_connect": "The device at this address does not answer.",
+        "not_kodi": "Choose a player from the Kodi integration.",
+        "already_configured": "This login is already saved. Edit it in the list."
+      },
+      "abort": {
+        "already_configured": "This login is already saved. Edit it in the list."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "UniFi login",
+      "initiate_flow": {
+        "user": "Add: UniFi login",
+        "reconfigure": "Edit: UniFi login"
+      },
+      "step": {
+        "login": {
+          "title": "UniFi login",
+          "description": "One login for cameras (whole-day timeline, people’s names) and the network (Network map, Port Manager). Use a local account on the UniFi console that may view Protect and Network, without two-factor sign-in; a separate view-only account is best. Access to just one of them is enough.",
+          "data": {
+            "host": "Address",
+            "port": "Port",
+            "username": "User name",
+            "password": "Password",
+            "verify_ssl": "Verify the certificate"
+          },
+          "data_description": {
+            "host": "Address of the UniFi console (such as a UDM), not of Home Assistant.",
+            "password": "Empty = the password stays. Enter it again if the address or user name changes."
+          }
+        },
+        "only_cameras": {
+          "title": "The account sees only cameras",
+          "description": "This account cannot see the network (the Network application), so the Network map and Port Manager will not use the login. You can save it anyway. If you want the network, close this window, let the account view Network in UniFi and sign in again."
+        },
+        "only_network": {
+          "title": "The account sees only the network",
+          "description": "This account cannot see the cameras (the Protect application), so the camera timeline will not use the login. You can save it anyway. If you want the cameras, close this window, let the account view Protect in UniFi and sign in again."
+        }
+      },
+      "error": {
+        "invalid_host": "Enter only a name or IP address, nothing before or after it.",
+        "invalid_auth": "The user name or password is wrong.",
+        "cannot_connect": "The device at this address does not answer.",
+        "no_access": "The login works, but the account cannot see the cameras (Protect) or the network (Network)."
+      },
+      "abort": {
+        "already_configured": "This login is already saved. Edit it in the list."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Subtitles"
+      },
+      "network_clients": {
+        "name": "{name}: devices on the network"
       }
     }
   }

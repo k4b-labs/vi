@@ -157,10 +157,10 @@ export class ViScenesCardEditor extends ViModeCardEditor {
         ? selectField({ label: t("scenes.item_option"), value: r.option ?? (opts.includes(name) ? name : ""), options: [{ value: "", label: t("scenes.option_none") }, ...opts.map((o) => ({ value: o, label: o }))], onChange: (v) => set({ option: v || undefined }) })
         : nothing}
       ${d === "scene"
-        ? numberField({ label: t("scenes.transition"), value: typeof r.data?.transition === "number" ? r.data.transition : undefined, min: 0, max: 300, step: 0.5, onChange: (v) => set({ data: v === undefined ? undefined : { ...(r.data ?? {}), transition: v } }) })
+        ? numberField({ label: t("scenes.transition"), value: typeof r.data?.transition === "number" ? r.data.transition : undefined, min: 0, max: 300, step: 0.5, placeholder: null, onChange: (v) => set({ data: v === undefined ? undefined : { ...(r.data ?? {}), transition: v } }) })
         : nothing}
       ${d === "script"
-        ? textField({ label: t("scenes.variables"), value: formatVars(r.data), placeholder: "jas: 50, barva: red", onChange: (v) => set({ data: parseVars(v) }) })
+        ? textField({ label: t("scenes.variables"), value: formatVars(r.data), example: "jas: 50, barva: red", onChange: (v) => set({ data: parseVars(v) }) })
         : nothing}
       ${d === "script" ? html`<span class="hint">${t("scenes.variables_hint")}</span>` : nothing}
       ${d === "script"
@@ -176,7 +176,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
             })}
             <span class="hint">${t(scriptFields(this.hass, r.entity).length ? "scenes.ask_fields_hint" : "scenes.ask_fields_none")}</span>`
         : nothing}
-      ${this.sc.group_by === "custom" ? textField({ label: t("scenes.item_group"), value: r.group, placeholder: t("scenes.group_placeholder"), onChange: (v) => set({ group: v || undefined }) }) : nothing}
+      ${this.sc.group_by === "custom" ? textField({ label: t("scenes.item_group"), value: r.group, note: t("scenes.group_placeholder"), onChange: (v) => set({ group: v || undefined }) }) : nothing}
       <details class="subsec">
         <summary><span>${t("editor.gestures")}</span></summary>
         ${actionField({ t, hass: this.hass, label: t("editor.tap_action"), value: r.tap_action, defaultLabel: t("scenes.tap_run"), onChange: (v) => set({ tap_action: v }) })}
@@ -230,7 +230,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
         onChange: (v) => this.set("active", v === def ? undefined : v),
       })}
       ${mode === "last" || mode === "until_change"
-        ? numberField({ label: t("scenes.active_minutes"), value: c.active_minutes, min: 0, max: 1440, step: 5, onChange: (v) => this.set("active_minutes", v || undefined) })
+        ? numberField({ label: t("scenes.active_minutes"), value: c.active_minutes, min: 0, max: 1440, step: 5, placeholder: 0, onChange: (v) => this.set("active_minutes", v || undefined) })
         : nothing}
       <span class="hint">${t(`scenes.active_${mode}_hint`)}</span>
       ${mode === "none"
@@ -265,7 +265,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
         ],
         onChange: (v) => this.set("running_tap", v === "stop" ? undefined : v),
       })}
-      ${numberField({ label: t("scenes.transition_all"), value: c.transition, min: 0, max: 300, step: 0.5, onChange: (v) => this.set("transition", v) })}
+      ${numberField({ label: t("scenes.transition_all"), value: c.transition, min: 0, max: 300, step: 0.5, placeholder: null, onChange: (v) => this.set("transition", v) })}
       <details class="subsec">
         <summary><span>${t("scenes.header_gestures")}</span></summary>
         ${segmentedField<CardPart>({
@@ -293,7 +293,7 @@ export class ViScenesCardEditor extends ViModeCardEditor {
         return html`
           <div class="text-item">
             ${switchField({ label: t("editor.text_name"), checked: on("name"), onChange: (v) => this.set("texts.name", v ? undefined : false) })}
-            ${on("name") ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: t("scenes.title_placeholder"), onChange: (v) => this.set("name", v) }) : nothing}
+            ${on("name") ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, note: t("scenes.title_placeholder"), onChange: (v) => this.set("name", v) }) : nothing}
           </div>
           <div class="text-item">
             ${switchField({ label: t("scenes.text_active"), checked: on("state"), hint: t("scenes.text_active_hint"), onChange: (v) => this.set("texts.state", v ? undefined : false) })}

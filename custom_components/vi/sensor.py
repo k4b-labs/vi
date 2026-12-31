@@ -1,16 +1,17 @@
-"""Platforma sensor integrace Vi: co hraje Kodi (kodi.py), jen se zapnutou volbou."""
+"""Platforma sensor integrace Vi: co hraje Kodi (kodi.py), jen se zapnutou volbou, a síť UniFi (network.py), jen s přihlášením."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from . import kodi
+from . import kodi, network
 from .kodi_entity import KodiEntity
 
 ICONS = {
@@ -49,6 +50,13 @@ def value(key: str, info: dict[str, Any]) -> Any:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
+    hubs = hass.data.get(network.DATA_HUBS, {})
+    # Síť, ke které už Vi přihlášení nemá: její senzor by zůstal navždy nedostupný.
+    registry = er.async_get(hass)
+    for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if str(ent.unique_id).startswith(network.UNIQUE) and str(ent.unique_id)[len(network.UNIQUE):] not in hubs:
+            registry.async_remove(ent.entity_id)
+    async_add_entities(NetworkSensor(hub) for hub in hubs.values())
     manager = kodi.get(hass)
     if manager is None or not manager.entities_on:
         return
@@ -73,3 +81,34 @@ class KodiSensor(KodiEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         return {"text": self.player.info.get("plot")} if self.key == "plot" and self.player.info.get("plot") else None
+
+
+class NetworkSensor(SensorEntity):
+    """Kolik zařízení je v síti; karta Mapa sítě podle něj pozná vlastní připojení Vi."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_translation_key = "network_clients"
+    _attr_icon = "mdi:lan"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"vi_network"})
+
+    def __init__(self, hub: network.NetworkHub) -> None:
+        self._hub = hub
+        self._attr_unique_id = f"{network.UNIQUE}{hub.ident}"
+        self._attr_translation_placeholders = {"name": str(hub.config.get("name") or "UniFi")}
+        self._attr_extra_state_attributes = {"vi_network": hub.ident}
+
+    async def async_added_to_hass(self) -> None:
+        self._hub.update = self.async_write_ha_state
+
+    async def async_will_remove_from_hass(self) -> None:
+        self._hub.update = None
+
+    @property
+    def available(self) -> bool:
+        return self._hub.error is None and self._hub.payload is not None
+
+    @property
+    def native_value(self) -> int | None:
+        return None if self._hub.payload is None else len(self._hub.payload["clients"])

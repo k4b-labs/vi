@@ -41,6 +41,9 @@ describe("přebarvení HA", () => {
         ["text-primary-color", "primary-color"],
         ["ha-color-on-primary-normal", "ha-color-fill-primary-normal-resting"],
         ["ha-color-on-neutral-loud", "ha-color-fill-neutral-loud-resting"],
+        // Oznámení dole (ha-toast): text, křížek a druhý řádek
+        ["ha-color-on-neutral-loud", "ha-color-neutral-10"],
+        ["ha-color-neutral-70", "ha-color-neutral-10"],
       ];
       for (const [a, b] of pairs) {
         const r = contrast(c(v[a]), c(v[b]));

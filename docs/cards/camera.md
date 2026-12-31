@@ -131,7 +131,9 @@ What each system offers:
 
 For other cameras the timeline uses the motion and sound sensors of the same device, the *Motion or person sensor* and *Last detections* of the card. It reaches as far back as the Home Assistant history (10 days by default).
 
-UniFi Protect and Frigate need the integration signed in to Home Assistant; nothing else has to be set. The browser needs HLS support to play Reolink recordings.
+Frigate needs only its integration signed in to Home Assistant. The browser needs HLS support to play Reolink recordings.
+
+**UniFi Protect** plays recordings through its Home Assistant integration. For the whole day of events and people’s names, Vi needs its own login: **Settings → Devices & services → Vi → + Add: UniFi login**. The Network map and Port Manager use the same login. Use a local account of the console that may view the cameras (Protect), best a separate view-only one, without two-factor sign-in. The password stays in Home Assistant. Without the login the events come from Home Assistant Media: on a busy day the evening ones may be missing and there are no names.
 
 ### What Home Assistant can read from UniFi Protect
 
@@ -148,7 +150,7 @@ Names of people are not entities in Home Assistant; Vi reads them from the event
 ## Questions and answers
 
 **The timeline shows no names.**<br>
-The camera must support face recognition and the people have to be named in UniFi Protect or Frigate. After updating Vi restart Home Assistant once.
+The camera must support face recognition and the people have to be named in UniFi Protect or Frigate. UniFi Protect also needs the login in Vi (see above).
 
 **The live image does not start.**<br>
 The browser may not support the format of the camera. Set `stream: mjpeg`.
@@ -158,7 +160,7 @@ Keep snapshots (the default) and lengthen `refresh`; live video belongs in the w
 
 <p align="center">
   Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
 </p>
 
 ---
@@ -296,7 +298,9 @@ Co nabídne který systém:
 
 U ostatních kamer osa bere čidla pohybu a zvuku na stejném zařízení, *Čidlo pohybu nebo osoby* a *Poslední detekce* z karty. Sahá tak daleko jako historie Home Assistantu (výchozí je 10 dní).
 
-UniFi Protect a Frigate potřebují jen přihlášenou integraci v Home Assistantu, nic dalšího nenastavuješ. Záznamy Reolink přehraje prohlížeč, který umí HLS.
+Frigate potřebuje jen přihlášenou integraci v Home Assistantu. Záznamy Reolink přehraje prohlížeč, který umí HLS.
+
+**UniFi Protect** přehrává záznamy přes svou integraci v Home Assistantu. Na události celého dne a jména osob potřebuje Vi vlastní přihlášení: **Nastavení → Zařízení a služby → Vi → + Přidat: Přihlášení k UniFi**. Stejné přihlášení používá i Mapa sítě a Port Manager. Použij místní účet konzole s právem prohlížet kamery (Protect), nejlépe samostatný jen pro čtení, bez dvoufázového ověření. Heslo zůstává v Home Assistantu. Bez přihlášení jsou události z Médií Home Assistantu: v rušný den mohou chybět ty večerní a jména nejsou.
 
 ### Co jde v Home Assistantu číst z UniFi Protect
 
@@ -313,7 +317,7 @@ Jména osob v Home Assistantu žádnou entitu nemají, Vi je čte přímo z udá
 ## Časté otázky
 
 **Osa neukazuje žádná jména.**<br>
-Kamera musí umět rozpoznat obličej a lidé musí být v UniFi Protect nebo Frigate pojmenovaní. Po aktualizaci Vi jednou restartuj Home Assistant.
+Kamera musí umět rozpoznat obličej a lidé musí být v UniFi Protect nebo Frigate pojmenovaní. U UniFi Protect je potřeba i přihlášení ve Vi (viz výše).
 
 **Živý obraz se nespustí.**<br>
 Prohlížeč možná neumí formát kamery. Nastav `stream: mjpeg`.
@@ -323,5 +327,5 @@ Nech snímky (výchozí) a prodluž `refresh`; živý obraz patří do okna.
 
 <p align="center">
   Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
 </p>

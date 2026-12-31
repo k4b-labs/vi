@@ -79,7 +79,7 @@ export class ViClockCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("hour_format", v === "auto" ? undefined : v),
           })}
           ${switchField({ label: t("clock.ed_seconds"), checked: c.seconds === true, onChange: (v) => this.set("seconds", v || undefined) })}
-          ${textField({ label: t("clock.ed_tz"), value: c.time_zone, placeholder: "Europe/Prague", hint: t("clock.ed_tz_hint"), onChange: (v) => this.set("time_zone", v || undefined) })}
+          ${textField({ label: t("clock.ed_tz"), value: c.time_zone, example: "Europe/Prague", hint: t("clock.ed_tz_hint"), onChange: (v) => this.set("time_zone", v || undefined) })}
         `;
       // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
       case "parts": {

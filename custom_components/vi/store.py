@@ -1,11 +1,12 @@
 """Úložiště Nastavení Vi v .storage/vi.settings.
 
-Schéma (verze 1.3):
+Schéma (verze 1.4):
 {
   "defaults": {"tokens": {...}},                 # výchozí vzhled (mění jen správce)
   "users": {"<user_id>": {"tokens": {...}}},     # můj vzhled: osobní úpravy každého uživatele
   "presets": {"<klíč>": [{"name": "...", "values": {"<entity_id>": 3}}]}
                                                  # vlastní předvolby karet (ekvalizér…), společné
+  "names": {"<MAC>": "Televize"}                 # názvy zařízení na Mapě sítě (mění jen správce)
 }
 Profily zařízení přibudou v další verzi schématu s migrací.
 """
@@ -27,7 +28,7 @@ _LOGGER = logging.getLogger(__name__)
 
 STORAGE_KEY = f"{DOMAIN}.settings"
 STORAGE_VERSION = 1
-STORAGE_MINOR_VERSION = 3
+STORAGE_MINOR_VERSION = 4
 
 TOKEN_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TOKEN_VALUE_FORBIDDEN_RE = re.compile(r"[;{}<>\\]")
@@ -37,6 +38,9 @@ PRESET_KEY_RE = re.compile(r"^[a-z0-9_]+:[a-z0-9_.]+$")
 MAX_PRESET_KEYS = 200
 MAX_PRESETS = 30
 MAX_PRESET_VALUES = 32
+NAME_ID_RE = re.compile(r"^[a-z0-9:_.\-]{1,64}$")
+MAX_NAMES = 1000
+MAX_NAME_LENGTH = 60
 ENTITY_ID_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 
 # Co se změnilo: výchozí vzhled (týká se všech), nebo vzhled jednoho uživatele.
@@ -47,7 +51,7 @@ Listener = Callable[[str, str | None], None]
 
 
 def empty_settings() -> dict[str, Any]:
-    return {"defaults": {"tokens": {}}, "users": {}, "presets": {}}
+    return {"defaults": {"tokens": {}}, "users": {}, "presets": {}, "names": {}}
 
 
 def validate_presets(presets: Any) -> list[dict[str, Any]]:
@@ -73,6 +77,15 @@ def validate_presets(presets: Any) -> list[dict[str, Any]]:
             vals[entity_id] = float(value)
         clean.append({"name": name.strip(), "values": vals})
     return clean
+
+
+def validate_name(device: Any, name: Any) -> str:
+    """Ověří název zařízení na Mapě sítě (prázdný = původní). Vyhodí ValueError."""
+    if not isinstance(device, str) or not NAME_ID_RE.match(device):
+        raise ValueError("invalid device")
+    if not isinstance(name, str) or len(name.strip()) > MAX_NAME_LENGTH or not name.isprintable():
+        raise ValueError("invalid name")
+    return name.strip()
 
 
 def validate_tokens(tokens: Any) -> dict[str, str]:
@@ -113,6 +126,9 @@ class _ViStore(Store[dict[str, Any]]):
         if old_major_version == 1 and old_minor_version < 3:
             # 1.2 → 1.3: přibyly vlastní předvolby karet.
             data.setdefault("presets", {})
+        if old_major_version == 1 and old_minor_version < 4:
+            # 1.3 → 1.4: přibyly názvy zařízení na Mapě sítě.
+            data.setdefault("names", {})
         return data
 
 
@@ -152,7 +168,16 @@ class ViSettings:
                         presets[str(key)] = validate_presets(items)
                 except ValueError as err:
                     _LOGGER.error("Vi: předvolby %s jsou poškozené (%s), vynechány", key, err)
-        self._data = {"defaults": {"tokens": defaults}, "users": users, "presets": presets}
+        names: dict[str, str] = {}
+        raw_names = stored.get("names", {})
+        if isinstance(raw_names, dict):
+            for device, name in raw_names.items():
+                try:
+                    if clean := validate_name(device, name):
+                        names[device] = clean
+                except ValueError as err:
+                    _LOGGER.error("Vi: název zařízení %s je poškozený (%s), vynechán", device, err)
+        self._data = {"defaults": {"tokens": defaults}, "users": users, "presets": presets, "names": names}
 
     def snapshot_for(self, user_id: str | None) -> dict[str, Any]:
         """Nastavení pro jednoho uživatele: výchozí vzhled a jen jeho vlastní vzhled."""
@@ -175,6 +200,22 @@ class ViSettings:
         else:
             self._data["users"].pop(user_id, None)
         await self._save_and_notify(SCOPE_USER, user_id)
+
+    def names(self) -> dict[str, str]:
+        """Vlastní názvy zařízení na Mapě sítě."""
+        return dict(self._data.get("names", {}))
+
+    async def async_set_name(self, device: str, name: Any) -> None:
+        """Přejmenuje zařízení na Mapě sítě; prázdný název vrátí původní (oprávnění kontroluje volající)."""
+        clean = validate_name(device, name)
+        store = self._data.setdefault("names", {})
+        if clean:
+            if device not in store and len(store) >= MAX_NAMES:
+                raise ValueError("too many names")
+            store[device] = clean
+        else:
+            store.pop(device, None)
+        await self._store.async_save(self._data)
 
     def presets_for(self, key: str) -> list[dict[str, Any]]:
         """Vlastní předvolby pod klíčem (např. „eq:media_player.receiver“)."""

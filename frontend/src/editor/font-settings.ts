@@ -58,8 +58,8 @@ export function renderTextStyle(o: TextStyleOptions): TemplateResult {
     ${tokenField({ name: o.weightToken ?? "font-weight-label", label: o.t("editor.font_weight"), value: v.weight === undefined ? undefined : String(v.weight), inherited: inh(o.weightToken, "font-weight-label"), t: o.t, onChange: (x) => set({ weight: x }) })}
     ${tokenField({ name: "color-text", label: o.t("editor.font_color"), value: v.color, inherited: inh("color-text", "color-text"), color: true, t: o.t, onChange: (x) => set({ color: x }) })}
     <div class="xy">
-      ${numberField({ label: o.t("editor.font_x"), value: v.x, min: -200, max: 200, step: 1, onChange: (x) => set({ x }) })}
-      ${numberField({ label: o.t("editor.font_y"), value: v.y, min: -200, max: 200, step: 1, onChange: (y) => set({ y }) })}
+      ${numberField({ label: o.t("editor.font_x"), value: v.x, min: -200, max: 200, step: 1, placeholder: 0, onChange: (x) => set({ x }) })}
+      ${numberField({ label: o.t("editor.font_y"), value: v.y, min: -200, max: 200, step: 1, placeholder: 0, onChange: (y) => set({ y }) })}
     </div>
   </div>`;
   if (o.open) return html`<p class="group-title">${o.label}</p>${body}`;

@@ -46,7 +46,7 @@ function targetField(t: (key: string) => string, hass: HomeAssistant | undefined
     loadLabels(hass);
     field = labels?.length
       ? selectField({ label: t("tap.target_label"), value, options: [{ value: "", label: "—" }, ...labels], onChange: pick })
-      : textField({ label: t("tap.target_label"), value, placeholder: "vecer", onChange: pick });
+      : textField({ label: t("tap.target_label"), value, example: "vecer", onChange: pick });
   }
   return html`${segmentedField<TargetKind>({
       label: t("tap.target_kind"),
@@ -86,12 +86,12 @@ export function actionField(o: {
       })}
       ${type === "perform-action"
         ? html`
-            ${textField({ label: t("tap.service"), value: service, placeholder: "light.turn_on", onChange: (v) => set({ perform_action: v || undefined, service: undefined }) })}
+            ${textField({ label: t("tap.service"), value: service, example: "light.turn_on", onChange: (v) => set({ perform_action: v || undefined, service: undefined }) })}
             ${targetField(t, o.hass, a?.target, (v) => set({ target: v }))}
             ${textField({
               label: t("tap.data"),
               value: a?.data ? JSON.stringify(a.data) : "",
-              placeholder: '{"brightness_pct": 50}',
+              example: '{"brightness_pct": 50}',
               hint: t("tap.data_hint"),
               multiline: true,
               onChange: (v) => {
@@ -106,7 +106,7 @@ export function actionField(o: {
           `
         : nothing}
       ${type === "navigate"
-        ? textField({ label: t("tap.navigation_path"), value: a?.navigation_path, placeholder: "/lovelace/0", onChange: (v) => set({ navigation_path: v || undefined }) })
+        ? textField({ label: t("tap.navigation_path"), value: a?.navigation_path, example: "/lovelace/0", onChange: (v) => set({ navigation_path: v || undefined }) })
         : nothing}
       ${type === "popup"
         ? html`<vi-popup-picker

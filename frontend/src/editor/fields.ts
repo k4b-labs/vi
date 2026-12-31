@@ -1,9 +1,9 @@
 // Sdílená pole editoru (vlastní, bez prvků ha-*). Každé pole má popisek, je ovladatelné
 // klávesnicí a chyba nebo upozornění se ukáže u pole (DESIGN.md, Pravidla editoru).
-import { Directive, directive, type PropertyPart } from "lit/directive.js";
 import { live } from "lit/directives/live.js";
+import { ownValue, prefill, prefillBlur, prefillTyped } from "./prefill";
 import { localize } from "../core/localize";
-import { html, nothing, type TemplateResult, noChange } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../core/types";
 import { clampToken, type Limit } from "../tokens/limits";
 import { parseColor } from "./color-picker";
@@ -45,7 +45,12 @@ export function clearButton(value: string | undefined, onClear: () => void): Tem
 export function textField(o: {
   label: string;
   value: string | undefined;
+  /** Výchozí hodnota: šedý upravitelný text přímo v poli (koment O377). Musí opravdu platit, když pole nic nemá. */
   placeholder?: string;
+  /** Ukázka zápisu („např. …“), když výchozí hodnota není. */
+  example?: string;
+  /** Co platí bez vlastní hodnoty, slovy (nejde o text k úpravě). */
+  note?: string;
   hint?: string;
   multiline?: boolean;
   /** Pole patří do úrovně Nezbytné (editor-base: ess). */
@@ -53,16 +58,19 @@ export function textField(o: {
   onChange: (v: string) => void;
 }): TemplateResult {
   const id = nextId();
-  const change = (e: Event) => o.onChange((e.target as HTMLInputElement).value.trim());
+  const def = o.placeholder;
+  const ph = o.note ?? (o.example ? `${localize(undefined, "editor.example")} ${o.example}` : "");
+  const change = (e: Event) => o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), def));
+  const blur = (e: Event) => prefillBlur(e, def);
   // Náhled se mění už při psaní (23. 11. 2026); mezery na krajích se ořežou až po dopsání.
-  const typing = (e: Event) => o.onChange((e.target as HTMLInputElement).value);
+  const typing = (e: Event) => (prefillTyped(e, def), o.onChange(ownValue((e.target as HTMLInputElement).value, def)));
   return html`
     <div class="field ${o.ess ? "lv-ess" : ""}">
       <label class="label" for=${id}>${o.label}</label>
       <div class="input-row">
         ${o.multiline
-          ? html`<textarea id=${id} rows="2" .value=${o.value ?? ""} placeholder=${o.placeholder ?? ""} @input=${typing} @change=${change}></textarea>`
-          : html`<input id=${id} type="text" .value=${o.value ?? ""} placeholder=${o.placeholder ?? ""} @input=${typing} @change=${change} />`}
+          ? html`<textarea id=${id} rows="2" .value=${prefill(o.value, def)} placeholder=${ph} @input=${typing} @change=${change} @blur=${blur}></textarea>`
+          : html`<input id=${id} type="text" .value=${prefill(o.value, def)} placeholder=${ph} @input=${typing} @change=${change} @blur=${blur} />`}
         ${clearButton(o.value, () => o.onChange(""))}
       </div>
       ${o.hint ? html`<span class="hint">${o.hint}</span>` : nothing}
@@ -124,18 +132,29 @@ export function segmentedField<T extends string>(o: {
  */
 export function colorField(o: { label: string; value: string | undefined; inherited: string; clearLabel: string; hint?: string; preview?: string; onChange: (v: string | undefined) => void }): TemplateResult {
   const id = nextId();
+  const { def, words } = colorDefault(o.inherited, o.preview, o.clearLabel);
   return html`
     <div class="field">
       <label class="label" for=${id}>${o.label}</label>
       <div class="token-row">
-        <vi-color-picker .label=${o.label} .value=${o.value || (/^(#|rgb|hsl)/i.test(o.inherited) ? o.inherited : "")} .preview=${o.preview ?? ""} @value-changed=${(e: CustomEvent<{ value: string }>) => o.onChange(e.detail.value || undefined)}></vi-color-picker>
-        <input id=${id} type="text" spellcheck="false" .value=${o.value ?? ""} placeholder=${o.inherited}
-          @change=${(e: Event) => o.onChange((e.target as HTMLInputElement).value.trim() || undefined)} />
+        <vi-color-picker .label=${o.label} .value=${o.value || def} .preview=${o.preview ?? ""} @value-changed=${(e: CustomEvent<{ value: string }>) => o.onChange(e.detail.value || undefined)}></vi-color-picker>
+        <input id=${id} type="text" spellcheck="false" .value=${prefill(o.value, def)} placeholder=${def ? "" : o.inherited}
+          @input=${(e: Event) => prefillTyped(e, def)} @blur=${(e: Event) => prefillBlur(e, def)}
+          @change=${(e: Event) => o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), def) || undefined)} />
         <button type="button" class="icon-btn clear" aria-label=${o.clearLabel} ?disabled=${!o.value} @click=${() => o.onChange(undefined)}>×</button>
       </div>
+      ${!o.value && words ? html`<span class="hint">${words}</span>` : nothing}
       ${o.hint ? html`<span class="hint">${o.hint}</span>` : nothing}
     </div>
   `;
+}
+
+/** Výchozí barva jako kód do pole; `words` = vysvětlení slovy (např. „Podle stavu“), když ho volající dal. */
+function colorDefault(inherited: string, preview: string | undefined, defaultLabel: string): { def: string; words: string } {
+  const i = inherited.trim();
+  if (/^(#|rgb|hsl)/i.test(i)) return { def: i, words: "" };
+  const css = /^var\(/.test(i);
+  return { def: resolveColor(preview || (css ? i : "")) || (css ? i : ""), words: i && !css && i !== defaultLabel ? i : "" };
 }
 
 /**
@@ -143,7 +162,19 @@ export function colorField(o: { label: string; value: string | undefined; inheri
  * Hodnota mimo rozsah se ukáže s upozorněním „Upraveno na …“ (tokens/limits.ts).
  */
 /** Skutečná barva z CSS (i z var(--vi-…)) jako kód #rrggbb; mimo prohlížeč nebo nečitelná = "". */
+const resolved = new Map<string, string>();
 export function resolveColor(css: string): string {
+  // Editor se kreslí při každé změně stavů; stejná barva se chvíli nepočítá znovu.
+  const known = resolved.get(css);
+  if (known !== undefined) return known;
+  const out = readColor(css);
+  if (typeof document !== "undefined") {
+    if (!resolved.size) setTimeout(() => resolved.clear(), 1000);
+    resolved.set(css, out);
+  }
+  return out;
+}
+function readColor(css: string): string {
   if (!css || typeof document === "undefined" || !document.body) return "";
   const el = document.createElement("span");
   el.style.color = css;
@@ -178,11 +209,10 @@ export function tokenField(o: {
       : r.adjusted
         ? o.t("editor.value_adjusted", { value: r.value, min: r.adjusted.min, max: r.adjusted.max })
         : "";
-  const hex = (o.value ?? (/^(#|rgb|hsl)/i.test(o.inherited.trim()) ? o.inherited : "")).trim();
-  // Prázdné barevné pole ukáže výchozí barvu i s kódem (#298, 30. 11. 2026): náhled ve vzorku,
-  // kód v poli šedě; křížek vrátí výchozí.
-  const def = o.color && !hex ? resolveColor(o.preview || `var(--vi-${o.name}, ${(TOKEN_DEFAULTS as Record<string, string>)[o.name] ?? ""})`) : "";
-  const placeholder = def ? (o.inherited.trim() ? `${o.inherited} · ${def}` : def) : o.inherited;
+  // Prázdné pole ukáže výchozí hodnotu přímo jako text k úpravě (#298, O377); křížek ji vrátí.
+  const useDefault = o.t("editor.use_default");
+  const c = o.color ? colorDefault(o.inherited, o.preview || `var(--vi-${o.name}, ${(TOKEN_DEFAULTS as Record<string, string>)[o.name] ?? ""})`, useDefault) : undefined;
+  const def = c ? c.def : o.inherited === useDefault ? "" : o.inherited;
   return html`
     <div class="field">
       <label class="label" for=${id}>${o.label}</label>
@@ -190,7 +220,7 @@ export function tokenField(o: {
         ${o.color
           ? html`<vi-color-picker
               .label=${o.label}
-              .value=${hex}
+              .value=${o.value || def}
               .preview=${o.preview || def}
               @value-changed=${(e: CustomEvent<{ value: string }>) => o.onChange(e.detail.value)}
             ></vi-color-picker>`
@@ -199,13 +229,15 @@ export function tokenField(o: {
           id=${id}
           type="text"
           spellcheck="false"
-          .value=${o.value ?? ""}
-          placeholder=${placeholder}
-          @input=${(e: Event) => o.onChange((e.target as HTMLInputElement).value.trim() || undefined)}
-          @change=${(e: Event) => o.onChange((e.target as HTMLInputElement).value.trim() || undefined)}
+          .value=${prefill(o.value, def)}
+          placeholder=${def ? "" : o.inherited}
+          @blur=${(e: Event) => prefillBlur(e, def)}
+          @input=${(e: Event) => (prefillTyped(e, def), o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), def) || undefined))}
+          @change=${(e: Event) => o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), def) || undefined)}
         />
         <button type="button" class="icon-btn clear" aria-label=${o.t("editor.use_default")} ?disabled=${!o.value} @click=${() => o.onChange(undefined)}>×</button>
       </div>
+      ${!o.value && c?.words ? html`<span class="hint">${c.words}</span>` : nothing}
       ${note ? html`<span class="hint warn" role="status">${note}</span>` : nothing}
     </div>
   `;
@@ -291,10 +323,10 @@ export function shadowField(o: {
           id=${id}
           type="text"
           spellcheck="false"
-          .value=${o.value ?? ""}
-          placeholder=${o.inherited}
-          @input=${(e: Event) => o.onChange((e.target as HTMLInputElement).value.trim() || undefined)}
-          @change=${(e: Event) => o.onChange((e.target as HTMLInputElement).value.trim() || undefined)}
+          .value=${prefill(o.value, o.inherited)}
+          @blur=${(e: Event) => prefillBlur(e, o.inherited)}
+          @input=${(e: Event) => (prefillTyped(e, o.inherited), o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), o.inherited) || undefined))}
+          @change=${(e: Event) => o.onChange(ownValue((e.target as HTMLInputElement).value.trim(), o.inherited) || undefined)}
         />
         ${o.value
           ? html`<button type="button" class="icon-btn" aria-label=${o.t("editor.use_default")} @click=${() => o.onChange(undefined)}>×</button>`
@@ -364,24 +396,11 @@ export function iconField(o: { hass?: HomeAssistant; label: string; value: strin
   ></vi-icon-picker>`;
 }
 
-/** Hodnota číselného pole (komenty 615, 616): editor výchozí hodnotu neukládá, ale právě zadaná
- *  (šipkami nebo psaním) musí v poli zůstat, jinak další krok začne znovu od nejmenší. */
-class NumberValue extends Directive {
-  render(...[value]: [number | undefined, (number | string)?]): string {
-    return value === undefined ? "" : String(value);
-  }
-  update(part: PropertyPart, [value, def]: [number | undefined, (number | string)?]) {
-    const el = part.element as HTMLInputElement;
-    if (value === undefined && def !== undefined && el.value === String(def) && el.matches(":focus")) return noChange;
-    return this.render(value, def);
-  }
-}
-const numberValue = directive(NumberValue);
-
-/** Šipky v prázdném poli začínají na výchozí hodnotě (šedé), ne na nejmenší. */
-function stepFromDefault(el: HTMLInputElement, def: number | string | undefined): void {
-  if (el.value === "" && def !== undefined && !isNaN(Number(def))) el.value = String(def);
-}
+/** Krok entity, který platí, když karta nemá vlastní. */
+export const entityStep = (hass: HomeAssistant | undefined, id: string | undefined): number | null => {
+  const st = id ? hass?.states?.[id] : undefined;
+  return st && !/select\./.test(id ?? "") ? Number(st.attributes?.step ?? st.attributes?.target_temp_step) || 1 : null;
+};
 
 /** Číslo (prázdné = undefined). */
 export function numberField(o: {
@@ -391,40 +410,39 @@ export function numberField(o: {
   max?: number;
   step?: number;
   hint?: string;
-  /** Výchozí hodnota zobrazená šedě v prázdném poli (připomínky 108, 109). */
-  placeholder?: number | string;
+  /** Povinné: výchozí číslo (šedý upravitelný text přímo v poli, O377), slovo („Auto“), když se počítá samo, nebo null = nic nenastaveno. */
+  placeholder: number | string | null | undefined;
   onChange: (v: number | undefined) => void;
 }): TemplateResult {
   const id = nextId();
+  const ph = o.placeholder ?? "";
+  // Pole typu number unese jen číslo; slovo zůstane nápovědou.
+  const def = String(ph).trim() !== "" && !isNaN(Number(ph)) ? String(ph) : "";
   return html`
     <div class="field">
       <label class="label" for=${id}>${o.label}</label>
       <div class="input-row">
       <input
         id=${id}
-        placeholder=${o.placeholder === undefined ? "" : String(o.placeholder)}
+        placeholder=${def ? "" : String(ph || "—")}
         type="number"
         inputmode="decimal"
-        .value=${numberValue(o.value, o.placeholder)}
+        .value=${prefill(o.value, def)}
         min=${o.min ?? ""}
         max=${o.max ?? ""}
         step=${o.step ?? "any"}
-        @keydown=${(e: KeyboardEvent) => {
-          if (e.key === "ArrowUp" || e.key === "ArrowDown") stepFromDefault(e.target as HTMLInputElement, o.placeholder);
-        }}
-        @pointerdown=${(e: PointerEvent) => {
-          // Šipky pole jsou u pravého okraje; ťuknutí jinam je psaní a pole zůstane prázdné.
-          const el = e.target as HTMLInputElement;
-          if (e.pointerType === "mouse" && e.offsetX >= el.clientWidth - 28) stepFromDefault(el, o.placeholder);
-        }}
         @input=${(e: Event) => {
+          prefillTyped(e, def);
           // Náhled se mění už při psaní; rozepsané číslo („4.“) počká na dopsání.
           const raw = (e.target as HTMLInputElement).value.trim();
-          if (raw !== "" && !/[.,]$/.test(raw) && !isNaN(+raw) && +raw !== o.value) o.onChange(+raw);
+          if (raw === "" || /[.,]$/.test(raw) || isNaN(+raw)) return;
+          const v = def !== "" && +raw === +def ? undefined : +raw;
+          if (v !== o.value) o.onChange(v);
         }}
+        @blur=${(e: Event) => prefillBlur(e, def)}
         @change=${(e: Event) => {
           const raw = (e.target as HTMLInputElement).value.trim();
-          o.onChange(raw === "" || isNaN(+raw) ? undefined : +raw);
+          o.onChange(raw === "" || isNaN(+raw) || (def !== "" && +raw === +def) ? undefined : +raw);
         }}
       />
       ${clearButton(o.value === undefined ? "" : String(o.value), () => o.onChange(undefined))}

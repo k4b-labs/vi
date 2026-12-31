@@ -2,6 +2,7 @@
 // baterie, chyba, mapa, spotřební díly – Blok 2), Obsah (baterie a kdy naposledy ve stavu), Chování (potvrzení,
 // ťuknutí a podržení), Předvolby a hodnoty (tlačítka – Blok 2 s ⠿, místnosti – Blok 2, Další hodnoty),
 // Rozložení (podoba, tlačítka, sací výkon, seznam dílů) a animace tlačítek podle stavu.
+import { consumableMax } from "../parts/device-info";
 import { ROBOT_PLAN_EXTRA } from "./vi-robot-card";
 import { itemList } from "../editor/item-list";
 import { EmbeddedPictureEditor } from "../editor/picture-embed";
@@ -207,7 +208,7 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
             ${textField({
               label: t("robot.ed_rooms_service"),
               value: c.rooms_service?.action,
-              placeholder: "vacuum.send_command",
+              example: "vacuum.send_command",
               onChange: (v) => this.set("rooms_service", v ? { ...(c.rooms_service ?? {}), action: v } : undefined),
             })}
             <span class="hint">${t("robot.ed_rooms_service_hint")}</span>`
@@ -378,7 +379,7 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
         this.openPart = i;
         this.requestUpdate();
       },
-      extra: (x, put) => html`${numberField({ label: t("robot.ed_part_max"), value: x.max as number | undefined, min: 1, step: 1, onChange: (v) => put({ max: v }) })}
+      extra: (x, put) => html`${numberField({ label: t("robot.ed_part_max"), value: x.max as number | undefined, min: 1, step: 1, placeholder: consumableMax(this.hass, x.entity), onChange: (v) => put({ max: v }) })}
       ${entityField({ hass: this.hass, label: t("robot.ed_part_reset"), value: x.reset as string | undefined, domains: ["button", "input_button", "script"], onChange: (v) => put({ reset: v || undefined }) })}`,
       onChange: (v) => this.set("consumables", v),
     })}${found.length ? html`<span class="hint">${t("robot.ed_parts_found", { list: found.map((x) => label(x.entity)).join(", ") })}</span>` : nothing}`;
@@ -412,7 +413,7 @@ export class ViRobotCardEditor extends ViCoverCardEditor {
     const c = this.rc;
     return html`${switchField({ label: this.t("robot.ed_plan"), checked: !!c.picture_card, hint: this.t("robot.ed_plan_hint"), onChange: (v) => this.keepSwitch("picture_card", v, () => ({ image: PICTURE_SAMPLE })) })}
       ${c.picture_card
-        ? html`${textField({ label: this.t("heat.img_path"), value: c.picture_card.image as string | undefined, placeholder: "/local/vi/pudorys.jpg", onChange: (v) => this.set("picture_card", { ...c.picture_card, image: v.trim() || PICTURE_SAMPLE }) })}
+        ? html`${textField({ label: this.t("heat.img_path"), value: c.picture_card.image as string | undefined, placeholder: "/local/", onChange: (v) => this.set("picture_card", { ...c.picture_card, image: v.trim() || PICTURE_SAMPLE }) })}
             <div class="row-buttons"><button type="button" class="secondary" @click=${() => this.planEditor.open()}>✎ ${this.t("robot.ed_plan_edit")}</button></div>`
         : nothing}`;
   }

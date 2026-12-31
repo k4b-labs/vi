@@ -13,6 +13,15 @@ export const LAYOUT_HIDDEN: Record<string, Record<string, LayoutHidden>> = {
     compact: { content: ["clock.ed_greeting", "clock.ed_greeting_name", "clock.ed_seconds"], layout: ["clock.ed_clock", "clock.ed_temp"] },
     minimal: { content: ["clock.ed_greeting", "clock.ed_greeting_name", "clock.ed_date", "clock.ed_seconds"], layout: ["clock.ed_clock", "clock.ed_temp"] },
   },
+  "vi-network-card": {
+    minimal: { content: ["editor.text_name", "editor.text_state", "editor.text_subtitle"], layout: ["net.ed_pictures"] },
+  },
+  "vi-ports-card": {
+    minimal: { content: ["editor.text_name", "editor.text_state", "editor.text_subtitle"] },
+  },
+  "vi-zigbee-card": {
+    minimal: { content: ["editor.text_name", "editor.text_state", "editor.text_subtitle"] },
+  },
   "vi-calendar-card": {
     month: { content: ["calendar.ed_max"], layout: ["calendar.week"] },
     compact: { layout: ["calendar.week", "calendar.add", "calendar.ed_delete"] },

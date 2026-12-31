@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Accès à Kodi",
+      "initiate_flow": {
+        "user": "Ajouter: Accès à Kodi",
+        "reconfigure": "Modifier: Accès à Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Accès à Kodi",
+          "data": {
+            "entity": "Quel Kodi"
+          }
+        },
+        "login": {
+          "title": "Accès à Kodi",
+          "description": "Nom et mot de passe de l’interface web de Kodi (dans Kodi : Paramètres → Services → Contrôle → Autoriser le contrôle à distance via HTTP). Vi se connecte lui-même et n’utilise pas l’intégration Kodi. Sans accès, les cartes n’affichent que ce que Home Assistant sait de Kodi.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "ssl": "Connexion sécurisée (HTTPS)",
+            "username": "Nom d’utilisateur",
+            "password": "Mot de passe",
+            "save_anyway": "Enregistrer même si Kodi ne répond pas maintenant"
+          },
+          "data_description": {
+            "password": "Vide = mot de passe inchangé. Saisissez-le à nouveau si l’adresse ou le nom change."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Saisissez seulement un nom ou une adresse IP, rien avant ni après.",
+        "invalid_auth": "Le nom ou le mot de passe est incorrect.",
+        "cannot_connect": "L’appareil à cette adresse ne répond pas.",
+        "not_kodi": "Choisissez un lecteur de l’intégration Kodi.",
+        "already_configured": "Cette connexion est déjà enregistrée. Modifiez-la dans la liste."
+      },
+      "abort": {
+        "already_configured": "Cette connexion est déjà enregistrée. Modifiez-la dans la liste."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Accès à UniFi",
+      "initiate_flow": {
+        "user": "Ajouter: Accès à UniFi",
+        "reconfigure": "Modifier: Accès à UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Accès à UniFi",
+          "description": "Un seul accès pour les caméras (chronologie de toute la journée, noms des personnes) et le réseau (carte du réseau, Port Manager). Utilisez un compte local de la console UniFi autorisé à voir Protect et Network, sans double authentification ; le mieux est un compte séparé en lecture seule. Le droit pour l’un des deux suffit.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "username": "Nom d’utilisateur",
+            "password": "Mot de passe",
+            "verify_ssl": "Vérifier le certificat"
+          },
+          "data_description": {
+            "host": "Adresse de la console UniFi (par exemple UDM), pas celle de Home Assistant.",
+            "password": "Vide = mot de passe inchangé. Saisissez-le à nouveau si l’adresse ou le nom change."
+          }
+        },
+        "only_cameras": {
+          "title": "Le compte ne voit que les caméras",
+          "description": "Ce compte ne voit pas le réseau (application Network) ; la carte du réseau et Port Manager n’utiliseront donc pas cet accès. Vous pouvez l’enregistrer quand même. Si vous voulez le réseau, fermez la fenêtre, autorisez le compte à voir Network dans UniFi et reconnectez-vous."
+        },
+        "only_network": {
+          "title": "Le compte ne voit que le réseau",
+          "description": "Ce compte ne voit pas les caméras (application Protect) ; la chronologie des caméras n’utilisera donc pas cet accès. Vous pouvez l’enregistrer quand même. Si vous voulez les caméras, fermez la fenêtre, autorisez le compte à voir Protect dans UniFi et reconnectez-vous."
+        }
+      },
+      "error": {
+        "invalid_host": "Saisissez seulement un nom ou une adresse IP, rien avant ni après.",
+        "invalid_auth": "Le nom ou le mot de passe est incorrect.",
+        "cannot_connect": "L’appareil à cette adresse ne répond pas.",
+        "no_access": "La connexion fonctionne, mais le compte ne voit ni les caméras (Protect) ni le réseau (Network)."
+      },
+      "abort": {
+        "already_configured": "Cette connexion est déjà enregistrée. Modifiez-la dans la liste."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Sous-titres"
+      },
+      "network_clients": {
+        "name": "{name} : appareils sur le réseau"
       }
     }
   }

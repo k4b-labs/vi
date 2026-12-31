@@ -134,6 +134,10 @@ export function haThemeVars(values: TokenValues, background?: string): Record<st
     "ha-color-fill-disabled-normal-hover": fill(0.14),
     "ha-color-fill-disabled-loud-resting": fill(0.14),
     "ha-color-fill-disabled-loud-hover": fill(0.18),
+    // Oznámení dole (ha-toast): text bere z on-neutral-loud (barva karty), pozadí a druhý řádek přímo
+    // ze škály HA, která je pevně tmavá. Jinde je HA přímo nečte (odvozené barvy se přepisují výše).
+    "ha-color-neutral-10": muted,
+    "ha-color-neutral-70": card,
     "ha-color-focus": muted,
     "scrollbar-thumb-color": fill(0.35),
     // Pole formulářů staršího typu

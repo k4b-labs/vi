@@ -5,6 +5,7 @@
 // a pod nimi každé světlo (název, hodnota vpravo, minimalistická podoba, ťuknutí, podržení, písmo);
 // ikony světel jsou ve Vzhled → Ikony, animace podle stavu ve Vzhled → Efekty, písmo i ve Vzhled → Písmo.
 // Ostatní sekce vidí kartu jako Režim se světlem na ovladači (jas) a posuvníku (teplota / barva).
+import { TOKEN_DEFAULTS } from "../tokens/tokens";
 import { html, nothing, type TemplateResult } from "lit";
 
 import { ViModeCardEditor } from "./vi-mode-card-editor";
@@ -20,6 +21,9 @@ import { renderTextStyle } from "../editor/font-settings";
 import { renderAnimRules } from "../editor/anim-rules-editor";
 import { hasTextStyles, type TextStyle } from "../core/text-styles";
 import { kindsFor } from "../core/value-source";
+
+/** Tečka světla ve výčtu členů, když karta nemá vlastní velikost. */
+const MEMBER_MARKER = parseInt(TOKEN_DEFAULTS["size-tick"], 10);
 
 export class ViLightCardEditor extends ViModeCardEditor {
   protected hasConfirmHours(): boolean {
@@ -330,7 +334,7 @@ export class ViLightCardEditor extends ViModeCardEditor {
         ],
         onChange: (v) => this.set("member_marker", v === "dot" ? undefined : v),
       })}
-      ${c.member_marker !== "none" ? numberField({ label: t("light.ed_marker_size"), value: c.member_marker_size, min: 4, max: 32, step: 1, onChange: (v) => this.set("member_marker_size", v) }) : nothing}
+      ${c.member_marker !== "none" ? numberField({ label: t("light.ed_marker_size"), value: c.member_marker_size, min: 4, max: 32, step: 1, placeholder: MEMBER_MARKER, onChange: (v) => this.set("member_marker_size", v) }) : nothing}
       ${this.memberList().map((id) => {
         const it = c.member_items?.[id] ?? {};
         const ic = this.hass?.states?.[id]?.attributes?.icon;
@@ -340,7 +344,7 @@ export class ViLightCardEditor extends ViModeCardEditor {
           ${it.hide_icon
             ? nothing
             : html`${iconField({ hass: this.hass, label: this.t("editor.icon"), value: it.icon, placeholder: typeof ic === "string" ? ic : "mdi:lightbulb", onChange: (v) => this.putMember(id, { icon: v || undefined }) })}
-                ${numberField({ label: this.t("editor.icon_size"), value: it.icon_size, min: 4, max: 64, step: 1, hint: t("light.ed_member_icon_hint"), onChange: (v) => this.putMember(id, { icon_size: v }) })}`}
+                ${numberField({ label: this.t("editor.icon_size"), value: it.icon_size, min: 4, max: 64, step: 1, hint: t("light.ed_member_icon_hint"), placeholder: c.member_marker_size ?? MEMBER_MARKER, onChange: (v) => this.putMember(id, { icon_size: v }) })}`}
         </details>`;
       })}
     </details>`;
@@ -466,8 +470,8 @@ export class ViLightCardEditor extends ViModeCardEditor {
     if (id === "entity") return this.renderEntity(c, t);
     if (id === "behavior")
       return html`
-        ${numberField({ label: t("light.ed_transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), onChange: (v) => this.set("transition", v) })}
-        ${numberField({ label: t("light.ed_min"), value: c.min_brightness, min: 1, max: 50, step: 1, hint: t("light.ed_min_hint"), onChange: (v) => this.set("min_brightness", v) })}
+        ${numberField({ label: t("light.ed_transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), placeholder: null, onChange: (v) => this.set("transition", v) })}
+        ${numberField({ label: t("light.ed_min"), value: c.min_brightness, min: 1, max: 50, step: 1, hint: t("light.ed_min_hint"), placeholder: null, onChange: (v) => this.set("min_brightness", v) })}
         ${this.minimalRow() ? nothing : switchField({ label: t("light.ed_hide"), checked: c.hide_when_off === true, onChange: (v) => this.set("hide_when_off", v || undefined) })}
         ${super.renderSection(id)}
       `;

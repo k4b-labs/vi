@@ -19,7 +19,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from . import boost, charge, kodi, support, timed_cover, tvguard, websocket
+from . import boost, charge, kodi, logins, network, protect, support, timed_cover, tvguard, websocket, zigbee
 from .store import ViSettings
 from .websocket import DATA_SETTINGS
 from .const import (
@@ -53,10 +53,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await tvguard.async_setup(hass)
     # Rolety s polohou podle času (koment O86): entity platformy cover.
     await timed_cover.async_setup(hass)
+    await zigbee.async_setup(hass)
     # Co hraje Kodi (O315, O325): pro karty vždy, entity jen se zapnutou volbou.
-    kodi.async_setup(hass, entry.options.get(kodi.CONF_KODI_ENTITIES, False) is True)
+    kodi.async_setup(hass, entry.options.get(kodi.CONF_KODI_ENTITIES, False) is True, logins.logins(entry, logins.KODI_LOGIN))
+    protect.async_setup(hass, logins.protect_logins(entry))
+    network.async_setup(hass, logins.network_logins(entry))
     entry.async_on_unload(entry.add_update_listener(_options_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    kodi.remove_empty_devices(hass, entry.entry_id)
+    logins.async_complete(hass, entry)
     await support.async_setup_support(hass, DOMAIN, "Vi")
 
     js_file = Path(__file__).parent / FRONTEND_DIR / FRONTEND_FILE
@@ -102,10 +107,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _options_changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Zapnuté nebo vypnuté entity Kodi: načte jen dotčené platformy, zbytek Vi běží dál."""
+    """Nová přihlášení platí hned; entity Kodi a sítě načtou jen dotčené platformy, zbytek Vi běží dál."""
+    protect.async_setup(hass, logins.protect_logins(entry))
+    net = network.async_setup(hass, logins.network_logins(entry))
     manager = kodi.get(hass)
     on = entry.options.get(kodi.CONF_KODI_ENTITIES, False) is True
-    if manager is None or manager.entities_on == on:
+    if manager is None:
+        return
+    kodis = logins.logins(entry, logins.KODI_LOGIN)
+    same = set(kodis) == set(manager.logins)
+    manager.set_logins(kodis)
+    if manager.entities_on == on and (same or not on) and not net:
         return
     platforms = ["image", "sensor"]
     await hass.config_entries.async_unload_platforms(entry, platforms)
@@ -116,6 +128,7 @@ async def _options_changed(hass: HomeAssistant, entry: ConfigEntry) -> None:
             if str(ent.unique_id).startswith("vi_kodi_"):
                 registry.async_remove(ent.entity_id)
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
+    kodi.remove_empty_devices(hass, entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -126,6 +139,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         mgr.unload()
     if (watch := hass.data.pop(kodi.DATA_KODI, None)) is not None:
         watch.unload()
+    protect.async_unload(hass)
+    network.async_unload(hass)
+    zigbee.async_unload(hass)
     if js_url := hass.data.pop(DATA_JS_URL, None):
         frontend.remove_extra_js_url(hass, js_url)
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)

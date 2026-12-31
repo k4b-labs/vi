@@ -73,7 +73,7 @@ export class ViWeatherCardEditor extends ViModeCardEditor {
     if (id === "appearance") {
       const c = this.wc;
       return html`${switchField({ label: this.t("weather.ed_animated"), checked: c.animated_icon === true, hint: this.t("weather.ed_animated_hint"), onChange: (v) => this.set("animated_icon", v || undefined) })}
-        ${textField({ label: this.t("weather.ed_icon_folder"), value: c.icon_folder, placeholder: "/local/pocasi", hint: this.t("weather.ed_icon_folder_hint"), onChange: (v) => this.set("icon_folder", v || undefined) })}`;
+        ${textField({ label: this.t("weather.ed_icon_folder"), value: c.icon_folder, placeholder: "/local/", hint: this.t("weather.ed_icon_folder_hint"), onChange: (v) => this.set("icon_folder", v || undefined) })}`;
     }
     // Čáry a šířka hodnot jsou u přepínače Další hodnoty (koment 608), na konci sekce zůstane jen zbytek.
     return id === "parts" ? nothing : super.sectionExtra(id);

@@ -44,7 +44,7 @@ export interface HomeAssistant {
   themes?: { theme?: string; darkMode?: boolean };
   /** Registry z HA: entita → zařízení/místnost, zařízení → místnost, místnost → název. */
   entities?: Record<string, { area_id?: string | null; device_id?: string | null; translation_key?: string | null; entity_category?: string | null; hidden?: boolean; platform?: string }>;
-  devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null }>;
+  devices?: Record<string, { area_id?: string | null; name?: string | null; name_by_user?: string | null; model?: string | null; connections?: [string, string][]; identifiers?: [string, string][] }>;
   areas?: Record<string, { name: string; icon?: string | null }>;
   /** Popisy služeb (u skriptů i jejich pole). */
   services?: Record<string, Record<string, { name?: string; fields?: Record<string, HassServiceField> }>>;

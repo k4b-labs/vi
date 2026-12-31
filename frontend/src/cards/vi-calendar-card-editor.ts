@@ -4,7 +4,8 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { state } from "lit/decorators.js";
 import { ViModeCardEditor } from "./vi-mode-card-editor";
-import type { CalendarCardConfig } from "./vi-calendar-card";
+import { MONTH_NEXT, type CalendarCardConfig, type EventColor } from "./vi-calendar-card";
+import { itemList } from "../editor/item-list";
 import type { CardSection } from "./vi-mode-card";
 import type { CardWidth } from "../core/card-base";
 import type { SectionId } from "../editor/editor-base";
@@ -17,6 +18,7 @@ import type { TokenGroup } from "../tokens/tokens";
 export class ViCalendarCardEditor extends ViModeCardEditor {
   @state() private openCal = -1;
   @state() private openWaste = -1;
+  private openIdx: Record<string, number> = {};
 
   /** Barvy nastavené u entit v HA (náhled barvy, kterou karta převezme). */
   @state() private ownColors: Record<string, unknown> = {};
@@ -144,6 +146,20 @@ export class ViCalendarCardEditor extends ViModeCardEditor {
               ${colorField({ label: t("calendar.ed_color"), value: typeof x.color === "string" ? x.color : undefined, inherited: t("calendar.ed_color_ha"), preview: resolveColor(this.haColor(String(x.entity))), hint: t("calendar.ed_color_ha_hint"), clearLabel: t("editor.use_default"), onChange: (v) => put({ color: v }) })}`,
             onChange: (v) => this.set("entities", v),
           })}
+          ${itemList<EventColor>(
+            {
+              id: "event_colors",
+              title: t("calendar.ed_event_colors"),
+              hint: t("calendar.ed_event_colors_hint"),
+              items: Array.isArray(c.event_colors) ? c.event_colors : [],
+              name: (x) => x.match || t("calendar.ed_event_color_new"),
+              body: (x, put) => html`${textField({ label: t("calendar.ed_event_match"), value: x.match, onChange: (v) => put({ ...x, match: v }) })}
+                ${colorField({ label: t("calendar.ed_color"), value: x.color, inherited: "", clearLabel: t("editor.use_default"), onChange: (v) => put({ ...x, color: v ?? "" }) })}`,
+              save: (l) => this.set("event_colors", l.length ? l : undefined),
+              add: [{ label: t("calendar.ed_add_event_color"), make: () => ({ match: "", color: "#f4511e" }) }],
+            },
+            { moveLabel: t("editor.item_move"), removeLabel: t("calendar.ed_remove"), openIdx: this.openIdx, update: () => this.requestUpdate() },
+          )}
           ${entityListBlock({
             t,
             hass: this.hass,
@@ -156,7 +172,7 @@ export class ViCalendarCardEditor extends ViModeCardEditor {
             removeLabel: t("calendar.ed_remove"),
             open: this.openWaste,
             onOpen: (i) => (this.openWaste = i),
-            extra: (x, put) => html`${String(x.entity).startsWith("calendar.") ? textField({ label: t("calendar.ed_match"), value: typeof x.match === "string" ? x.match : undefined, placeholder: t("calendar.ed_match_ph"), hint: t("calendar.ed_match_hint"), onChange: (v) => put({ match: v || undefined }) }) : nothing}
+            extra: (x, put) => html`${String(x.entity).startsWith("calendar.") ? textField({ label: t("calendar.ed_match"), value: typeof x.match === "string" ? x.match : undefined, note: t("calendar.ed_match_ph"), hint: t("calendar.ed_match_hint"), onChange: (v) => put({ match: v || undefined }) }) : nothing}
             ${colorField({ label: t("calendar.ed_color"), value: typeof x.color === "string" ? x.color : undefined, inherited: t("calendar.ed_color_auto"), clearLabel: t("editor.use_default"), onChange: (v) => put({ color: v }) })}`,
             onChange: (v) => this.set("waste", v),
           })}
@@ -173,7 +189,7 @@ export class ViCalendarCardEditor extends ViModeCardEditor {
             ${shown("state") ? textField({ label: t("editor.text_custom"), value: c.state_text, placeholder: "{state}", hint: t("editor.state_text_hint"), onChange: (v) => this.set("state_text", v) }) : nothing}
           </div>
           ${numberField({ label: t("calendar.ed_days"), value: c.days, min: 1, max: 31, step: 1, placeholder: 7, onChange: (v) => this.set("days", v) })}
-          ${numberField({ label: t("calendar.ed_max"), value: c.max_events, min: 1, max: 50, step: 1, placeholder: 8, hint: t("calendar.ed_max_hint"), onChange: (v) => this.set("max_events", v) })}
+          ${numberField({ label: t("calendar.ed_max"), value: c.max_events, min: 1, max: 50, step: 1, placeholder: c.layout === "month" ? MONTH_NEXT : 8, hint: t("calendar.ed_max_hint"), onChange: (v) => this.set("max_events", v) })}
         `;
       }
       // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).
@@ -181,9 +197,9 @@ export class ViCalendarCardEditor extends ViModeCardEditor {
         return html`
           ${c.layout === "month"
             ? html`${switchField({ label: t("calendar.ed_week_numbers"), checked: c.week_numbers === true, onChange: (v) => this.set("week_numbers", v || undefined) })}
-                ${switchField({ label: t("calendar.ed_legend"), checked: c.legend !== false, hint: t("calendar.ed_legend_hint"), onChange: (v) => this.set("legend", v ? undefined : false) })}`
+                ${switchField({ label: t("calendar.ed_legend"), checked: c.legend !== false, hint: t("calendar.ed_legend_hint"), onChange: (v) => this.set("legend", v ? undefined : false) })}
+                ${switchField({ label: t("calendar.upcoming"), checked: c.upcoming === true, hint: t("calendar.ed_upcoming_hint"), onChange: (v) => this.set("upcoming", v || undefined) })}`
             : nothing}
-          ${switchField({ label: t("calendar.ed_event_colors"), checked: c.event_colors !== false, hint: t("calendar.ed_event_colors_hint"), onChange: (v) => this.set("event_colors", v ? undefined : false) })}
           ${switchField({ label: t("calendar.week"), checked: c.week !== false, onChange: (v) => this.set("week", v ? undefined : false) })}
           ${switchField({ label: t("calendar.add"), checked: c.add !== false, hint: t("calendar.ed_add_hint"), onChange: (v) => this.set("add", v ? undefined : false) })}
           ${switchField({ label: t("calendar.ed_delete"), checked: c.delete !== false, hint: t("calendar.ed_delete_hint"), onChange: (v) => this.set("delete", v ? undefined : false) })}

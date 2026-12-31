@@ -23,7 +23,7 @@ describe("Bloky u všech karet", () => {
       ed.hass = hass;
       ed.setConfig(cfg);
       const has = ed.hasBlocks?.() === true;
-      expect(has).toBe(!["button", "picture", "calendar", "person", "settings", "energy", "heating", "heating-curve"].includes(k));
+      expect(has).toBe(!["button", "picture", "calendar", "network", "ports", "zigbee", "person", "settings", "energy", "heating", "heating-curve"].includes(k));
       if (!has) return;
       const box = document.createElement("div");
       render(ed.renderSection("values"), box);

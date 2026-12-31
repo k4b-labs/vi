@@ -23,6 +23,7 @@ import { shareHass } from "../parts/popup";
 import { textStylesCss, type TextStyle } from "./text-styles";
 import { TOKENS_EVENT, currentBackground, getTokens } from "../tokens/engine";
 import { readableTokens } from "../tokens/readable";
+import { connectionLost } from "./system-update";
 
 export type EntityStatus = "on" | "off" | "unavailable" | "missing" | "none";
 
@@ -233,6 +234,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
       await this.hass.callService(domain, service, fade ? { transition: LIGHT_FADE_S, ...data } : data);
       return true;
     } catch (err) {
+      if (domain === "update" && connectionLost(err)) return true;
       heldKeys.forEach((k) => this.held.delete(k));
       this.serviceError = this.serviceErrorText(err) || this.t("card.error_service");
       console.error("Vi:", err);
@@ -349,7 +351,7 @@ export abstract class ViCardBase<C extends LovelaceCardConfig = LovelaceCardConf
     if (this.lastStates.has((e as CustomEvent<string>).detail)) this.requestUpdate();
   };
 
-  /** Karta přes celou obrazovku (Fotorámeček, Kamera): v záložce typu Panel bez odstupu. */
+  /** Karta přes celou obrazovku (Fotorámeček): v záložce typu Panel bez odstupu. */
   protected fillsPanel(): boolean {
     return false;
   }

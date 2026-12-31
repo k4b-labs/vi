@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Logowanie do Kodi",
+      "initiate_flow": {
+        "user": "Dodaj: Logowanie do Kodi",
+        "reconfigure": "Edytuj: Logowanie do Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Logowanie do Kodi",
+          "data": {
+            "entity": "Które Kodi"
+          }
+        },
+        "login": {
+          "title": "Logowanie do Kodi",
+          "description": "Nazwa i hasło interfejsu WWW Kodi (w Kodi: Ustawienia → Usługi → Sterowanie → Zezwalaj na zdalne sterowanie przez HTTP). Vi loguje się samo i nie używa integracji Kodi. Bez logowania karty pokażą tylko to, co o Kodi wie Home Assistant.",
+          "data": {
+            "host": "Adres",
+            "port": "Port",
+            "ssl": "Bezpieczne połączenie (HTTPS)",
+            "username": "Nazwa użytkownika",
+            "password": "Hasło",
+            "save_anyway": "Zapisz, nawet jeśli Kodi teraz nie odpowiada"
+          },
+          "data_description": {
+            "password": "Puste = hasło bez zmian. Przy innym adresie lub nazwie wpisz je ponownie."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Wpisz tylko nazwę lub adres IP, nic przed nim ani po nim.",
+        "invalid_auth": "Nazwa lub hasło jest nieprawidłowe.",
+        "cannot_connect": "Urządzenie pod tym adresem nie odpowiada.",
+        "not_kodi": "Wybierz odtwarzacz z integracji Kodi.",
+        "already_configured": "To logowanie jest już zapisane. Edytuj je na liście."
+      },
+      "abort": {
+        "already_configured": "To logowanie jest już zapisane. Edytuj je na liście."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Logowanie do UniFi",
+      "initiate_flow": {
+        "user": "Dodaj: Logowanie do UniFi",
+        "reconfigure": "Edytuj: Logowanie do UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Logowanie do UniFi",
+          "description": "Jedno logowanie dla kamer (oś czasu całego dnia, imiona osób) i sieci (mapa sieci, Port Manager). Użyj lokalnego konta konsoli UniFi z prawem podglądu Protect i Network, bez weryfikacji dwuetapowej; najlepiej osobnego konta tylko do odczytu. Wystarczy prawo do jednego z nich.",
+          "data": {
+            "host": "Adres",
+            "port": "Port",
+            "username": "Nazwa użytkownika",
+            "password": "Hasło",
+            "verify_ssl": "Sprawdzaj certyfikat"
+          },
+          "data_description": {
+            "host": "Adres konsoli UniFi (np. UDM), nie Home Assistanta.",
+            "password": "Puste = hasło bez zmian. Przy innym adresie lub nazwie wpisz je ponownie."
+          }
+        },
+        "only_cameras": {
+          "title": "Konto widzi tylko kamery",
+          "description": "To konto nie widzi sieci (aplikacji Network), więc mapa sieci i Port Manager nie skorzystają z logowania. Możesz je mimo to zapisać. Jeśli chcesz sieć, zamknij okno, nadaj kontu w UniFi prawo podglądu Network i zaloguj się ponownie."
+        },
+        "only_network": {
+          "title": "Konto widzi tylko sieć",
+          "description": "To konto nie widzi kamer (aplikacji Protect), więc oś czasu kamer nie skorzysta z logowania. Możesz je mimo to zapisać. Jeśli chcesz kamery, zamknij okno, nadaj kontu w UniFi prawo podglądu Protect i zaloguj się ponownie."
+        }
+      },
+      "error": {
+        "invalid_host": "Wpisz tylko nazwę lub adres IP, nic przed nim ani po nim.",
+        "invalid_auth": "Nazwa lub hasło jest nieprawidłowe.",
+        "cannot_connect": "Urządzenie pod tym adresem nie odpowiada.",
+        "no_access": "Logowanie działa, ale konto nie widzi ani kamer (Protect), ani sieci (Network)."
+      },
+      "abort": {
+        "already_configured": "To logowanie jest już zapisane. Edytuj je na liście."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Napisy"
+      },
+      "network_clients": {
+        "name": "{name}: urządzenia w sieci"
       }
     }
   }

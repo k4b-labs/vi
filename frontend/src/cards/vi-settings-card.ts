@@ -67,6 +67,8 @@ export interface SettingsRow extends StepTarget {
 export interface SettingsSection {
   title?: string;
   hidden?: boolean;
+  /** Rozklikávací skupina: zpočátku sbalená, klepnutí na nadpis ukáže řádky. */
+  collapsible?: boolean;
   rows?: SettingsRow[];
 }
 
@@ -87,13 +89,15 @@ const isOnState = (s: string | undefined) => s === "on" || s === "home" || s ===
 /** Texty karty pro Vzhled → Písmo (připomínky 25. 11. 2026: jen to, co karta má). */
 export const SETTINGS_TEXT_SPECS: TextSpec[] = [
   { id: "name", label: "curve.ed_title", selector: ".title", sizeToken: "font-size-title", weightToken: "font-weight-title" },
-  { id: "section", label: "entities.text_section", selector: ".sgroup > i", sizeToken: "font-size-status", weightToken: "font-weight-label" },
+  { id: "section", label: "entities.text_section", selector: ".sgroup > i, .sfold > i", sizeToken: "font-size-status", weightToken: "font-weight-label" },
   { id: "row_name", label: "entities.text_row_name", selector: ".sname", sizeToken: "font-size-body", weightToken: "font-weight-label" },
   { id: "row_value", label: "entities.text_row_value", selector: ".sval, .stext", sizeToken: "font-size-value", weightToken: "font-weight-number" },
 ];
 
 export class ViSettingsCard extends ViModeCard {
   private history = new HistoryLoader(() => this.requestUpdate());
+  /** Rozbalené skupiny (pořadí v configu); platí do obnovení stránky. */
+  private unfolded = new Set<number>();
 
   static getConfigElement(): HTMLElement {
     return document.createElement(SETTINGS_CARD_EDITOR);
@@ -274,13 +278,30 @@ export class ViSettingsCard extends ViModeCard {
     if (graphs.length && (changed.has("hass") || changed.has("config"))) this.history.update(this.hass, graphs.map((r) => ({ id: r.entity! })), Math.max(...graphs.map((r) => r.hours ?? 6)));
   }
 
+  private toggleSection(i: number): void {
+    if (!this.unfolded.delete(i)) this.unfolded.add(i);
+    this.requestUpdate();
+  }
+
+  private renderGroup(s: SettingsSection, i: number): TemplateResult {
+    const rows = () => (s.rows ?? []).map((r) => this.renderRow(r));
+    if (!s.collapsible) return html`<div class="sgroup" part="section">${s.title ? html`<i>${s.title}</i>` : nothing}${rows()}</div>`;
+    const open = this.unfolded.has(i);
+    return html`<div class="sgroup fold" part="section">
+      <button type="button" class="sfold" aria-expanded=${open ? "true" : "false"} @click=${() => this.toggleSection(i)}>
+        <i>${s.title || this.t("settings.section", { n: String(i + 1) })}</i><vi-icon .icon=${open ? "mdi:chevron-up" : "mdi:chevron-down"} still></vi-icon>
+      </button>
+      ${open ? rows() : nothing}
+    </div>`;
+  }
+
   protected renderCard(): TemplateResult {
     const c = this.sc;
-    const sections = (c.sections ?? []).filter((s) => s && !s.hidden);
+    const sections = (c.sections ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s && !s.hidden);
     return html`<div class="card settings" part="card">
       ${c.title ? html`<div class="title" part="title">${c.title}</div>` : nothing}
       ${sections.length ? nothing : html`<p class="sempty">${this.t("settings.empty")}</p>`}
-      ${sections.map((s) => html`<div class="sgroup" part="section">${s.title ? html`<i>${s.title}</i>` : nothing}${(s.rows ?? []).map((r) => this.renderRow(r))}</div>`)}
+      ${sections.map(({ s, i }) => this.renderGroup(s, i))}
       ${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}
     </div>`;
   }
@@ -303,7 +324,8 @@ export class ViSettingsCard extends ViModeCard {
         border-radius: ${tv("radius-panel")};
         background: ${tv("color-panel")};
       }
-      .sgroup > i {
+      .sgroup > i,
+      .sfold > i {
         font-style: normal;
         font-size: ${tv("font-size-small")};
         font-weight: 700;
@@ -311,6 +333,24 @@ export class ViSettingsCard extends ViModeCard {
         text-transform: uppercase;
         color: ${tv("color-text-muted")};
         padding: 6px 0 2px;
+      }
+      .sfold {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: ${tv("space-gap-small")};
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: ${tv("color-text-muted")};
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        --vi-icon-size: 20px;
+      }
+      .sfold > i {
+        padding: 0;
       }
       .srow {
         display: flex;
@@ -322,6 +362,7 @@ export class ViSettingsCard extends ViModeCard {
         --vi-icon-size: 24px;
       }
       .sgroup > i + .srow,
+      .sfold + .srow,
       .sgroup > .srow:first-child {
         border-top: 0;
       }

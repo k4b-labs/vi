@@ -1,0 +1,24 @@
+# Karta Port Manager UniFi: porty switche. Bez nastavení si vybere switch s nejvíc obsazenými porty.
+type: custom:vi-ports-card
+---
+# Určitý switch, barvy podle sítě a vlastní výběr sloupců.
+type: custom:vi-ports-card
+device: "02:00:00:00:00:02"
+port_colors: vlan
+table:
+  ports: all
+  columns: [speed, poe, vlan, traffic]
+---
+# Ovládání portů po potvrzení, bez vypínání celého portu.
+type: custom:vi-ports-card
+controls:
+  show: true
+  port: false
+---
+# Jen schéma portů.
+type: custom:vi-ports-card
+layout: compact
+---
+# Malá dlaždice s počtem obsazených portů.
+type: custom:vi-ports-card
+layout: minimal

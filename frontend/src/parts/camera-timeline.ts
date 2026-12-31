@@ -36,6 +36,8 @@ export interface TimelinePlay {
   label?: string;
   /** Souvislý záznam: kamera UniFi Protect (pro navázání další minuty). */
   cam?: ProtectCamera;
+  /** Hned po ťuknutí, než přijde adresa záznamu (O398). */
+  pending?: boolean;
 }
 
 const MIN = 60_000;
@@ -325,12 +327,22 @@ export class ViCameraTimeline extends LitElement {
   private now(): void {
     this.toNow(Math.min(SPAN, this.to - this.from));
     for (const c of this.cameras) void this.load(c, midnight(Date.now()));
+    this.asked++;
     this.emit({});
   }
 
   private emit(p: TimelinePlay): void {
     this.dispatchEvent(new CustomEvent<TimelinePlay>("vi-timeline-play", { detail: p, bubbles: true, composed: true }));
   }
+
+  /** Ťuknutí hned ohlásí kartě (odemkne video), adresu pošle, až přijde; platí jen poslední ťuknutí. */
+  private async emitUrl(p: TimelinePlay, url: Promise<string | undefined>): Promise<void> {
+    const n = ++this.asked;
+    this.emit({ ...p, pending: true });
+    const u = await url;
+    if (n === this.asked) this.emit({ ...p, url: u });
+  }
+  private asked = 0;
 
   private async playEvent(c: TimelineCam, e: TimelineEvent): Promise<void> {
     const cam = this.data.get(c.entity)?.cam;
@@ -340,9 +352,9 @@ export class ViCameraTimeline extends LitElement {
       this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
       return;
     }
-    const url = cam?.src === "frigate" ? await protectVideoUrl(this.hass, cam, e.start, Math.max(e.end, e.start + 5_000)) : await resolveMedia(this.hass, e.id);
+    const url = cam?.src === "frigate" ? protectVideoUrl(this.hass, cam, e.start, Math.max(e.end, e.start + 5_000)) : resolveMedia(this.hass, e.id);
     const what = [e.who?.join(", "), e.what].filter(Boolean).join(" · ");
-    this.emit({ entity: c.entity, url, at: e.start, label: `${c.name} · ${hms(e.start)}${what ? ` · ${what}` : ""}` });
+    await this.emitUrl({ entity: c.entity, at: e.start, label: `${c.name} · ${hms(e.start)}${what ? ` · ${what}` : ""}` }, url);
   }
 
   private async playAtTime(c: TimelineCam, at: number): Promise<void> {
@@ -351,13 +363,12 @@ export class ViCameraTimeline extends LitElement {
     if (cam.src === "reolink") {
       // Reolink přehrává celé soubory: ten, do kterého se klepnutí trefilo.
       const clip = [...(this.data.get(c.entity)?.days.values() ?? [])].flatMap((x) => x.clips ?? []).find((x) => at >= x.start && at <= x.end);
-      if (clip) this.emit({ entity: c.entity, url: await resolveMedia(this.hass, clip.id), at: clip.start, label: `${c.name} · ${hms(clip.start)}` });
+      if (clip) await this.emitUrl({ entity: c.entity, at: clip.start, label: `${c.name} · ${hms(clip.start)}` }, resolveMedia(this.hass, clip.id));
       return;
     }
     const end = Math.min(at + SEGMENT, Date.now() - 5_000);
     if (end <= at) return this.now();
-    const url = await protectVideoUrl(this.hass, cam, at, end);
-    this.emit({ entity: c.entity, url, at, label: `${c.name} · ${hms(at)}`, cam });
+    await this.emitUrl({ entity: c.entity, at, label: `${c.name} · ${hms(at)}`, cam }, protectVideoUrl(this.hass, cam, at, end));
   }
 
   // ---------- Tažení, přiblížení ----------
@@ -424,7 +435,8 @@ export class ViCameraTimeline extends LitElement {
       this.setWindow(at - this.pinch.mid * ns, at - this.pinch.mid * ns + ns);
       return;
     }
-    if (!this.moved && Math.abs(e.clientX - this.startX) < 6) return;
+    // Prst při ťuknutí o kousek ujede, to ještě není tažení (O398).
+    if (!this.moved && Math.abs(e.clientX - this.startX) < (e.pointerType === "touch" ? 12 : 6)) return;
     this.moved = true;
     const d = -(dx / Math.max(1, this.width)) * (this.to - this.from);
     this.setWindow(this.from + d, this.to + d);

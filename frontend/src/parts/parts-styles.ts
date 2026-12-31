@@ -1978,6 +1978,35 @@ export const partsStyles = css`
     font-size: ${tv("font-size-small")};
     opacity: ${tv("text-dim")};
   }
+  /* Aktualizace (koment O397): název i hodnota tučně a naplno, čekající balíčky a restart barvou upozornění. */
+  .preset.tone,
+  .preset.tone .v {
+    font-weight: ${tv("font-weight-label")};
+  }
+  .preset.tone .v {
+    opacity: 1;
+  }
+  .preset.tone .pl {
+    color: inherit;
+  }
+  /* Stav se nezalomí a název neuřízne: když se nevejdou, má tlačítko vlastní řádek (Pevná vždy, Vlastní stav pod názvem). */
+  .preset.tone .v {
+    white-space: nowrap;
+  }
+  /* Volné místo rovným dílem kolem textů, ať jsou okraje řady vlevo a vpravo stejné. */
+  .presets.inline.w-fill:has(.preset.tone) .preset {
+    flex: 1 1 auto;
+  }
+  .presets.inline.w-fixed .preset.tone {
+    grid-column: 1 / -1;
+  }
+  .presets.inline.w-custom .preset.tone {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .preset.tone-warn:not(.active) .v {
+    color: ${tv("status-warn")};
+  }
   /* Bez pozadí vybrané položky (Vzhled → Barvy, 24. 11. 2026): vybraná zůstane tučně
      a s hodnotou v barvě stavu, jen bez bílé plochy. */
   .card.nohl .phl,

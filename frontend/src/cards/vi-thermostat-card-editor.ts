@@ -210,8 +210,8 @@ export class ViThermostatCardEditor extends ViModeCardEditor {
           })}
           ${c.second === "entity"
             ? html`${entityField({ hass: this.hass, label: t("thermo.second_entity"), value: c.second_entity, onChange: (v) => this.set("second_entity", v || undefined) })}
-                ${numberField({ label: t("thermo.second_min"), value: c.second_min, onChange: (v) => this.set("second_min", v) })}
-                ${numberField({ label: t("thermo.second_max"), value: c.second_max, onChange: (v) => this.set("second_max", v) })}`
+                ${numberField({ label: t("thermo.second_min"), value: c.second_min, placeholder: 0, onChange: (v) => this.set("second_min", v) })}
+                ${numberField({ label: t("thermo.second_max"), value: c.second_max, placeholder: 100, onChange: (v) => this.set("second_max", v) })}`
             : nothing}
           <span class="hint">${t("thermo.second_hint")}</span>
         `;

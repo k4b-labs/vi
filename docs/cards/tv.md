@@ -56,6 +56,11 @@ channels: { show: true, next: true }
 
 More examples: [docs/priklady/vi-tv-card.yaml](../priklady/vi-tv-card.yaml)
 
+## Questions and answers
+
+**Kodi login**<br>
+Picture, programme, progress of live TV and the channel list come straight from Kodi, so Vi needs its own login: **Settings → Devices & services → Vi → + Add: Kodi login**, choose the Kodi and fill in its address, port, user name and password (in Kodi: Settings → Services → Control → *Allow remote control via HTTP*). Vi does not use the login of the Kodi integration. The password stays in Home Assistant. Saved logins are listed on the Vi integration page, where you can edit or remove them. Without a login the card shows only what Home Assistant knows about Kodi and there are no channels. When Home Assistant cannot connect to Kodi and shows it as off, Vi asks Kodi directly through this login and the card keeps working.
+
 ---
 
 <a id="cesky"></a>
@@ -115,3 +120,8 @@ channels: { show: true, next: true }
 ```
 
 Další příklady: [docs/priklady/vi-tv-card.yaml](../priklady/vi-tv-card.yaml)
+
+## Časté otázky
+
+**Přihlášení ke Kodi**<br>
+Obrázek, pořad, průběh živého vysílání a seznam kanálů jsou přímo z Kodi, proto Vi potřebuje vlastní přihlášení: **Nastavení → Zařízení a služby → Vi → + Přidat: Přihlášení ke Kodi**, vyber Kodi a vyplň jeho adresu, port, jméno a heslo (v Kodi: Nastavení → Služby → Ovládání → *Povolit vzdálené ovládání přes HTTP*). Přihlášení integrace Kodi Vi nepoužívá. Heslo zůstává v Home Assistantu. Uložená přihlášení jsou vypsaná na stránce integrace Vi, tam je upravíš i odebereš. Bez přihlášení karta ukáže jen to, co o Kodi ví Home Assistant, a kanály chybí. Když se HA ke Kodi nepřipojí a ukazuje ho jako vypnuté, Vi se přes toto přihlášení zeptá přímo Kodi a karta funguje dál.

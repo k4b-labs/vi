@@ -279,11 +279,11 @@ export class ViCarCardEditor extends ViCoverCardEditor {
     const c = this.ac;
     const t = (k: string, v?: Record<string, string>) => this.t(k, v);
     return html`<p class="group-title">${t("car.picture")}</p>
-      ${textField({ label: t("car.ed_image"), value: c.car_image, placeholder: "/local/auto.png", hint: t("car.ed_image_hint"), onChange: (v) => this.set("car_image", v || undefined) })}
+      ${textField({ label: t("car.ed_image"), value: c.car_image, placeholder: "/local/", hint: t("car.ed_image_hint"), onChange: (v) => this.set("car_image", v || undefined) })}
       ${entityField({ hass: this.hass, label: t("car.ed_image_entity"), value: c.image_entity, domains: ["image", "camera"], onChange: (v) => this.set("image_entity", v || undefined) })}
       <details class="subsec">
         <summary><span>${t("car.ed_state_images")}</span></summary>
-        ${(["charging", "climate", "unlocked", "open"] as const).map((k) => textField({ label: t(`car.ed_img_${k}`), value: c.images?.[k], placeholder: "/local/…", onChange: (v) => this.set(`images.${k}`, v || undefined) }))}
+        ${(["charging", "climate", "unlocked", "open"] as const).map((k) => textField({ label: t(`car.ed_img_${k}`), value: c.images?.[k], placeholder: "/local/", onChange: (v) => this.set(`images.${k}`, v || undefined) }))}
         <span class="hint">${t("car.ed_state_images_hint")}</span>
       </details>
       <div class="row-buttons">
@@ -363,7 +363,7 @@ export class ViCarCardEditor extends ViCoverCardEditor {
       title: this.t("car.ed_limit_presets"),
       items: cur,
       name: (x) => x.name || `${x.value} %`,
-      body: (x, put) => html`${numberField({ label: this.t("car.limit"), value: x.value, min: 0, max: 100, step: 1, onChange: (v) => put({ ...x, value: v ?? 80 }) })}
+      body: (x, put) => html`${numberField({ label: this.t("car.limit"), value: x.value, min: 0, max: 100, step: 1, placeholder: 80, onChange: (v) => put({ ...x, value: v ?? 80 }) })}
         ${textField({ label: this.t("editor.text_custom"), value: x.name, placeholder: `${x.value} %`, onChange: (v) => put(clean({ ...x, name: v || undefined })) })}`,
       save: (l) => this.set("limit_presets", l.length ? l.map((x) => (x.name ? x : x.value)) : undefined),
       add: [{ label: this.t("car.ed_preset_add"), make: () => ({ value: 80 }) }],
@@ -379,7 +379,7 @@ export class ViCarCardEditor extends ViCoverCardEditor {
       hint: this.t("car.ed_climate_hint"),
       items: cur,
       name: (x, i) => x.name || (x.temp !== undefined ? `${x.temp}°` : this.fname(x.entity) || `${this.t("car.ed_preset")} ${i + 1}`),
-      body: (x, put) => html`${numberField({ label: this.t("car.ed_temp"), value: x.temp, min: 10, max: 32, step: 0.5, onChange: (v) => put(clean({ ...x, temp: v })) })}
+      body: (x, put) => html`${numberField({ label: this.t("car.ed_temp"), value: x.temp, min: 10, max: 32, step: 0.5, placeholder: null, onChange: (v) => put(clean({ ...x, temp: v })) })}
         ${entityField({ hass: this.hass, label: this.t("car.ed_preset_entity"), value: x.entity, domains: ["switch", "script", "button", "input_boolean", "scene"], onChange: (v) => put(clean({ ...x, entity: v || undefined })) })}
         ${textField({ label: this.t("editor.text_custom"), value: x.name, onChange: (v) => put(clean({ ...x, name: v || undefined })) })}
         ${iconField({ hass: this.hass, label: this.t("car.ed_icon"), value: x.icon, onChange: (v) => put(clean({ ...x, icon: v || undefined })) })}`,
@@ -446,8 +446,8 @@ export class ViCarCardEditor extends ViCoverCardEditor {
             : nothing}
           <details class="subsec">
             <summary><span>${t("car.ed_costs")}</span></summary>
-            ${numberField({ label: t("car.ed_battery_kwh"), value: c.battery_kwh, min: 1, max: 250, step: 0.1, onChange: (v) => this.set("battery_kwh", v) })}
-            ${numberField({ label: t("car.ed_tank_l"), value: c.tank_l, min: 1, max: 200, step: 1, onChange: (v) => this.set("tank_l", v) })}
+            ${numberField({ label: t("car.ed_battery_kwh"), value: c.battery_kwh, min: 1, max: 250, step: 0.1, placeholder: null, onChange: (v) => this.set("battery_kwh", v) })}
+            ${numberField({ label: t("car.ed_tank_l"), value: c.tank_l, min: 1, max: 200, step: 1, placeholder: null, onChange: (v) => this.set("tank_l", v) })}
             ${price("price_kwh", t("car.ed_price_kwh"))}${price("price_l", t("car.ed_price_l"))}
             ${textField({ label: t("car.ed_currency"), value: c.currency, placeholder: "Kč", onChange: (v) => this.set("currency", v || undefined) })}
           </details>

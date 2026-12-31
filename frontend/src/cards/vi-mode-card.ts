@@ -54,9 +54,11 @@ import {
   serviceFor,
   stateText,
   defaultsFor,
+  domainOf,
   type ActionItem,
   type ResolvedItem,
 } from "../core/entity-actions";
+import { canInstall, updateText, updateTone } from "../core/system-update";
 import { lightLook } from "../core/light-look";
 import { tv, type TokenName } from "../tokens/tokens";
 import { parseColor } from "../tokens/readable";
@@ -1515,7 +1517,9 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       valueText:
         r.text ??
         this.presetText(r) ??
-        (r.display === "state"
+        (domainOf(r.entity) === "update" && r.display === "state"
+          ? updateText(this.stateOf(r.entity), (k, v) => this.t(k, v), this.hass?.locale?.language ?? this.hass?.language)
+          : r.display === "state"
           ? stateText(this.stateOf(r.entity), this.hass, r.decimals)
           : r.display === "value" && r.value !== undefined
             ? String(r.value)
@@ -1523,6 +1527,7 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       icon: hideIcon(r) ? undefined : r.display === "icon" ? r.icon : undefined,
       lead: hideIcon(r) ? undefined : r.leadIcon,
       iconSize: iconSizeOf(r),
+      tone: domainOf(r.entity) === "update" && r.display === "state" ? updateTone(this.stateOf(r.entity)) : undefined,
       on,
       off: r.blocked,
       still: r.animation === "none",
@@ -1570,9 +1575,10 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
     });
   }
 
-  /** Chyba akce u karet, které ji jinak neukazují (jen s bloky). */
+  /** Otázka před provedením a chyba akce u karet, které je jinak neukazují (Graf a Senzor s bloky). */
   protected blockError(): unknown {
-    return this.serviceError && cardBlocks(this.config?.blocks).length ? html`<div class="err" part="error" role="alert">${this.serviceError}</div>` : nothing;
+    const err = this.serviceError && cardBlocks(this.config?.blocks).length ? html`<div class="err" part="error" role="alert">${this.serviceError}</div>` : nothing;
+    return html`${err}${renderConfirm(this.confirm, { cancel: this.t("confirm.cancel"), ok: this.t("confirm.ok") })}`;
   }
 
   /** Vlastní provedení předvolby (Domácí baterie: ruční nabíjení hlídané Vi); undefined = běžná akce. */
@@ -1595,11 +1601,13 @@ export class ViModeCard extends ViCardBase<ModeCardConfig> {
       return;
     }
     const c = this.config!;
+    // Aktualizace: není co instalovat, už běží, nebo to integrace neumí = podrobnosti entity; jinak se vždy zeptá.
+    if (r.action === "install" && !canInstall(this.stateOf(r.entity))) r = { ...r, action: "more_info" };
     // Potvrzení předvolby (zapnutí, vypnutí nebo jiná změna), jako u hlavního vypínače.
     const key = confirmKey(r.action, this.stateOf(r.entity));
     const text = key
       ? confirmText(
-          r.confirm,
+          r.action === "install" ? { change: this.t("update.ask") } : r.confirm,
           key,
           {
             turn_on: this.t("confirm.turn_on"),

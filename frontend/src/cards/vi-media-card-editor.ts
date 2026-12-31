@@ -167,7 +167,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
               options: [{ value: "", label: "–" }, ...((this.hass?.states[this.sourceEntity() ?? c.entity ?? ""]?.attributes?.source_list as string[] | undefined) ?? []).map((x) => ({ value: x, label: x }))],
               onChange: (v) => put({ ...a, source: v || undefined }),
             })}
-            ${remoteSet ? textField({ label: t("audio.tv_app_activity"), value: a.activity, placeholder: "com.netflix.ninja", onChange: (v) => put({ ...a, activity: v || undefined }) }) : nothing}
+            ${remoteSet ? textField({ label: t("audio.tv_app_activity"), value: a.activity, example: "com.netflix.ninja", onChange: (v) => put({ ...a, activity: v || undefined }) }) : nothing}
           `,
           save: (list) => this.set("tv.apps", list.length ? list : undefined),
           add: [{ label: t("audio.tv_app_add"), make: () => ({ name: "" }) }],
@@ -238,7 +238,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                   options: [{ value: "", label: t("audio.tv_custom") }, ...TV_KEYS.map((k) => ({ value: k, label: keyName(k) }))],
                   onChange: (v) => put({ ...b, key: (v || undefined) as TvKey | undefined }),
                 })}
-                ${b.key ? nothing : textField({ label: t("audio.tv_command"), value: b.command, placeholder: "KEY_SOURCE", onChange: (v) => put({ ...b, command: v || undefined }) })}
+                ${b.key ? nothing : textField({ label: t("audio.tv_command"), value: b.command, example: "KEY_SOURCE", onChange: (v) => put({ ...b, command: v || undefined }) })}
                 ${textField({ label: t("editor.text_name"), value: b.name, placeholder: b.key ? keyName(b.key) : "", onChange: (v) => put({ ...b, name: v || undefined }) })}
                 ${iconField({ hass: this.hass, label: t("editor.icon"), value: b.icon, onChange: (v) => put({ ...b, icon: v || undefined }) })}
               `,
@@ -388,7 +388,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
       ${list.map(
         (p, i) => html`<div class="group">
           ${textField({ label: t("audio.vol_preset_name"), value: p.name, onChange: (v) => save(list.map((x, j) => (j === i ? { ...x, name: v ?? "" } : x))) })}
-          ${numberField({ label: t("audio.vol_preset_value"), value: p.value, min: 0, max: 100, step: 1, onChange: (v) => save(list.map((x, j) => (j === i ? { ...x, value: Number(v) || 0 } : x))) })}
+          ${numberField({ label: t("audio.vol_preset_value"), value: p.value, min: 0, max: 100, step: 1, placeholder: null, onChange: (v) => save(list.map((x, j) => (j === i ? { ...x, value: Number(v) || 0 } : x))) })}
           <button type="button" class="secondary" @click=${() => save(list.filter((_, j) => j !== i))}>${t("audio.remove")}</button>
         </div>`,
       )}
@@ -403,6 +403,10 @@ export class ViMediaCardEditor extends ViModeCardEditor {
   /** Seznam kanálů z Kodi: kde se ukáže, podoba, skupina, ovladač TV (parts/channels.ts). */
   protected channelIds(): (string | undefined)[] {
     return [this.ac.entity, ...(this.ac.players ?? []).map((p) => p?.entity)];
+  }
+
+  protected loginEntities(): (string | undefined)[] {
+    return this.channelIds();
   }
 
   protected channelsBlock(ownRemote = true): TemplateResult | typeof nothing {
@@ -469,7 +473,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           sub: (f) => f.script ?? f.media_content_type ?? "",
           body: (f, put) => html`
             ${textField({ label: t("audio.fav_name"), value: f.name, onChange: (v) => put({ ...f, name: v || undefined }) })}
-            ${textField({ label: t("audio.fav_image"), value: f.image, placeholder: "/local/vi/radio.png", onChange: (v) => put({ ...f, image: v.trim() || undefined }) })}
+            ${textField({ label: t("audio.fav_image"), value: f.image, placeholder: "/local/", onChange: (v) => put({ ...f, image: v.trim() || undefined }) })}
             ${iconField({ hass: this.hass, label: t("audio.fav_icon"), value: f.icon, onChange: (v) => put({ ...f, icon: v || undefined }) })}
             ${f.script || (!f.media_content_id && !f.media_content_type)
               ? entityField({ hass: this.hass, label: t("audio.fav_script"), value: f.script, domains: ["script", "scene"], onChange: (v) => put({ ...f, script: v || undefined }) })
@@ -477,7 +481,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
             ${f.script
               ? nothing
               : html`${textField({ label: t("audio.fav_id"), value: f.media_content_id, onChange: (v) => put({ ...f, media_content_id: v.trim() || undefined }) })}
-                  ${textField({ label: t("audio.fav_type"), value: f.media_content_type, placeholder: "music", onChange: (v) => put({ ...f, media_content_type: v.trim() || undefined }) })}`}
+                  ${textField({ label: t("audio.fav_type"), value: f.media_content_type, example: "music", onChange: (v) => put({ ...f, media_content_type: v.trim() || undefined }) })}`}
           `,
           save,
           add: [
@@ -558,9 +562,9 @@ export class ViMediaCardEditor extends ViModeCardEditor {
       }
       case "behavior":
         return html`
-          ${numberField({ label: t("audio.vol_max"), value: c.volume?.max, min: 1, max: 100, step: 1, hint: t("audio.vol_max_hint"), onChange: (v) => this.set("volume.max", v) })}
-          ${numberField({ label: t("audio.vol_min"), value: c.volume?.min, min: 0, max: 99, step: 1, onChange: (v) => this.set("volume.min", v) })}
-          ${numberField({ label: t("audio.vol_step"), value: c.volume?.step, min: 1, max: 20, step: 1, hint: t("audio.vol_step_hint"), onChange: (v) => this.set("volume.step", v) })}
+          ${numberField({ label: t("audio.vol_max"), value: c.volume?.max, min: 1, max: 100, step: 1, hint: t("audio.vol_max_hint"), placeholder: 100, onChange: (v) => this.set("volume.max", v) })}
+          ${numberField({ label: t("audio.vol_min"), value: c.volume?.min, min: 0, max: 99, step: 1, placeholder: 0, onChange: (v) => this.set("volume.min", v) })}
+          ${numberField({ label: t("audio.vol_step"), value: c.volume?.step, min: 1, max: 20, step: 1, hint: t("audio.vol_step_hint"), placeholder: 2, onChange: (v) => this.set("volume.step", v) })}
           ${this.volumePresets()}
           ${switchField({ label: t("audio.sleep"), checked: c.sleep === true, hint: t("audio.sleep_hint"), onChange: (v) => this.set("sleep", v || undefined) })}
           ${super.renderSection(id)}
@@ -602,7 +606,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                       ],
                       onChange: (v) => this.set("presets_layout", v === this.sourcesLayout() ? undefined : v),
                     })}
-                    ${c.presets_layout === "wheel" ? html`<span class="hint">${t("audio.sources_wheel_hint")}</span>${sideTapField({ t, value: c.side_tap, onChange: (v) => this.set("side_tap", v) })}` : numberField({ label: t("audio.sources_max"), value: c.sources?.max, min: 2, max: 20, step: 1, hint: t("audio.sources_max_hint"), onChange: (v) => this.set("sources.max", v) })}`}
+                    ${c.presets_layout === "wheel" ? html`<span class="hint">${t("audio.sources_wheel_hint")}</span>${sideTapField({ t, value: c.side_tap, onChange: (v) => this.set("side_tap", v) })}` : numberField({ label: t("audio.sources_max"), value: c.sources?.max, min: 2, max: 20, step: 1, hint: t("audio.sources_max_hint"), placeholder: 6, onChange: (v) => this.set("sources.max", v) })}`}
           ${legacy ? super.renderSection(id) : this.blocksBlock()}
         `;
       }
@@ -618,7 +622,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
             onChange: (v) => this.set("device_image", v === "image" ? (c.device_image ?? "") : undefined),
           })}
           ${c.device_image !== undefined
-            ? html`${textField({ label: t("audio.device_image"), value: c.device_image, placeholder: "/local/receiver.png", hint: t("audio.device_image_hint"), onChange: (v) => this.set("device_image", v ?? "") })}`
+            ? html`${textField({ label: t("audio.device_image"), value: c.device_image, placeholder: "/local/", hint: t("audio.device_image_hint"), onChange: (v) => this.set("device_image", v ?? "") })}`
             : nothing}
           ${segmentedField<"none" | "progress" | "zone" | "entity">({
             label: t("thermo.second"),
@@ -633,8 +637,8 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           })}
           ${c.second === "entity"
             ? html`${entityField({ hass: this.hass, label: t("thermo.second_entity"), value: c.second_entity, onChange: (v) => this.set("second_entity", v || undefined) })}
-                ${numberField({ label: t("thermo.second_min"), value: c.second_min, onChange: (v) => this.set("second_min", v) })}
-                ${numberField({ label: t("thermo.second_max"), value: c.second_max, onChange: (v) => this.set("second_max", v) })}`
+                ${numberField({ label: t("thermo.second_min"), value: c.second_min, placeholder: t("graph.auto"), onChange: (v) => this.set("second_min", v) })}
+                ${numberField({ label: t("thermo.second_max"), value: c.second_max, placeholder: t("graph.auto"), onChange: (v) => this.set("second_max", v) })}`
             : nothing}
           <span class="hint">${t("audio.second_hint")}</span>
         `;
@@ -661,7 +665,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           ${bands.map(
             (b, i) => html`<div class="group">
               ${entityField({ hass: this.hass, label: t("audio.eq_band_n", { n: String(i + 1) }), value: b.entity, domains: ["number", "input_number"], onChange: (v) => setBands(v ? bands.map((x, j) => (j === i ? { ...x, entity: v } : x)) : bands.filter((_, j) => j !== i)) })}
-              ${textField({ label: t("audio.eq_band_name"), value: b.name, placeholder: "Basy / 125 Hz", onChange: (v) => setBands(bands.map((x, j) => (j === i ? { ...x, name: v || undefined } : x))) })}
+              ${textField({ label: t("audio.eq_band_name"), value: b.name, example: "Basy / 125 Hz", onChange: (v) => setBands(bands.map((x, j) => (j === i ? { ...x, name: v || undefined } : x))) })}
             </div>`,
           )}
           ${entityField({ hass: this.hass, label: t("audio.eq_band_add"), value: "", domains: ["number", "input_number"], onChange: (v) => v && setBands([...bands, { entity: v }]) })}
@@ -713,7 +717,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
                 switchField({ label: t(`audio.pb_kodi_${k}`), checked: c.playback?.[k] === true, hint: k === "source" ? t("audio.pb_kodi_hint") : undefined, onChange: (v) => this.set(`playback.${k}`, v || undefined) }),
               )
             : nothing}
-          ${textField({ label: t("audio.pb_fallback"), value: c.playback?.fallback, placeholder: "/local/vi/radio.png", hint: t("audio.pb_fallback_hint"), onChange: (v) => this.set("playback.fallback", v.trim() || undefined) })}
+          ${textField({ label: t("audio.pb_fallback"), value: c.playback?.fallback, placeholder: "/local/", hint: t("audio.pb_fallback_hint"), onChange: (v) => this.set("playback.fallback", v.trim() || undefined) })}
           ${this.channelsBlock()}
           ${this.favoritesBlock()}
           <p class="group-title">${t("audio.viz")}</p>
@@ -731,7 +735,7 @@ export class ViMediaCardEditor extends ViModeCardEditor {
           })}
           ${c.viz?.kind && c.viz.kind !== "none"
             ? html`${entityField({ hass: this.hass, label: t("audio.viz_entity"), value: c.viz.entity, domains: ["sensor", "number", "input_number"], onChange: (v) => this.set("viz.entity", v || undefined) })}
-                ${c.viz.entity ? textField({ label: t("audio.viz_attribute"), value: c.viz.attribute, placeholder: "spectrum", onChange: (v) => this.set("viz.attribute", v || undefined) }) : nothing}`
+                ${c.viz.entity ? textField({ label: t("audio.viz_attribute"), value: c.viz.attribute, example: "spectrum", onChange: (v) => this.set("viz.attribute", v || undefined) }) : nothing}`
             : nothing}
           <span class="hint">${t("audio.viz_hint")}</span>
           ${this.isTv()

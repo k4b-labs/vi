@@ -297,6 +297,47 @@ describe("karta Televize", () => {
     expect((await show({}, { live: false, channel: null })).parts()).toEqual(["media-title"]);
   });
 
+  it("Kodi, ke kterému se HA nepřipojilo: Vi se ho zeptá samo, obrázek i tlačítka fungují (O381)", async () => {
+    const open = async (state: Record<string, string>, app: string, cfg: object = {}) => {
+      const h = home({ [TV]: "on", ...state }, app);
+      const subs: Record<string, unknown>[] = [];
+      let send: (m: unknown) => void = () => undefined;
+      const ws = vi.fn(async (_m: Record<string, unknown>) => ({ ok: true }));
+      Object.assign(h.hass as object, { callWS: ws, connection: { subscribeMessage: async (cb: (m: unknown) => void, m: { type: string }) => (m.type === "vi/kodi/subscribe" && (subs.push(m), (send = cb)), async () => undefined) } });
+      const el = await mount({ playback: { show: "playing" }, ...cfg }, h.hass);
+      await new Promise((r) => setTimeout(r));
+      return { h, el, subs, ws, push: async (x: object) => (send(x), await el.updateComplete, await el.updateComplete) };
+    };
+    const play = { title: "Zprávy", image: "/obr?k=1", live: true, speed: 1, direct: true, position: 10, duration: 100, can_seek: true };
+    const a = await open({ [KODI]: "off" }, "org.xbmc.kodi");
+    expect(a.subs).toEqual([{ type: "vi/kodi/subscribe", entity_id: KODI, direct: true }]);
+    expect(title(a.el)).toBe("Kodi");
+    await a.push(play);
+    expect(title(a.el)).toBe("Zprávy");
+    expect(a.el.shadowRoot.querySelector(".tvnow .art img")?.getAttribute("src")).toBe("/obr?k=1");
+    const main = () => a.el.shadowRoot.querySelector('[part="transport"] .main') as HTMLButtonElement;
+    const icon = () => (main().querySelector("vi-icon") as unknown as { icon: string }).icon;
+    expect(icon()).toBe("mdi:pause");
+    main().click();
+    expect(a.ws).toHaveBeenCalledWith({ type: "vi/kodi/control", entity_id: KODI, action: "media_play_pause" });
+    expect(a.h.calls).not.toHaveBeenCalled();
+    await a.push({ ...play, speed: 0 });
+    expect(icon()).toBe("mdi:play");
+    // Kodi skončilo: zpět na televizi.
+    await a.push({ direct: true });
+    expect(title(a.el)).toBe("Kodi");
+
+    // Kdo kartu ovládat nesmí, nesmí ani touto cestou.
+    const b = await open({ [KODI]: "unavailable" }, "org.xbmc.kodi", { allowed_users: ["nikdo"] });
+    await b.push(play);
+    (b.el.shadowRoot.querySelector('[part="transport"] .main') as HTMLButtonElement | null)?.click();
+    expect(b.ws.mock.calls.some(([m]) => m.type === "vi/kodi/control")).toBe(false);
+
+    // Spojené Kodi, jiná aplikace a vypnutá televize: přímo se neptá.
+    for (const [state, app] of [[{ [KODI]: "playing" }, "org.xbmc.kodi"], [{ [KODI]: "idle" }, "org.xbmc.kodi"], [{ [KODI]: "off" }, "com.netflix.ninja"], [{ [KODI]: "off", [TV]: "off" }, "org.xbmc.kodi"]] as [Record<string, string>, string][])
+      expect((await open(state, app)).subs.filter((m) => m.direct)).toEqual([]);
+  });
+
   it("jiná aplikace a HDMI: název; na HDMI bez tlačítek přehrávání; vypnutá TV bez části", async () => {
     const el = await mount({}, home({ [TV]: "on", [KODI]: "paused" }, "com.netflix.ninja").hass);
     expect(title(el)).toBe("Netflix");

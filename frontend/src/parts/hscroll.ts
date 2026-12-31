@@ -4,7 +4,7 @@
 import { TOUCH_SLOP, pageScrolledWithin } from "./slider";
 
 /** Všechny vodorovně posuvné pásy na kartách. Nový pás sem přidat. */
-export const HSCROLL = ".wx-track, .cgrid.row, .stage-wrap.scroll, .presets";
+export const HSCROLL = ".wx-track, .cgrid.row, .stage-wrap.scroll, .presets, .nm-filters";
 
 const guarded = new WeakSet<HTMLElement>();
 

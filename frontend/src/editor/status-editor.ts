@@ -87,7 +87,7 @@ export function statusEditor(o: {
         put({ state: v === "auto" ? undefined : v === "eq" ? plain || undefined : chipCondText(v as RuleOp, plain) });
       },
     })}
-    ${cond ? textField({ label: t("looks.rules_value"), value: cond.value, placeholder: "20", onChange: (v) => put({ state: chipCondText(cond.op, v) }) }) : nothing}`;
+    ${cond ? textField({ label: t("looks.rules_value"), value: cond.value, example: "20", onChange: (v) => put({ state: chipCondText(cond.op, v) }) }) : nothing}`;
   };
   const nameOf = (c: StatusChip) => c.name || t(`heat.st_${c.kind ?? "custom"}`);
   const act = (label: string, value: StatusChip["tap_action"], def: string, onChange: (v: StatusChip["tap_action"]) => void) => actionField({ t, hass: o.hass, label, value, defaultLabel: def, onChange });
@@ -105,8 +105,8 @@ export function statusEditor(o: {
             } })}
             ${x.kind === "rain" && o.rainHint ? html`<span class="hint">${t(o.rainHint)}</span>` : nothing}
             ${whenField(x, upd)}
-            ${chipCond(x.state) || (x.state === undefined && !asState.has(x.entity ?? "")) ? nothing : textField({ label: t("looks.rules_value"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, placeholder: "on", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
-            ${o.forHours ? numberField({ label: t("heat.ed_st_for_hours"), value: x.for_hours, min: 0.5, max: 72, step: 0.5, hint: t("heat.ed_st_for_hours_hint"), onChange: (v) => upd({ for_hours: v }) }) : nothing}`}
+            ${chipCond(x.state) || (x.state === undefined && !asState.has(x.entity ?? "")) ? nothing : textField({ label: t("looks.rules_value"), value: Array.isArray(x.state) ? x.state.join(", ") : x.state, example: "on", hint: t(x.kind === "fault" ? "heat.ed_st_state_fault" : "heat.ed_st_state_hint"), onChange: (v) => upd({ state: v ? (v.includes(",") ? v.split(",").map((y) => y.trim()) : v) : undefined }) })}
+            ${o.forHours ? numberField({ label: t("heat.ed_st_for_hours"), value: x.for_hours, min: 0.5, max: 72, step: 0.5, hint: t("heat.ed_st_for_hours_hint"), placeholder: null, onChange: (v) => upd({ for_hours: v }) }) : nothing}`}
         ${textField({ label: t("editor.text_name"), value: x.name, placeholder: t(`heat.st_${x.kind ?? "custom"}`), onChange: (v) => upd({ name: v || undefined }) })}
         ${x.kind === "fault" ? textField({ label: t("heat.ed_st_attr"), value: x.text_attr, hint: t("heat.ed_st_attr_hint"), onChange: (v) => upd({ text_attr: v || undefined }) }) : nothing}
         ${x.kind === "fault" && x.entity && o.onFaultRule

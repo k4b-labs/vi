@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Kodi-Anmeldung",
+      "initiate_flow": {
+        "user": "Kodi-Anmeldung hinzufügen",
+        "reconfigure": "Kodi-Anmeldung bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Kodi-Anmeldung",
+          "data": {
+            "entity": "Welches Kodi"
+          }
+        },
+        "login": {
+          "title": "Kodi-Anmeldung",
+          "description": "Name und Passwort der Kodi-Weboberfläche (in Kodi: Einstellungen → Dienste → Steuerung → Fernsteuerung über HTTP erlauben). Vi meldet sich selbst an und nutzt die Kodi-Integration nicht. Ohne Anmeldung zeigen die Karten nur, was Home Assistant über Kodi weiß.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "ssl": "Sichere Verbindung (HTTPS)",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "save_anyway": "Speichern, auch wenn Kodi gerade nicht antwortet"
+          },
+          "data_description": {
+            "password": "Leer = Passwort bleibt. Bei anderer Adresse oder anderem Namen neu eingeben."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Nur Name oder IP-Adresse eingeben, nichts davor oder dahinter.",
+        "invalid_auth": "Name oder Passwort stimmt nicht.",
+        "cannot_connect": "Das Gerät unter dieser Adresse antwortet nicht.",
+        "not_kodi": "Wähle einen Player der Kodi-Integration.",
+        "already_configured": "Diese Anmeldung ist bereits gespeichert. Bearbeite sie in der Liste."
+      },
+      "abort": {
+        "already_configured": "Diese Anmeldung ist bereits gespeichert. Bearbeite sie in der Liste."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "UniFi-Anmeldung",
+      "initiate_flow": {
+        "user": "UniFi-Anmeldung hinzufügen",
+        "reconfigure": "UniFi-Anmeldung bearbeiten"
+      },
+      "step": {
+        "login": {
+          "title": "UniFi-Anmeldung",
+          "description": "Eine Anmeldung für Kameras (Zeitleiste des ganzen Tages, Namen von Personen) und Netzwerk (Netzwerkkarte, Port Manager). Nutze ein lokales Konto der UniFi-Konsole, das Protect und Network ansehen darf, ohne Zwei-Faktor-Anmeldung; am besten ein eigenes Konto nur zum Lesen. Das Recht für eines davon genügt.",
+          "data": {
+            "host": "Adresse",
+            "port": "Port",
+            "username": "Benutzername",
+            "password": "Passwort",
+            "verify_ssl": "Zertifikat prüfen"
+          },
+          "data_description": {
+            "host": "Adresse der UniFi-Konsole (z. B. UDM), nicht von Home Assistant.",
+            "password": "Leer = Passwort bleibt. Bei anderer Adresse oder anderem Namen neu eingeben."
+          }
+        },
+        "only_cameras": {
+          "title": "Das Konto sieht nur Kameras",
+          "description": "Das Netzwerk (Anwendung Network) sieht dieses Konto nicht, Netzwerkkarte und Port Manager nutzen die Anmeldung daher nicht. Du kannst sie trotzdem speichern. Wenn du das Netzwerk möchtest, schließe das Fenster, gib dem Konto in UniFi das Leserecht für Network und melde dich erneut an."
+        },
+        "only_network": {
+          "title": "Das Konto sieht nur das Netzwerk",
+          "description": "Die Kameras (Anwendung Protect) sieht dieses Konto nicht, die Zeitleiste der Kameras nutzt die Anmeldung daher nicht. Du kannst sie trotzdem speichern. Wenn du die Kameras möchtest, schließe das Fenster, gib dem Konto in UniFi das Leserecht für Protect und melde dich erneut an."
+        }
+      },
+      "error": {
+        "invalid_host": "Nur Name oder IP-Adresse eingeben, nichts davor oder dahinter.",
+        "invalid_auth": "Name oder Passwort stimmt nicht.",
+        "cannot_connect": "Das Gerät unter dieser Adresse antwortet nicht.",
+        "no_access": "Die Anmeldung klappt, aber das Konto sieht weder die Kameras (Protect) noch das Netzwerk (Network)."
+      },
+      "abort": {
+        "already_configured": "Diese Anmeldung ist bereits gespeichert. Bearbeite sie in der Liste."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Untertitel"
+      },
+      "network_clients": {
+        "name": "{name}: Geräte im Netz"
       }
     }
   }

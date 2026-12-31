@@ -2,7 +2,7 @@
 // seznam v Rozložení, hranice v Chování) a baterie zařízení (v Entitách, hranice v Chování).
 import { html, nothing, type TemplateResult } from "lit";
 import type { HomeAssistant } from "../core/types";
-import { consumableKey, deviceBattery, deviceSiblings, type ConsumablesConfig, type DeviceChipsConfig } from "../parts/device-info";
+import { consumableMax, consumableKey, deviceBattery, deviceSiblings, type ConsumablesConfig, type DeviceChipsConfig } from "../parts/device-info";
 import { entityListBlock } from "./entity-list";
 import type { ServiceConfig } from "../parts/service";
 import type { CareConfig } from "../parts/care";
@@ -38,7 +38,7 @@ export function consumablesListBlock(o: {
     removeLabel: t("robot.ed_part_remove"),
     open: o.open,
     onOpen: o.onOpen,
-    extra: (x, put) => html`${numberField({ label: t("robot.ed_part_max"), value: x.max as number | undefined, min: 1, step: 1, onChange: (v) => put({ max: v }) })}
+    extra: (x, put) => html`${numberField({ label: t("robot.ed_part_max"), value: x.max as number | undefined, min: 1, step: 1, placeholder: consumableMax(o.hass, x.entity), onChange: (v) => put({ max: v }) })}
     ${entityField({ hass: o.hass, label: t("robot.ed_part_reset"), value: x.reset as string | undefined, domains: ["button", "input_button", "script"], onChange: (v) => put({ reset: v || undefined }) })}`,
     onChange: o.onChange,
   })}${o.found?.length ? html`<span class="hint">${t("robot.ed_parts_found", { list: o.found.map(label).join(", ") })}</span>` : nothing}`;

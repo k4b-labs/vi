@@ -168,7 +168,7 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
           ${this.sensor(t("vent.ed_filter"), c.filter_entity, f.filter, ["sensor", "binary_sensor"], (v) => this.set("filter_entity", v))}
           ${numberField({ label: t("vent.ed_filter_days"), value: c.filter_days, min: 7, max: 1000, step: 1, placeholder: 180, hint: t("vent.ed_filter_days_hint"), onChange: (v) => this.set("filter_days", v) })}
           ${entityField({ hass: this.hass, label: t("vent.ed_filter_reset"), value: c.filter_reset, domains: ["button", "input_button", "input_datetime", "script"], onChange: (v) => this.set("filter_reset", v || undefined) })}
-          ${numberField({ label: t("vent.ed_filter_months"), value: c.filter_months, min: 1, max: 36, step: 1, hint: t("vent.ed_filter_months_hint"), onChange: (v) => this.set("filter_months", v || undefined) })}
+          ${numberField({ label: t("vent.ed_filter_months"), value: c.filter_months, min: 1, max: 36, step: 1, hint: t("vent.ed_filter_months_hint"), placeholder: null, onChange: (v) => this.set("filter_months", v || undefined) })}
           ${this.sensor(t("vent.ed_bypass"), c.bypass_entity, f.bypass, ["binary_sensor"], (v) => this.set("bypass_entity", v))}
           ${this.sensor(t("vent.ed_fault"), c.fault_entity, f.fault, ["binary_sensor"], (v) => this.set("fault_entity", v))}
           ${entityField({ hass: this.hass, label: t("vent.ed_boost"), value: c.boost_entity, domains: ["switch", "input_boolean", "button", "input_button", "script"], onChange: (v) => this.set("boost_entity", v || undefined) })}
@@ -247,7 +247,7 @@ export class ViVentilationCardEditor extends ViModeCardEditor {
         if (kind === "pipes")
           return html`${kinds}<span class="hint">${t("vent.ed_schema_kind_hint")}</span>
             ${house}
-            ${c.house !== false ? textField({ label: t("vent.ed_house_image"), value: c.house_image, placeholder: "/local/…", hint: t("vent.ed_house_image_hint"), onChange: (v) => this.set("house_image", v || undefined) }) : nothing}
+            ${c.house !== false ? textField({ label: t("vent.ed_house_image"), value: c.house_image, placeholder: "/local/", hint: t("vent.ed_house_image_hint"), onChange: (v) => this.set("house_image", v || undefined) }) : nothing}
             ${this.ventEd()}`;
         if (kind === "image")
           return html`${kinds}${house}

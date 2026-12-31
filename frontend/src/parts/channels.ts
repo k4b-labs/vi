@@ -104,7 +104,7 @@ export class ChannelList {
   private offset = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private tick?: ReturnType<typeof setInterval>;
-  private fail?: "restart" | "error";
+  private fail?: "restart" | "error" | "login";
   private loaded = false;
   private state = "";
   private seq = 0;
@@ -154,11 +154,11 @@ export class ChannelList {
     const entity = this.entity;
     let wait = 60000;
     try {
-      const r = await this.hass!.callWS!<Guide & { now?: number }>({ type: "vi/kodi/channels", entity_id: entity });
+      const r = await this.hass!.callWS!<Guide & { now?: number; login?: boolean }>({ type: "vi/kodi/channels", entity_id: entity });
       if (seq !== this.seq) return;
       this.offset = r?.now ? r.now - Date.now() : 0;
       this.guide = { from: r?.from, groups: Array.isArray(r?.groups) ? r.groups : [], channels: Array.isArray(r?.channels) ? r.channels : [] };
-      this.fail = undefined;
+      this.fail = r?.login === false ? "login" : undefined;
       if (this.guide.channels.length) {
         remember(`channels|${entity}`, this.guide);
         // Znovu, až skončí první pořad; nejdřív za půl minuty, nejpozději za tři.
@@ -206,7 +206,8 @@ export class ChannelList {
       if (r?.ok) this.tuned = { name: c.name, until: Date.now() + 40000 };
       else this.note = o.t("audio.ch_failed", { name: c.name });
     } catch (e) {
-      this.note = o.t((e as { code?: string } | undefined)?.code === "locked" ? "audio.ch_locked" : "audio.ch_failed", { name: c.name });
+      const code = (e as { code?: string } | undefined)?.code;
+      this.note = o.t(code === "locked" ? "audio.ch_locked" : code === "not_found" ? "audio.ch_login" : "audio.ch_failed", { name: c.name });
     }
     this.busy = undefined;
     this.update();
@@ -221,7 +222,7 @@ export class ChannelList {
   render(o: ChannelsRender): TemplateResult {
     const all = this.guide?.channels ?? [];
     if (!all.length) {
-      const text = this.fail === "restart" ? "audio.ch_restart" : this.fail ? "audio.ch_error" : this.loaded ? "audio.ch_none" : "audio.loading";
+      const text = this.fail === "restart" ? "audio.ch_restart" : this.fail === "login" ? "audio.ch_login" : this.fail ? "audio.ch_error" : this.loaded ? "audio.ch_none" : "audio.loading";
       return html`<div class="chs" part="channels"><p class="chnote">${o.t(text)}</p></div>`;
     }
     const groups = this.guide!.groups;

@@ -101,7 +101,7 @@ export function renderAnimRules(o: {
               options: RULE_OPS.map((op) => ({ value: op, label: t(`looks.op_${op}`) })),
               onChange: (v) => set(i, { op: v as AnimRule["op"] }),
             })}
-            ${textField({ label: t("looks.rules_value"), value: r.value, placeholder: "on", onChange: (v) => set(i, { value: v }) })}
+            ${textField({ label: t("looks.rules_value"), value: r.value, example: "on", onChange: (v) => set(i, { value: v }) })}
           </div>
           ${selectField({
             label: t("looks.rules_animation"),
@@ -115,7 +115,7 @@ export function renderAnimRules(o: {
           <span class="hint">${t("looks.rules_color_hint")}</span>
           <div class="rule-cond">
             ${tokenField({ name: "glow-aura-size", label: t("looks.rules_size"), value: r.size, inherited: "8px", t, onChange: (v) => set(i, { size: v }) })}
-            ${numberField({ label: t("looks.rules_intensity"), value: r.intensity, min: 0, max: 100, step: 5, onChange: (v) => set(i, { intensity: v }) })}
+            ${numberField({ label: t("looks.rules_intensity"), value: r.intensity, min: 0, max: 100, step: 5, placeholder: null, onChange: (v) => set(i, { intensity: v }) })}
           </div>`}
         </div>`,
       )}</vi-action-list

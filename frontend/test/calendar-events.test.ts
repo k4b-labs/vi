@@ -175,44 +175,36 @@ describe("přidání události", () => {
       await flush();
     };
     await start("Narozeniny");
-    expect($(".gc-cols button")).toHaveLength(12);
     // Seznam ukazuje kalendář, který se opravdu použije; výpis narozenin z hlavního kalendáře v něm není.
     const list = $<HTMLSelectElement>('dialog select[aria-label="Kalendář"]')[0];
     expect(list.value).toBe("calendar.narozeniny");
     expect([...list.options].map((o) => o.value)).toEqual(["calendar.rodina", "calendar.narozeniny"]);
-    // Výchozí barva = barva kalendáře, do kterého se přidává.
-    expect($(".gc-name")[0].textContent).toContain("calendar.narozeniny");
-    expect($(".gc-cols .sel")[0].style.getPropertyValue("--_cc")).toBe($(".mo-cal").find((x) => x.textContent?.includes("calendar.narozeniny"))!.style.getPropertyValue("--_cc"));
     await set("Název", "Taťka");
     await set("Datum", "2026-12-28");
-    await set("Připomenout", "900");
-    $(".gc-cols button")[6].click();
-    await flush();
     $("dialog .ok")[0].click();
     await flush();
-    expect(sent("vi/calendar/create")).toEqual([{ type: "vi/calendar/create", entity: "calendar.narozeniny", event: { summary: "Taťka", dtstart: "2026-12-28", dtend: "2026-12-29", rrule: "FREQ=YEARLY", color_id: 6, reminder: 900 } }]);
+    expect(sent("calendar/event/create")).toEqual([{ type: "calendar/event/create", entity_id: "calendar.narozeniny", event: { summary: "Taťka", dtstart: "2026-12-28", dtend: "2026-12-29", rrule: "FREQ=YEARLY" } }]);
     await start("Úkol");
-    expect($(".gc-cols")).toHaveLength(0);
     await set("Název", "Kola");
     await set("Datum", "2026-12-30");
     $("dialog .ok")[0].click();
     await flush();
     expect(hass.callService).toHaveBeenCalledWith("todo", "add_item", { entity_id: "todo.ukoly", item: "Kola", due_date: "2026-12-30" });
-    expect(sent("calendar/event/create")).toHaveLength(0);
+    expect(sent("calendar/event/create")).toHaveLength(1);
   });
-  it("chyba Googlu se nezkouší podruhé přes HA, starší integrace bez barvy ano", async () => {
-    const { createEvent } = await import("../src/parts/calendar-events");
-    const ev = { summary: "x", dtstart: "2026-12-28", dtend: "2026-12-29" };
-    const run = async (code: string, extra = {}) => {
-      const callWS = vi.fn(async (m: { type: string }) => {
-        if (m.type.startsWith("vi/")) throw { code };
-      });
-      const ok = await createEvent({ entities: { "calendar.g": { platform: "google" } }, callWS } as never, "calendar.g", ev, extra).then(() => true, () => false);
-      return [ok, callWS.mock.calls.length];
-    };
-    expect(await run("failed")).toEqual([false, 1]);
-    expect(await run("unknown_command")).toEqual([true, 2]);
-    expect(await run("unknown_command", { color_id: 1 })).toEqual([false, 1]);
+  it("Google dostane konec opakování v UTC, ostatní kalendáře místní čas", async () => {
+    const { createEvent, utcStamp } = await import("../src/parts/calendar-events");
+    const callWS = vi.fn(async (_: { event: { rrule?: string } }) => undefined);
+    const hass = { entities: { "calendar.g": { platform: "google" }, "calendar.m": { platform: "local_calendar" } }, config: { time_zone: "Europe/Prague" }, callWS };
+    const ev = { summary: "x", dtstart: "2026-07-01T17:00:00", dtend: "2026-07-01T18:00:00", rrule: "FREQ=DAILY;UNTIL=20260731T170000" };
+    await createEvent(hass as never, "calendar.g", ev);
+    await createEvent(hass as never, "calendar.m", ev);
+    await createEvent(hass as never, "calendar.g", { ...ev, rrule: "FREQ=DAILY;UNTIL=20260731" });
+    expect(callWS.mock.calls.map(([m]) => m.event.rrule)).toEqual(["FREQ=DAILY;UNTIL=20260731T150000Z", "FREQ=DAILY;UNTIL=20260731T170000", "FREQ=DAILY;UNTIL=20260731"]);
+    // Zimní čas, den změny času a pásmo za půlnocí.
+    expect(utcStamp("20261231T233000", "Europe/Prague")).toBe("20261231T223000Z");
+    expect(utcStamp("20261025T040000", "Europe/Prague")).toBe("20261025T030000Z");
+    expect(utcStamp("20261231T233000", "America/New_York")).toBe("20270101T043000Z");
   });
   it("REST i služba: stejné datum", () => {
     expect(parseEvent("calendar.a", { start: { date: "2026-12-26" }, end: { date: "2026-12-27" }, summary: "x" })?.allDay).toBe(true);
@@ -222,24 +214,16 @@ describe("přidání události", () => {
 
 describe("barvy ze zdroje a výběr kalendářů v editoru", () => {
   const ids = ["calendar.a", "calendar.b"];
-  it("barva entity má přednost, jinak barva z účtu; starší integrace Vi nevadí", async () => {
+  it("barva kalendáře je ta z HA; cizích přihlášení se karta neptá", async () => {
     const { calendarColorOptions } = await import("../src/parts/calendar-events");
-    const reg = { "calendar.a": { options: { calendar: { color: "red" } } }, "calendar.b": { options: {} } };
-    const ok = { callWS: async (m: { type: string }) => (m.type.startsWith("vi/") ? { colors: { "calendar.a": "#111111", "calendar.b": "#222222" } } : reg) };
-    expect(await calendarColorOptions(ok as never, ids)).toEqual({ "calendar.a": "red", "calendar.b": "#222222" });
-    // Kód, který HA uložil při přidání kalendáře, nesmí zakrýt novou barvu z Googlu.
-    const stored = { callWS: async (m: { type: string }) => (m.type.startsWith("vi/") ? { colors: { "calendar.a": "#111111" } } : { "calendar.a": { options: { calendar: { color: "#999999" } } }, "calendar.b": { options: { calendar: { color: "#888888" } } } }) };
-    expect(await calendarColorOptions(stored as never, ids)).toEqual({ "calendar.a": "#111111", "calendar.b": "#888888" });
-    const old = { callWS: async (m: { type: string }) => (m.type.startsWith("vi/") ? Promise.reject(new Error("unknown_command")) : reg) };
-    expect(await calendarColorOptions(old as never, ids)).toEqual({ "calendar.a": "red", "calendar.b": undefined });
+    const callWS = vi.fn(async (_: { type: string }) => ({ "calendar.a": { options: { calendar: { color: "red" } } }, "calendar.b": null }));
+    expect(await calendarColorOptions({ callWS } as never, ids)).toEqual({ "calendar.a": "red", "calendar.b": undefined });
+    expect(callWS.mock.calls.map(([m]) => m.type)).toEqual(["config/entity_registry/get_entries"]);
+    expect(await calendarColorOptions({ callWS: async () => Promise.reject(new Error("x")) } as never, ids)).toEqual({ "calendar.a": undefined, "calendar.b": undefined });
   });
-  it("událost s vlastní barvou v Googlu ji má i na kartě, vypnout jde event_colors", async () => {
-    const { fetchEventColors } = await import("../src/parts/calendar-events");
-    const callWS = vi.fn(async () => ({ events: { "calendar.a": { "u|1": "#616161" } } }));
-    const hass = { entities: { "calendar.a": { platform: "google" }, "calendar.b": { platform: "local_calendar" } }, callWS };
-    expect(await fetchEventColors(hass as never, ids, new Date(0), new Date(1))).toEqual({ "calendar.a": { "u|1": "#616161" } });
-    expect(callWS).toHaveBeenCalledWith(expect.objectContaining({ entities: ["calendar.a"] }));
-    for (const [cfg, want] of [[{}, "#616161"], [{ event_colors: false }, "#111111"]] as const) {
+  it("událost má barvu kalendáře; staré event_colors v nastavení nevadí", async () => {
+    const hass = { entities: { "calendar.a": { platform: "google" } }, callWS: async () => ({}) };
+    for (const cfg of [{}, { event_colors: true }, { event_colors: false }]) {
       const el = document.createElement(CALENDAR_CARD_TYPE) as El;
       const today = new Date();
       const iso = (h: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate(), h).toISOString();
@@ -250,8 +234,8 @@ describe("barvy ze zdroje a výběr kalendářů v editoru", () => {
         await new Promise((r) => setTimeout(r, 0));
         await el.updateComplete;
       }
-      expect(el.shadowRoot.querySelector(".ag-ev")?.getAttribute("style")).toContain(want);
-      expect(el.shadowRoot.querySelector(".mo-ev")?.getAttribute("style")).toContain(want);
+      expect(el.shadowRoot.querySelector(".ag-ev")?.getAttribute("style")).toContain("#111111");
+      expect(el.shadowRoot.querySelector(".mo-ev")?.getAttribute("style")).toContain("#111111");
       el.remove();
     }
   });

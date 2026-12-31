@@ -1,9 +1,12 @@
 """Co hraje Kodi: obrázek, pořad, kanál, doplněk, časy a další pořad (komenty O315, O325; docs/vyzkum/kodi.md).
 
 Integrace Kodi v HA zahodí obrázek, který není uložený v Kodi (živá televize, doplňky), a u živého vysílání i délku.
-Kodi samo to ví, proto se ho Vi zeptá přímo (JSON-RPC přes HTTP) s připojením, které už je v HA nastavené.
-Jen čte; jediný povel je přepnutí kanálu ze seznamu na kartě (play). Ptá se, jen když Kodi hraje a někdo o to stojí: otevřená karta, nebo zapnuté entity
-(Nastavení → Zařízení a služby → Vi → Nastavit). Adresy obrázků mohou nést přihlašovací údaje, proto nejdou do
+Kodi samo to ví, proto se ho Vi zeptá přímo (JSON-RPC přes HTTP) s vlastním přihlášením, které uživatel zadá v nastavení
+Vi (config_flow.py). Přihlášení integrace Kodi se nepoužívá; Kodi bez přihlášení ve Vi se přeskočí a karta ukáže jen to,
+co ví HA. Ptá se, jen když Kodi hraje a někdo o to stojí: otevřená karta, nebo zapnuté entity (Nastavení → Zařízení
+a služby → Vi → Nastavit). Povely: přepnutí kanálu ze seznamu na kartě (play) a v přímém režimu přehrávání (control).
+Přímý režim (O381): televize má Kodi na obrazovce, ale HA se k němu nepřipojilo (port 9090) a hlásí ho vypnuté; karta
+si o něj řekne a Vi se ptá i tak. Adresy obrázků mohou nést přihlašovací údaje, proto nejdou do
 stavů, záznamů ani do prohlížeče; obrázek stáhne a podá HA.
 """
 
@@ -37,12 +40,27 @@ _LOGGER = logging.getLogger(__name__)
 KODI = "kodi"
 DATA_KODI = f"{DOMAIN}_kodi"
 CONF_KODI_ENTITIES = "kodi_entities"
+# ID entity v registru → host, port, ssl, username, password
 IMAGE_URL = "/api/vi/kodi_image/{entity_id}"
 POLL = timedelta(seconds=30)
+# V přímém režimu HA změny nehlásí, proto častěji (stejně často se ptá HA).
+POLL_DIRECT = timedelta(seconds=10)
 TIMEOUT = ClientTimeout(total=8)
 MAX_IMAGE = 8 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 ACTIVE = {"playing", "paused", "buffering"}
+# Stavy, které HA ukazuje i u běžícího Kodi, když se k němu nepřipojí.
+LOST = {"off", "unavailable", "unknown"}
+# Povely přímého režimu: akce HA → metoda Kodi a její parametry.
+CONTROLS: dict[str, tuple[str, dict[str, Any]]] = {
+    "media_play_pause": ("Player.PlayPause", {}),
+    "media_play": ("Player.PlayPause", {"play": True}),
+    "media_pause": ("Player.PlayPause", {"play": False}),
+    "media_stop": ("Player.Stop", {}),
+    "media_next_track": ("Player.GoTo", {"to": "next"}),
+    "media_previous_track": ("Player.GoTo", {"to": "previous"}),
+    "media_seek": ("Player.Seek", {}),
+}
 
 ITEM_PROPS = [
     "title", "thumbnail", "fanart", "art", "showtitle", "plot", "genre", "season", "episode", "year", "duration",
@@ -240,19 +258,46 @@ def parse(
     }
 
 
+# ---------- přihlášení z nastavení Vi ----------
+
+
+def address(config: dict[str, Any]) -> tuple[str, BasicAuth | None]:
+    """Základ adresy a přihlášení k webovému rozhraní Kodi."""
+    host = str(config["host"])
+    host = f"[{host}]" if ":" in host else host
+    auth = BasicAuth(config["username"], config.get("password") or "") if config.get("username") else None
+    return f"{'https' if config.get('ssl') else 'http'}://{host}:{config['port']}", auth
+
+
+async def check(hass: HomeAssistant, config: dict[str, Any]) -> str | None:
+    """Zkouška přihlášení při ukládání; None = v pořádku, jinak klíč chyby pro formulář."""
+    base, auth = address(config)
+    try:
+        session = async_get_clientsession(hass, verify_ssl=False)
+        async with session.post(f"{base}/jsonrpc", json={"jsonrpc": "2.0", "id": 1, "method": "JSONRPC.Ping"}, auth=auth, timeout=TIMEOUT) as res:
+            if res.status in (401, 403):
+                return "invalid_auth"
+            data = await res.json(content_type=None) if res.status == 200 else None
+    except (ClientError, TimeoutError, ValueError):
+        return "cannot_connect"
+    return None if isinstance(data, dict) and data.get("result") == "pong" else "cannot_connect"
+
+
 # ---------- jedno Kodi ----------
 
 
 class KodiPlayer:
     """Dotazy na jedno Kodi a poslední známý stav."""
 
-    def __init__(self, hass: HomeAssistant, entity_id: str, config: dict[str, Any]) -> None:
+    def __init__(self, hass: HomeAssistant, entity_id: str, config: dict[str, Any] | None) -> None:
         self.hass = hass
         self.entity_id = entity_id
         self.info: dict[str, Any] = {}
         self.updated = 0.0
         self.image_key: str | None = None
         self.listeners: list[Listener] = []
+        # Kolik otevřených karet chce přímý režim.
+        self.direct_wanted = 0
         self._image: tuple[str, bytes, str] | None = None
         self._busy = False
         self._again = False
@@ -269,10 +314,48 @@ class KodiPlayer:
         self._art: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
         self._art_gate = asyncio.Semaphore(4)
         self._play_seq = 0
-        self.base = f"{'https' if config.get('ssl') else 'http'}://{config.get('host')}:{config.get('port')}"
-        self.auth = BasicAuth(config["username"], config.get("password") or "") if config.get("username") else None
+        self.base: str | None = None
+        self.auth: BasicAuth | None = None
+        self.connect(config)
+
+    @callback
+    def connect(self, config: dict[str, Any] | None) -> None:
+        """Nové přihlášení z nastavení Vi; None = zrušené. Otevřené karty odebírají dál tentýž objekt."""
+        self.base, self.auth = address(config) if config else (None, None)
+        self._guide = self.last_guide = self._groups = None
+        self._guide_until = 0.0
+
+    @property
+    def direct(self) -> bool:
+        """Kodi je na obrazovce televize, ale HA k němu nemá spojení."""
+        st = self.hass.states.get(self.entity_id)
+        return self.direct_wanted > 0 and self.base is not None and (st is None or st.state in LOST)
+
+    async def control(self, action: str, position: float | None = None) -> bool:
+        """Povel přehrávání přímo do Kodi."""
+        method, params = CONTROLS[action]
+        if action == "media_seek":
+            sec = max(0, int(position or 0))
+            params = {"value": {"time": {"hours": sec // 3600, "minutes": sec % 3600 // 60, "seconds": sec % 60, "milliseconds": 0}}}
+        try:
+            players = await self._call("Player.GetActivePlayers")
+            if not players:
+                return False
+            await self._call(method, {"playerid": players[0]["playerid"], **params})
+        except (ClientError, TimeoutError, ValueError, KeyError, TypeError, AttributeError) as err:
+            _LOGGER.debug("Kodi %s: povel selhal: %s", self.entity_id, type(err).__name__)
+            return False
+        self.hass.async_create_task(self._after_control())
+        return True
+
+    async def _after_control(self) -> None:
+        # Kodi chvíli trvá, než povel provede.
+        await asyncio.sleep(0.4)
+        await self.refresh()
 
     async def _call(self, method: str, params: dict[str, Any] | None = None) -> Any:
+        if self.base is None:
+            raise ValueError("no login")
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
         session = async_get_clientsession(self.hass, verify_ssl=False)
         async with session.post(f"{self.base}/jsonrpc", json=body, auth=self.auth, timeout=TIMEOUT) as res:
@@ -341,13 +424,17 @@ class KodiPlayer:
         info: dict[str, Any] = {}
         urls: list[str] = []
         st = self.hass.states.get(self.entity_id)
-        if st is not None and st.state in ACTIVE:
+        direct = self.direct
+        if direct or (self.base is not None and st is not None and st.state in ACTIVE):
             try:
                 info, urls = await self._read()
             except (ClientError, TimeoutError, ValueError, KeyError, TypeError, AttributeError) as err:
                 # Bez textu chyby: mohla by v něm být adresa s přihlašovacími údaji.
                 _LOGGER.debug("Kodi %s neodpovědělo: %s", self.entity_id, type(err).__name__)
-                return
+                # Bez spojení HA by konec Kodi nikdo neohlásil: karta by ukazovala starý pořad napořád.
+                if not direct:
+                    return
+                info, urls = {}, []
         self.updated = time.time()
         self.info = info
         key = hashlib.sha256("|".join(urls).encode()).hexdigest()[:16] if urls else None
@@ -481,6 +568,8 @@ class KodiPlayer:
         return await self.guide()
 
     async def _fetch(self, url: str) -> tuple[bytes, str] | None:
+        if self.base is None:
+            return None
         # Kodi umí podat i cizí obrázek, když se jeho adresa zabalí do image://; přímo jen zabezpečená adresa jako záloha.
         wrapped = url if url.startswith("image://") else f"image://{quote(url, safe='')}/"
         got = await self._get(f"{self.base}/image/{quote(wrapped, safe='')}", self.auth)
@@ -490,7 +579,7 @@ class KodiPlayer:
 
     async def _get(self, url: str, auth: BasicAuth | None) -> tuple[bytes, str] | None:
         try:
-            session = async_get_clientsession(self.hass, verify_ssl=auth is None and not url.startswith(self.base))
+            session = async_get_clientsession(self.hass, verify_ssl=auth is None and not url.startswith(f"{self.base}/"))
             async with session.get(URL(url, encoded=True), auth=auth, timeout=TIMEOUT) as res:
                 kind = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
                 if res.status != 200 or kind not in IMAGE_TYPES:
@@ -509,36 +598,56 @@ class KodiPlayer:
 
 
 class KodiManager:
-    """Najde Kodi v HA a ptá se jen těch, o která někdo stojí."""
+    """Ptá se jen těch Kodi, která mají přihlášení v nastavení Vi a o která někdo stojí."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, logins: dict[str, dict[str, Any]] | None = None) -> None:
         self.hass = hass
+        self.logins = dict(logins or {})
         self.players: dict[str, KodiPlayer] = {}
         self.entities_on = False
         self.on_players: list[Callable[[KodiPlayer], None]] = []
         self._unsub: dict[str, CALLBACK_TYPE] = {}
         self._timer: CALLBACK_TYPE | None = None
+        self._timer_direct: CALLBACK_TYPE | None = None
 
-    def player(self, entity_id: str) -> KodiPlayer | None:
-        """Kodi podle entity; None = entita nepatří integraci Kodi."""
-        if (known := self.players.get(entity_id)) is not None:
-            return known
+    def login(self, entity_id: str) -> dict[str, Any] | None:
+        """Přihlášení z nastavení Vi; None = není Kodi, nebo pro něj přihlášení není vyplněné."""
         ent = er.async_get(self.hass).async_get(entity_id)
         if ent is None or ent.platform != KODI or not entity_id.startswith("media_player."):
             return None
-        entry = self.hass.config_entries.async_get_entry(ent.config_entry_id)
-        if entry is None or not entry.data.get("host"):
+        return self.logins.get(ent.id)
+
+    def reachable(self, entity_id: str) -> bool:
+        """Má Vi přihlášení k tomuto Kodi, nebo (u jiného přehrávače) aspoň k nějakému?"""
+        kodis = self.all_ids()
+        return any(self.login(i) for i in ([entity_id] if entity_id in kodis else kodis))
+
+    def player(self, entity_id: str) -> KodiPlayer | None:
+        """Kodi podle entity; None = entita nepatří integraci Kodi nebo k ní Vi nemá přihlášení."""
+        if (login := self.login(entity_id)) is None:
             return None
-        player = self.players[entity_id] = KodiPlayer(self.hass, entity_id, dict(entry.data))
+        if (known := self.players.get(entity_id)) is not None:
+            return known
+        player = self.players[entity_id] = KodiPlayer(self.hass, entity_id, login)
         self._unsub[entity_id] = async_track_state_change_event(self.hass, [entity_id], self._changed)
         return player
+
+    @callback
+    def set_logins(self, logins: dict[str, dict[str, Any]]) -> None:
+        """Změna v nastavení Vi platí hned i pro otevřené karty; po úplně prvním přihlášení je potřeba obnovit stránku."""
+        old, self.logins = {i: self.login(i) for i in self.players}, dict(logins)
+        for entity_id, player in self.players.items():
+            if (login := self.login(entity_id)) != old[entity_id]:
+                player.connect(login)
+                if player.listeners:
+                    self.hass.async_create_task(player.refresh())
 
     async def guide(self, entity_id: str, allowed: Callable[[str], bool]) -> tuple[KodiPlayer, dict[str, Any]] | None:
         """Program z daného Kodi; když neběží (nebo to Kodi není), z jiného, které uživatel smí vidět."""
         ids = [entity_id, *(i for i in self.all_ids() if i != entity_id and allowed(i))]
         for i in ids:
             st = self.hass.states.get(i)
-            if st is None or st.state in ("off", "unavailable") or (player := self.player(i)) is None:
+            if (player := self.player(i)) is None or (not player.direct and (st is None or st.state in ("off", "unavailable"))):
                 continue
             try:
                 got = await player.guide()
@@ -549,7 +658,7 @@ class KodiManager:
                 return player, got
         # Neběží žádné Kodi: poslední známé kanály (bez prošlého programu), ať jde z karty jeden vybrat a Kodi spustit.
         for i in ids:
-            known = self.players.get(i)
+            known = self.player(i)
             if known is not None and known.last_guide is not None:
                 return known, known.last_guide
         return None
@@ -573,9 +682,19 @@ class KodiManager:
             if self._wanted(player) and st is not None and st.state in ACTIVE:
                 await player.refresh()
 
+    async def _poll_direct(self, _now: datetime) -> None:
+        # Každé zvlášť: Kodi, které neodpovídá, nesmí zdržet ostatní.
+        for player in self.players.values():
+            if player.direct:
+                self.hass.async_create_task(player.refresh())
+
     @callback
-    def listen(self, player: KodiPlayer, listener: Listener) -> CALLBACK_TYPE:
+    def listen(self, player: KodiPlayer, listener: Listener, direct: bool = False) -> CALLBACK_TYPE:
         player.listeners.append(listener)
+        if direct:
+            player.direct_wanted += 1
+            if self._timer_direct is None:
+                self._timer_direct = async_track_time_interval(self.hass, self._poll_direct, POLL_DIRECT)
         if self._timer is None:
             self._timer = async_track_time_interval(self.hass, self._poll, POLL)
         self.hass.async_create_task(player.refresh())
@@ -584,6 +703,11 @@ class KodiManager:
         def _remove() -> None:
             if listener in player.listeners:
                 player.listeners.remove(listener)
+                if direct:
+                    player.direct_wanted -= 1
+            if self._timer_direct is not None and not any(p.direct_wanted for p in self.players.values()):
+                self._timer_direct()
+                self._timer_direct = None
             if self._timer is not None and not any(p.listeners for p in self.players.values()):
                 self._timer()
                 self._timer = None
@@ -598,6 +722,9 @@ class KodiManager:
         if self._timer is not None:
             self._timer()
             self._timer = None
+        if self._timer_direct is not None:
+            self._timer_direct()
+            self._timer_direct = None
 
 
 def get(hass: HomeAssistant) -> KodiManager | None:
@@ -606,7 +733,7 @@ def get(hass: HomeAssistant) -> KodiManager | None:
 
 def message(player: KodiPlayer, image: str | None) -> dict[str, Any]:
     """Zpráva pro kartu; now srovná hodiny prohlížeče."""
-    return {**player.info, "image": image, "updated": player.updated * 1000, "now": time.time() * 1000}
+    return {**player.info, "direct": player.direct, "image": image, "updated": player.updated * 1000, "now": time.time() * 1000}
 
 
 class KodiImageView(HomeAssistantView):
@@ -633,8 +760,17 @@ class KodiImageView(HomeAssistantView):
 
 
 @callback
-def async_setup(hass: HomeAssistant, entities_on: bool) -> KodiManager:
-    manager = hass.data[DATA_KODI] = KodiManager(hass)
+def remove_empty_devices(hass: HomeAssistant, entry_id: str) -> None:
+    """Zařízení Vi bez entit (po vypnutí volby Entity Kodi) by na stránce integrace zůstalo navždy (koment O382)."""
+    devices, entities = dr.async_get(hass), er.async_get(hass)
+    for device in list(dr.async_entries_for_config_entry(devices, entry_id)):
+        if not er.async_entries_for_device(entities, device.id, include_disabled_entities=True):
+            devices.async_remove_device(device.id)
+
+
+@callback
+def async_setup(hass: HomeAssistant, entities_on: bool, logins: dict[str, dict[str, Any]] | None = None) -> KodiManager:
+    manager = hass.data[DATA_KODI] = KodiManager(hass, logins)
     manager.entities_on = entities_on
     if not hass.data.get(f"{DATA_KODI}_view"):
         hass.http.register_view(KodiImageView(hass))

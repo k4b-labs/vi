@@ -63,7 +63,7 @@ Your own text of the question is in Behaviour; `{name}` inserts the name of the 
 
 ## Who can control the card
 
-Behaviour → *Only selected people can control it* and tick the Home Assistant users (YAML `allowed_users:` with user ids). Others see a dimmed card with a lock and “No permission” instead of the state (on cards without a state as the last line; on narrow minimal cards only the lock); tap, hold and sliders do nothing, and an alarm window opened by the card cannot be used to disarm either. Available for Light, Switch, Button, Scenes, Mode, Thermostat, Heating, Pool, Ventilation, Fan, Covers, Lock, Alarm, Media, Robot, Charger and Irrigation. It limits the card, not the entity itself in Home Assistant.
+Behaviour → *Only selected people can control it* and tick the Home Assistant users (YAML `allowed_users:` with user ids). Others see a dimmed card with a lock and “No permission” instead of the state (on cards without a state as the last line; on narrow minimal cards only the lock); tap, hold and sliders do nothing, and an alarm window opened by the card cannot be used to disarm either. Available for Light, Switch, Button, Scenes, Mode, Thermostat, Heating, Pool, Ventilation, Fan, Covers, Lock, Alarm, Media, Robot, Charger and Irrigation; on the Network map it hides only the controls in the details. It limits the card, not the entity itself in Home Assistant.
 
 ## Own labels between parts
 
@@ -111,6 +111,17 @@ order: [presets, dial, slider]        # order of the parts below the header
 elements: { presets: false }          # hide a part
 texts: { subtitle: false }            # hide a text
 ```
+
+## System updates
+
+Presets and values → preset (or **+ Preset block**) → **Entity**: choose an update entity (`update.*`). The preset shows the number of waiting packages or the new version. A tap installs it and always asks first; with nothing to install it opens the details.
+
+```yaml
+presets:
+  - { name: Update, entity: update.server }
+```
+
+A server without its own integration can be added in Home Assistant as a template update entity. Call its install script directly, so Home Assistant shows the progress until it ends.
 
 ## More values
 
@@ -246,7 +257,7 @@ Vlastní text dotazu je v sekci Chování; `{name}` vloží název karty. **Nast
 
 ## Kdo smí kartu ovládat
 
-Chování → *Ovládat smí jen vybraní* a zaškrtni uživatele HA (v YAML `allowed_users:` s id uživatelů). Ostatní uvidí ztlumenou kartu se zámkem a „Nemáte oprávnění“ místo stavu (u karty bez stavu na posledním řádku, u úzké minimalistické jen zámek); ťuknutí, podržení ani posuvník nic neudělá a odjistit nejde ani v okně, které karta otevře při poplachu. Volbu mají Světlo, Přepínač, Tlačítko, Scény, Režim, Termostat, Topení, Bazén, Rekuperace, Ventilátor, Rolety, Zámek, Zabezpečení, Média, Robot, Nabíječka a Zavlažování. Omezuje to kartu, ne samotnou entitu v HA.
+Chování → *Ovládat smí jen vybraní* a zaškrtni uživatele HA (v YAML `allowed_users:` s id uživatelů). Ostatní uvidí ztlumenou kartu se zámkem a „Nemáte oprávnění“ místo stavu (u karty bez stavu na posledním řádku, u úzké minimalistické jen zámek); ťuknutí, podržení ani posuvník nic neudělá a odjistit nejde ani v okně, které karta otevře při poplachu. Volbu mají Světlo, Přepínač, Tlačítko, Scény, Režim, Termostat, Topení, Bazén, Rekuperace, Ventilátor, Rolety, Zámek, Zabezpečení, Média, Robot, Nabíječka a Zavlažování; u Mapy sítě skryje jen ovládání v podrobnostech. Omezuje to kartu, ne samotnou entitu v HA.
 
 ## Vlastní popisky mezi částmi
 
@@ -294,6 +305,17 @@ order: [presets, dial, slider]        # pořadí částí pod záhlavím
 elements: { presets: false }          # skrýt část
 texts: { subtitle: false }            # skrýt text
 ```
+
+## Aktualizace systému
+
+Předvolby a hodnoty → předvolba (nebo **+ Blok předvoleb**) → **Entita**: vyber entitu aktualizace (`update.*`). Předvolba ukáže počet čekajících balíčků nebo novou verzi. Ťuknutí ji nainstaluje a vždy se zeptá; když není co instalovat, otevře podrobnosti.
+
+```yaml
+presets:
+  - { name: Aktualizace, entity: update.server }
+```
+
+Server bez vlastní integrace jde do Home Assistantu přidat jako entita aktualizace ze šablony. Instalační skript v ní volej přímo, Home Assistant pak ukazuje průběh, dokud neskončí.
 
 ## Další hodnoty
 

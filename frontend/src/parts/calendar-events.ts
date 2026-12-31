@@ -60,13 +60,6 @@ export function repeatRule(repeat: Repeat, o: { start: Date; allDay: boolean; da
 /** Co se přidává (jako v Googlu): událost, narozeniny (celý den, každý rok) nebo úkol do seznamu úkolů v HA. */
 export type AddKind = "event" | "birthday" | "task";
 
-/** Barvy událostí v Googlu v pořadí colorId 1–11 (stejné jako EVENT_COLORS v calendar_colors.py). */
-export const GOOGLE_EVENT_COLORS = ["#7986cb", "#33b679", "#8e24aa", "#e67c73", "#f6bf26", "#f4511e", "#039be5", "#616161", "#3f51b5", "#0b8043", "#d50000"];
-
-/** Připomenutí v minutách před začátkem; u celodenních se počítá od půlnoci (900 = den předem v 9:00). */
-export const REMINDERS_TIMED = ["0", "10", "30", "60", "1440"];
-export const REMINDERS_DAY = ["900", "2340", "9540"];
-
 export const isGoogle = (hass: HomeAssistant | undefined, id: string): boolean => hass?.entities?.[id]?.platform === "google";
 
 /** Seznamy úkolů, do kterých jde přidat úkol s datem (např. Google Úkoly, Místní seznam úkolů). */
@@ -85,18 +78,25 @@ export interface NewEvent {
   rrule?: string;
 }
 
-/** Založí událost. Google jde přes Vi (barva, připomenutí), ostatní a starší integrace Vi přes HA. */
-export async function createEvent(hass: HomeAssistant, cal: string, event: NewEvent, extra: { color_id?: number; reminder?: number | null } = {}): Promise<void> {
-  if (isGoogle(hass, cal)) {
-    try {
-      await hass.callWS!({ type: "vi/calendar/create", entity: cal, event: { ...event, ...extra } });
-      return;
-    } catch (err) {
-      // Bez příkazu (před restartem HA) nic nevzniklo; jiná chyba se neopakuje, ať událost není dvakrát.
-      if ((err as { code?: string })?.code !== "unknown_command" || Object.keys(extra).length) throw err;
-    }
-  }
-  await hass.callWS!({ type: "calendar/event/create", entity_id: cal, event });
+/** Místní čas HA „20260731T170000“ → UTC „20260731T150000Z“. */
+export function utcStamp(local: string, timeZone: string): string {
+  const [, y, mo, d, h, mi, s] = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/.exec(local)!.map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, mi, s);
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+  const offset = (at: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(at).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - at;
+  };
+  // Druhý průchod kvůli dnům, kdy se mění letní čas.
+  const at = wall - offset(wall - offset(wall));
+  return `${new Date(at).toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
+}
+
+/** Založí událost přes HA. Google chce konec opakování s časem v UTC a HA pravidlo předá beze změny. */
+export async function createEvent(hass: HomeAssistant, cal: string, event: NewEvent): Promise<void> {
+  const zone = (hass as { config?: { time_zone?: string } }).config?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const rrule = isGoogle(hass, cal) ? event.rrule?.replace(/UNTIL=(\d{8}T\d{6})$/, (_, t: string) => `UNTIL=${utcStamp(t, zone)}`) : event.rrule;
+  await hass.callWS!({ type: "calendar/event/create", entity_id: cal, event: { ...event, ...(rrule ? { rrule } : {}) } });
 }
 
 type RawEvent = Record<string, unknown>;
@@ -123,14 +123,6 @@ export async function fetchRawEvents(hass: HomeAssistant, ids: string[], start: 
 
 // ---------- barvy ----------
 
-/** Vlastní barvy událostí ze zdroje (Google): kalendář → „uid|opakování“ → barva. Starší integrace Vi = žádné. */
-export async function fetchEventColors(hass: HomeAssistant, ids: string[], start: Date, end: Date): Promise<Record<string, Record<string, string>>> {
-  const google = ids.filter((id) => hass.entities?.[id]?.platform === "google");
-  if (!google.length || !hass.callWS) return {};
-  const r = await hass.callWS<{ events?: Record<string, Record<string, string>> }>({ type: "vi/calendar/event_colors", entities: google, start: start.toISOString(), end: end.toISOString() }).catch(() => undefined);
-  return r?.events ?? {};
-}
-
 /** Názvy barev, které HA nabízí u entity (barva kalendáře v nastavení entity). */
 const HA_COLORS = new Set("primary accent red pink purple deep-purple indigo blue light-blue cyan teal green light-green lime yellow amber orange deep-orange brown light-grey grey dark-grey blue-grey black white".split(" "));
 /** Kolik barev má řada --color-1 … v HA. */
@@ -154,20 +146,8 @@ export function haCalendarColors(hass: HomeAssistant | undefined, own: Record<st
   return new Map(ids.map((id, i) => [id, ownColor(own[id]) ?? `var(--color-${(i % HA_COLOR_COUNT) + 1}, ${fallback(i)})`]));
 }
 
-/**
- * Vlastní barvy kalendářů: barva vybraná u entity v HA (název barvy), jinak aktuální barva ze zdroje (Google…; dává
- * integrace Vi). Kód barvy u entity je až za zdrojem: HA ho tam sám uloží při přidání kalendáře a pak už nemění.
- */
+/** Barvy kalendářů uložené u entit v HA (vybraná uživatelem, nebo uložená při přidání kalendáře). */
 export async function calendarColorOptions(hass: HomeAssistant, ids: string[]): Promise<Record<string, unknown>> {
-  const ask = <T>(msg: Record<string, unknown>) => hass.callWS!<T>(msg).catch(() => undefined);
-  const [reg, src] = await Promise.all([
-    ask<Record<string, { options?: { calendar?: { color?: unknown } } } | null>>({ type: "config/entity_registry/get_entries", entity_ids: ids }),
-    ask<{ colors?: Record<string, string> }>({ type: "vi/calendar/colors", entities: ids }),
-  ]);
-  return Object.fromEntries(
-    ids.map((id) => {
-      const own = reg?.[id]?.options?.calendar?.color;
-      return [id, typeof own === "string" && !own.startsWith("#") ? own : (src?.colors?.[id] ?? own)];
-    }),
-  );
+  const reg = await hass.callWS!<Record<string, { options?: { calendar?: { color?: unknown } } } | null>>({ type: "config/entity_registry/get_entries", entity_ids: ids }).catch(() => undefined);
+  return Object.fromEntries(ids.map((id) => [id, reg?.[id]?.options?.calendar?.color]));
 }

@@ -85,9 +85,9 @@ export function graphFields(o: {
         </details>`
       : nothing}
     ${switchField({ label: t("sensor.g_zero"), checked: g.from_zero === true, onChange: (v) => set("from_zero", v || undefined) })}
-    ${numberField({ label: t("sensor.g_min"), value: g.min, onChange: (v) => set("min", v) })}
-    ${numberField({ label: t("sensor.g_max"), value: g.max, hint: t("sensor.g_minmax_hint"), onChange: (v) => set("max", v) })}
-    ${numberField({ label: t("sensor.g_height"), value: g.height, min: 24, max: 240, step: 4, onChange: (v) => set("height", v) })}
+    ${numberField({ label: t("sensor.g_min"), value: g.min, placeholder: t("graph.auto"), onChange: (v) => set("min", v) })}
+    ${numberField({ label: t("sensor.g_max"), value: g.max, hint: t("sensor.g_minmax_hint"), placeholder: t("graph.auto"), onChange: (v) => set("max", v) })}
+    ${numberField({ label: t("sensor.g_height"), value: g.height, min: 24, max: 240, step: 4, placeholder: t("graph.auto"), onChange: (v) => set("height", v) })}
     ${segmentedField<"none" | "minmax" | "grid">({
       label: t("sensor.g_y"),
       value: g.y_axis ?? "none",

@@ -3,6 +3,7 @@
 // seznam s přetahováním, řádek / nadpis / oddělovač; u řádku entita, název, druhý řádek, ovládání,
 // skrytí podle stavu, Další hodnoty v řádku, ťuknutí, podržení, potvrzení a písmo. Ikony a animace
 // řádků jsou ve Vzhledu (jako u předvoleb).
+import { TOKEN_DEFAULTS } from "../tokens/tokens";
 import { attributeOptions } from "../editor/attributes";
 import { graphHoursField } from "../editor/graph-fields";
 import { modeEntityField } from "../editor/mode-entity-field";
@@ -302,7 +303,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
         hint: t("editor.confirm_vars"),
         onChange: (v) => set({ confirm: v }),
       })}
-      ${numberField({ label: t("heat.ed_row_icon"), value: r.icon_size, min: 12, max: 64, step: 2, onChange: (v) => set({ icon_size: v }) })}
+      ${numberField({ label: t("heat.ed_row_icon"), value: r.icon_size, min: 12, max: 64, step: 2, placeholder: parseInt(TOKEN_DEFAULTS["size-button-icon"], 10), onChange: (v) => set({ icon_size: v }) })}
       ${renderTextStyle({ t, label: t("entities.text_row_name"), value: r.fonts?.name, sizeToken: "font-size-body", weightToken: "font-weight-label", onChange: (v) => setF("name", v) })}
       ${renderTextStyle({ t, label: t("entities.text_row_secondary"), value: r.fonts?.secondary, sizeToken: "font-size-small", weightToken: "font-weight-label", onChange: (v) => setF("secondary", v) })}
       ${renderTextStyle({ t, label: t("entities.text_row_value"), value: r.fonts?.value, sizeToken: "font-size-body", weightToken: "font-weight-number", onChange: (v) => setF("value", v) })}
@@ -367,7 +368,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
     return html`
       ${switchField({ label: t("editor.run_feedback"), checked: c.run_feedback === true, hint: t("editor.run_feedback_hint"), onChange: (v) => this.set("run_feedback", v ? true : undefined) })}
       ${this.rawRows().some((r) => (r.entity ?? "").startsWith("light."))
-        ? numberField({ label: t("entities.transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), onChange: (v) => this.set("transition", v) })
+        ? numberField({ label: t("entities.transition"), value: c.transition, min: 0, max: 60, step: 0.5, hint: t("light.ed_transition_hint"), placeholder: null, onChange: (v) => this.set("transition", v) })
         : nothing}
       ${this.hasSwitchAll() ? confirmField({
         t,
@@ -405,7 +406,7 @@ export class ViEntitiesCardEditor extends ViModeCardEditor {
         return html`
           <div class="text-item">
             ${switchField({ label: t("editor.text_name"), checked: on("name"), onChange: (v) => this.set("texts.name", v ? undefined : false) })}
-            ${on("name") ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: t("entities.title_placeholder"), onChange: (v) => this.set("name", v) }) : nothing}
+            ${on("name") ? textField({ ess: true, label: t("editor.text_custom"), value: c.name, example: t("entities.title_placeholder"), onChange: (v) => this.set("name", v) }) : nothing}
           </div>
           <div class="text-item">
             ${switchField({ label: t("entities.text_count"), checked: on("state"), hint: t("entities.text_count_hint"), onChange: (v) => this.set("texts.state", v ? undefined : false) })}

@@ -211,7 +211,7 @@ export class ViStorageCardEditor extends ViModeCardEditor {
           ${this.manualBlock()}
           <p class="group-title">${t("storage.ed_cells")}</p>
           ${this.sensor(t("storage.balancing"), "balancing_entity", f.balancing, ["binary_sensor", "switch", "input_boolean"])}
-          ${textField({ label: t("storage.ed_cell_list"), value: (c.cells ?? []).join(", "), placeholder: f.cells.length ? t("storage.ed_cells_found", { n: String(f.cells.length) }) : "sensor.cell_1, sensor.cell_2…", hint: t("storage.ed_cells_hint"), onChange: (v) => this.set("cells", v ? v.split(/[\s,;]+/).filter((x) => x.includes(".")) : undefined) })}
+          ${textField({ label: t("storage.ed_cell_list"), value: (c.cells ?? []).join(", "), note: f.cells.length ? t("storage.ed_cells_found", { n: String(f.cells.length) }) : "sensor.cell_1, sensor.cell_2…", hint: t("storage.ed_cells_hint"), onChange: (v) => this.set("cells", v ? v.split(/[\s,;]+/).filter((x) => x.includes(".")) : undefined) })}
           ${numberField({ label: t("storage.ed_cell_warn"), value: c.cell_warn, placeholder: "50", min: 5, max: 500, step: 5, onChange: (v) => this.set("cell_warn", v) })}
         `;
       case "content": {

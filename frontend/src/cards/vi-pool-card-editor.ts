@@ -258,7 +258,7 @@ export class ViPoolCardEditor extends ViModeCardEditor {
               this.set("confirm_hours", v);
             },
           })}
-          ${c.long_run_hours !== undefined ? numberField({ label: t("pool.ed_long_run"), value: c.long_run_hours, min: 1, max: 24, step: 1, hint: t("pool.ed_long_run_hint"), onChange: (v) => this.set("long_run_hours", v) }) : nothing}
+          ${c.long_run_hours !== undefined ? numberField({ label: t("pool.ed_long_run"), value: c.long_run_hours, min: 1, max: 24, step: 1, hint: t("pool.ed_long_run_hint"), placeholder: null, onChange: (v) => this.set("long_run_hours", v) }) : nothing}
           ${(c.consumables ?? []).length ? consumablesLowField(t, c, (p, v) => this.set(p, v)) : nothing}`;
       }
       // Prvky karty (co je vidět) a pořadí částí: sbalený blok v Obsahu (ViEditorBase).

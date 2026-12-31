@@ -132,7 +132,7 @@ export function renderAura(o: {
           })}
           ${when === "alert"
             ? html`${entityField({ hass: o.hass, label: o.t("editor.aura_entity"), value: o.aura?.entity, onChange: (v) => o.setAura({ ...(o.aura ?? {}), entity: v }) })}
-              ${textField({ label: o.t("editor.aura_state"), value: o.aura?.state, placeholder: "on", onChange: (v) => o.setAura({ ...(o.aura ?? {}), state: v }) })}`
+              ${textField({ label: o.t("editor.aura_state"), value: o.aura?.state, example: "on", onChange: (v) => o.setAura({ ...(o.aura ?? {}), state: v }) })}`
             : nothing}
           ${when === "state" ? html`<span class="hint">${o.t("editor.aura_by_state_hint")}</span>` : nothing}
           ${token("glow-aura-color", true)} ${token("glow-aura-size")} ${token("glow-aura-opacity")}

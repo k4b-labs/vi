@@ -8,6 +8,8 @@ import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "../core/types";
 import { localize } from "../core/localize";
 import { tv } from "../tokens/tokens";
+import { ifDefined } from "lit/directives/if-defined.js";
+import { startVideo, unlockVideo } from "../core/video-start";
 import { AuthThumbs, browseMedia, matchCamera, recordingsRoot, resolveMedia, type MediaItem } from "./camera-events";
 
 export const CAMERA_RECORDINGS = "vi-camera-recordings";
@@ -23,7 +25,7 @@ export class ViCameraRecordings extends LitElement {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private path: MediaItem[] = [];
   @state() private loading = true;
-  @state() private playing?: { title: string; url: string };
+  @state() private playing?: { title: string; url?: string };
   @state() private failed = false;
   private config: RecordingsConfig = {};
   private started = false;
@@ -75,9 +77,15 @@ export class ViCameraRecordings extends LitElement {
 
   private async open(item: MediaItem): Promise<void> {
     if (item.can_play && !item.can_expand) {
+      // Prvek videa vznikne hned po ťuknutí, jinak ho telefon se zvukem nepustí (O398).
+      const mine = { title: item.title };
+      this.playing = mine;
+      await this.updateComplete;
+      unlockVideo(this.renderRoot.querySelector<HTMLVideoElement>(".player video"));
       const url = await resolveMedia(this.hass, item.media_content_id);
+      if (this.playing !== mine) return;
       this.failed = !url;
-      if (url) this.playing = { title: item.title, url };
+      this.playing = url ? { ...mine, url } : undefined;
       return;
     }
     this.loading = true;
@@ -110,7 +118,7 @@ export class ViCameraRecordings extends LitElement {
     return html`<div class="rec" part="recordings">
       ${this.playing
         ? html`<div class="player">
-            <video src=${this.playing.url} controls autoplay playsinline></video>
+            <video src=${ifDefined(this.playing.url)} controls autoplay playsinline @loadeddata=${(e: Event) => void startVideo(e.target as HTMLVideoElement)}></video>
             <span class="ptitle">${this.playing.title}</span>
           </div>`
         : nothing}

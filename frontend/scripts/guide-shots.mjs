@@ -49,6 +49,9 @@ const SHOTS = [
   ["graph", "graf", 1, 380],
   ["entities", "entity", 0, 380],
   ["calendar", "kalendar", 0, 380],
+  ["network", "mapa-site", 1, 1000],
+  ["ports", "porty", 1, 1000],
+  ["zigbee", "zigbee", 1, 1000],
   ["notify", "upozorneni", 1, 380],
   ["person", "osoba", 0, 380],
   ["room", "mistnost", 0, 380],
@@ -96,6 +99,9 @@ const GALLERY = {
   sensor: [["senzor", 2], ["senzor", 4], ["senzor", 12]],
   graph: [["graf", 15], ["graf", 22], ["graf", 16], ["graf", 32]],
   entities: [["entity", 1], ["entity", 3], ["entity", 5]],
+  ports: [["porty", 2, 1000], ["porty", 0], ["porty", 6]],
+  network: [["mapa-site", 3, 1000], ["mapa-site", 5], ["mapa-site", 7]],
+  zigbee: [["zigbee", 9], ["zigbee", 11]],
   calendar: [["kalendar", 6], ["kalendar", 1], ["kalendar", 2]],
   notify: [["upozorneni", 0], ["upozorneni", 3], ["upozorneni", 4]],
   person: [["osoba", 1], ["osoba", 3], ["osoba", 4]],
@@ -110,6 +116,38 @@ const GALLERY = {
 
 // Ukázky mají české názvy zařízení; na anglickém snímku se přeloží.
 const EN = {
+  "Hlavní switch": "Main switch",
+  "AP obývák": "AP living room",
+  "AP patro": "AP upstairs",
+  "AP garáž": "AP garage",
+  "Výpadek: AP garáž": "Outage: AP garage",
+  "Správa": "Management",
+  "Domácí": "Home",
+  "Děti": "Kids",
+  "Kamery": "Cameras",
+  "Doma IoT": "Home IoT",
+  "Doma Děti": "Home Kids",
+  "Kamera ulice": "Street camera",
+  "Kamera vjezd Bullet": "Driveway Bullet",
+  "Kamera zahrada": "Garden camera",
+  "Kamera terasa": "Terrace camera",
+  "TV ložnice": "Bedroom TV",
+  "TV pokoj": "Kids room TV",
+  "TV obývák": "Living room TV",
+  "Hue Bridge dole": "Hue Bridge downstairs",
+  "Hue Bridge nahoře": "Hue Bridge upstairs",
+  "Zigbee brána": "Zigbee gateway",
+  "Telefon Jana": "Jana's phone",
+  "Telefon Petr": "Petr's phone",
+  "Notebook práce": "Work laptop",
+  "Raspberry záloha": "Raspberry backup",
+  "Žaluzie Somfy": "Somfy blinds",
+  "Cirkulace vody": "Water circulation",
+  "Zásuvka stromek": "Tree plug",
+  "Telefon Ela": "Ela's phone",
+  "Tablet kuchyň": "Kitchen tablet",
+  "Notebook škola": "School laptop",
+  "Solární střídač": "Solar inverter",
   "Moře": "Sea",
   "Vjezd": "Driveway",
   "#kuchyn": "#kitchen",
@@ -355,6 +393,11 @@ const EN = {
   "Auto z přebytků": "Car from surplus",
   "Nabíjet ze sítě": "Charge from grid",
 };
+
+// Ukázka Topologie Zigbee: místnost + zařízení.
+const ZIG_ROOMS = { "Obývák": "Living room", "Kuchyně": "Kitchen", "Chodba": "Hallway", "Koupelna": "Bathroom", "Pracovna": "Office", "Ložnice": "Bedroom", "Dětský pokoj": "Kids room", "Pokoj pro hosty": "Guest room", "Schodiště": "Stairs", "Koupelna nahoře": "Upper bath", "Terasa": "Terrace", "Zahrada": "Garden", "Garáž": "Garage", "Dílna": "Workshop" };
+const ZIG_KINDS = { "lampa": "lamp", "bodovka": "spot", "strop": "ceiling", "lustr": "pendant", "nástěnné": "wall light", "LED pásek": "LED strip", "zásuvka": "plug", "vrata": "gate", "pohyb": "motion", "pohyb venku": "motion", "teploměr": "temperature", "dveře": "door", "voda": "leak", "ovladač": "remote", "hlavice": "TRV" };
+for (const [r, r2] of Object.entries(ZIG_ROOMS)) for (const [k, k2] of Object.entries(ZIG_KINDS)) for (const n of ["", ...Array.from({ length: 8 }, (_, i) => ` ${i + 1}`)]) EN[`${r} ${k}${n}`] = `${r2} ${k2}${n}`;
 
 const meta = await (await fetch(`${ha}/static/mdi/iconMetadata.json`)).json();
 const icons = Object.assign({}, ...(await Promise.all(meta.parts.map(async (p) => (await fetch(`${ha}/static/mdi/${p.file}.json`)).json()))));

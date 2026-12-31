@@ -107,7 +107,7 @@ export class ViPhotoCardEditor extends ViModeCardEditor {
           open: this.openPhoto === i,
           onToggle: (o) => open(o ? i : this.openPhoto === i ? -1 : this.openPhoto),
           remove: { label: t("photo.ed_photo_remove"), onRemove: () => save(list.filter((_, j) => j !== i)) },
-          body: textField({ label: t("photo.ed_photo_src"), value: x, placeholder: "/local/foto.jpg · image.xyz", onChange: (v) => save(list.map((y, j) => (j === i ? (v ?? "") : y))) }),
+          body: textField({ label: t("photo.ed_photo_src"), value: x, example: "/local/foto.jpg · image.xyz", onChange: (v) => save(list.map((y, j) => (j === i ? (v ?? "") : y))) }),
         }),
       )}
       <vi-media-folders files upload .hass=${this.hass} .value=${list} @folders-changed=${(e: CustomEvent<{ value: string[] }>) => save(e.detail.value)}></vi-media-folders>

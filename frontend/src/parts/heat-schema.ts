@@ -72,6 +72,8 @@ export type FlowWhen =
   | { type: "never" };
 
 export const GRID = 10;
+/** Krok pilulek a tlačítek ve schématu (koment O370): nevedou z nich trasy, stačí jemnější mřížka. */
+export const FREE_GRID = 5;
 // Koment 542: co nejmenší odstup dlaždic (dřív 20), mezi nimi ještě projde potrubí.
 export const GAP = 10;
 
@@ -682,6 +684,23 @@ export function unjog(P: [number, number][], max = 5): [number, number][] {
     pts[m - 1] = [pts[m - 1][0] + dx, pts[m - 1][1] + dy];
   }
   return simplify(pts);
+}
+
+/**
+ * Automatická trasa bez zubu u dlaždice: hledá se po mřížce 10 px, uzel ale může ležet mimo ni.
+ * `straight` (uzly nemá žádná jiná trasa): dva uzly v jedné rovině spojí přesně rovná čára.
+ * `snap`: jinak konec vstoupí do dlaždice v rovině trasy, o pár px vedle uzlu (začátek tak srovná `unjog`).
+ * `head` a `tail` = body před trasou z mřížky a za ní (uzel, případně i okraj plné dlaždice).
+ */
+export function autoPath(head: [number, number][], mid: [number, number][], tail: [number, number][], endDir: "h" | "v", o: { straight: boolean; snap: boolean }): [number, number][] {
+  const pa = head[0];
+  const pb = tail[tail.length - 1];
+  const last = mid[mid.length - 1];
+  const c = endDir === "h" ? 1 : 0;
+  if (o.straight && pa[c] === pb[c] && pa[1 - c] !== pb[1 - c] && [...head, ...mid, ...tail].every((q) => Math.abs(q[c] - pa[c]) <= GRID / 2)) return [pa, pb];
+  const off = last ? last[c] - tail[0][c] : 0;
+  const end = o.snap && off && Math.abs(off) <= GRID / 2 ? tail.map((q): [number, number] => (c ? [q[0], q[1] + off] : [q[0] + off, q[1]])) : tail;
+  return unjog(simplify(ortho([...head, ...mid, ...end])));
 }
 
 /**

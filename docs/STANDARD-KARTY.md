@@ -195,6 +195,8 @@ Zápis v YAML zůstane po prvcích, například `actions.icon.tap_action` nebo `
 
 ---
 
+**Předvyplněné hodnoty (závazné, 29. 12. 2026, O377).** Každé pole každého editoru obsahuje hodnotu, která právě platí, jako text k úpravě: výchozí šedě, vlastní bíle. Zařídí to sdílená pole (`editor/fields.ts`, `prefill.ts`); nikdy vlastní `<input>` s nápovědou.
+
 ## 5. Sdílené díly (stavebnice)
 
 | Díl | Soubor | K čemu |

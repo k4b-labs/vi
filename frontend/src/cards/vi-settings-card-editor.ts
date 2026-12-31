@@ -10,7 +10,7 @@ import type { SectionId } from "../editor/editor-base";
 import type { CardWidth } from "../core/card-base";
 import type { HaAction } from "../core/actions";
 import { actionField } from "../editor/action-field";
-import { entityField, iconField, numberField, selectField, switchField, textField } from "../editor/fields";
+import { entityStep, entityField, iconField, numberField, selectField, switchField, textField } from "../editor/fields";
 import { SETTINGS_TEXT_SPECS, ROW_TYPES, type ScheduleLine, type SettingsCardConfig, type SettingsRow, type SettingsSection } from "./vi-settings-card";
 import type { StepTarget } from "../parts/step-entity";
 import { mapText, parseMap } from "./vi-heating-card-editor";
@@ -91,7 +91,7 @@ export class ViSettingsCardEditor extends ViModeCardEditor {
     };
     return html`<div class="group">
       ${entityField({ hass: this.hass, label, value: s?.entity, domains, onChange: (v) => set({ entity: v || undefined }) })}
-      ${numberField({ label: t("heat.ed_step_by"), value: s?.step, step: 0.1, onChange: (v) => set({ step: v }) })}
+      ${numberField({ label: t("heat.ed_step_by"), value: s?.step, step: 0.1, placeholder: entityStep(this.hass, s?.entity), onChange: (v) => set({ step: v }) })}
       ${this.act(t("heat.ed_step_down"), s?.down_action, t("heat.ed_step_default"), (v) => set({ down_action: v }))}
       ${this.act(t("heat.ed_step_up"), s?.up_action, t("heat.ed_step_default"), (v) => set({ up_action: v }))}
     </div>`;
@@ -148,7 +148,7 @@ export class ViSettingsCardEditor extends ViModeCardEditor {
       ${["switch", "value", "select", "text"].includes(r.type) ? textField({ label: t("settings.secondary"), value: r.secondary, placeholder: "{state}", onChange: (v) => set({ secondary: v || undefined }) }) : nothing}
       ${["switch", "modes", "button", "schedule"].includes(r.type) ? switchField({ label: t("heat.ed_confirm"), checked: r.confirm !== false, onChange: (v) => set({ confirm: v ? undefined : false }) }) : nothing}
       ${r.type === "value" || r.type === "select"
-        ? html`${numberField({ label: t("heat.ed_step_by"), value: r.step, step: 0.1, onChange: (v) => set({ step: v }) })}
+        ? html`${numberField({ label: t("heat.ed_step_by"), value: r.step, step: 0.1, placeholder: entityStep(this.hass, r.entity), onChange: (v) => set({ step: v }) })}
             ${this.act(t("heat.ed_step_down"), r.down_action, t("heat.ed_step_default"), (v) => set({ down_action: v }))}
             ${this.act(t("heat.ed_step_up"), r.up_action, t("heat.ed_step_default"), (v) => set({ up_action: v }))}`
         : nothing}
@@ -157,10 +157,10 @@ export class ViSettingsCardEditor extends ViModeCardEditor {
       ${r.type === "text"
         ? html`${switchField({ label: t("settings.since"), checked: r.since === true, onChange: (v) => set({ since: v || undefined }) })}
             ${textField({ label: t("heat.ed_map"), value: mapText(r.map), onChange: (v) => set({ map: parseMap(v) }) })}
-            ${textField({ label: t("heat.ed_colors"), value: mapText(r.colors), placeholder: "Manuální režim=#ffb43a", onChange: (v) => set({ colors: parseMap(v) }) })}`
+            ${textField({ label: t("heat.ed_colors"), value: mapText(r.colors), example: "Manuální režim=#ffb43a", onChange: (v) => set({ colors: parseMap(v) }) })}`
         : nothing}
       ${r.type === "button" ? this.act(t("heat.ed_tap"), r.tap_action, t("tap.toggle"), (v) => set({ tap_action: v })) : nothing}
-      ${r.type === "graph" ? numberField({ label: t("settings.hours"), value: r.hours, min: 1, max: 168, step: 1, onChange: (v) => set({ hours: v }) }) : nothing}
+      ${r.type === "graph" ? numberField({ label: t("settings.hours"), value: r.hours, min: 1, max: 168, step: 1, placeholder: 6, onChange: (v) => set({ hours: v }) }) : nothing}
       ${r.type === "schedule" ? this.scheduleEditor(i, k, r) : nothing}
       ${entityField({ hass: this.hass, label: t("settings.visible"), value: r.visible?.entity, onChange: (v) => set({ visible: v ? { entity: v } : undefined }) })}
       <div class="row-buttons">
@@ -185,6 +185,7 @@ export class ViSettingsCardEditor extends ViModeCardEditor {
                 body: html`
                 ${textField({ label: t("settings.section_title"), value: s.title, onChange: (v) => this.patchSection(i, { title: v || undefined }) })}
                 ${switchField({ label: t("settings.section_show"), checked: !s.hidden, onChange: (v) => this.patchSection(i, { hidden: v ? undefined : true }) })}
+                ${switchField({ label: t("settings.section_fold"), checked: s.collapsible === true, hint: t("settings.section_fold_hint"), onChange: (v) => this.patchSection(i, { collapsible: v || undefined }) })}
                 ${(s.rows ?? []).map((r, k) =>
                   listRow({
                     drag: { label: t("editor.item_move"), index: k, count: (s.rows ?? []).length, move: (a, b) => this.patchSection(i, { rows: moveItem(s.rows ?? [], a, b) }) },

@@ -115,7 +115,7 @@ export class ViCoverCardEditor extends ViModeCardEditor {
   protected presetExtra(item: ActionItem, put: (it: ActionItem) => void): TemplateResult | typeof nothing {
     const f = this.feats();
     if (!f.position || !f.tilt || (item.type && item.type !== "slider")) return nothing;
-    return numberField({
+    return numberField({ placeholder: null,
       label: this.t("cover.ed_preset_tilt"),
       value: item.tilt,
       min: 0,
@@ -608,10 +608,10 @@ export class ViCoverCardEditor extends ViModeCardEditor {
         checked: !!item,
         onChange: (v) => void this.timedToggle(source, v),
         body: () => html`<span class="hint">${t("cover.ed_timed_hint")}</span>
-          ${numberField({ label: t("cover.ed_timed_open"), value: item?.open_s, min: 0.5, max: 600, step: 0.1, onChange: (v) => v !== undefined && put({ open_s: v }) })}
-          ${numberField({ label: t("cover.ed_timed_close"), value: item?.close_s, min: 0.5, max: 600, step: 0.1, onChange: (v) => v !== undefined && put({ close_s: v }) })}
+          ${numberField({ label: t("cover.ed_timed_open"), value: item?.open_s, min: 0.5, max: 600, step: 0.1, placeholder: 30, onChange: (v) => v !== undefined && put({ open_s: v }) })}
+          ${numberField({ label: t("cover.ed_timed_close"), value: item?.close_s, min: 0.5, max: 600, step: 0.1, placeholder: 30, onChange: (v) => v !== undefined && put({ close_s: v }) })}
           <span class="hint">${t("cover.ed_timed_times_hint")}</span>
-          ${numberField({ label: t("cover.ed_timed_tilt"), value: item?.tilt_deg ?? undefined, min: 1, max: 360, step: 1, onChange: (v) => put({ tilt_deg: v }) })}
+          ${numberField({ label: t("cover.ed_timed_tilt"), value: item?.tilt_deg ?? undefined, min: 1, max: 360, step: 1, placeholder: null, onChange: (v) => put({ tilt_deg: v }) })}
           <span class="hint">${t("cover.ed_timed_tilt_hint")}</span>
           ${this.timedSaved ? html`<span class="hint" role="status">✓ ${t("panel2.saved")}</span>` : nothing}`,
       })}
@@ -656,7 +656,7 @@ export class ViCoverCardEditor extends ViModeCardEditor {
             })}
             ${entityField({ hass: this.hass, label: t("cover.ed_lock_entity"), value: x.entity, onChange: (v) => put(i, { entity: v || undefined }) })}
             ${selectField({ label: t("cover.ed_lock_op"), value: x.op ?? "eq", options: RULE_OPS.map((o) => ({ value: o, label: this.t(`looks.op_${o}`) })), onChange: (v) => put(i, { op: v === "eq" ? undefined : (v as CoverLock["op"]) }) })}
-            ${textField({ label: t("cover.ed_lock_value"), value: x.value, placeholder: "on", onChange: (v) => put(i, { value: v || undefined }) })}
+            ${textField({ label: t("cover.ed_lock_value"), value: x.value, example: "on", onChange: (v) => put(i, { value: v || undefined }) })}
             ${textField({ label: t("cover.ed_lock_text"), value: x.text, placeholder: t(x.block && x.block !== "open" ? `cover.locked_${x.block}` : "cover.locked"), onChange: (v) => put(i, { text: v || undefined }) })}`,
         }),
       )}

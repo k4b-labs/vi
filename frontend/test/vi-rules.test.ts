@@ -51,7 +51,7 @@ describe("vyřešené věci platí u všech karet", () => {
   });
 
   it("odběr z integrace vi/ jen přes keepSubscribed (restart HA)", () => {
-    const bad = [...src].filter(([f, t]) => f !== "src/core/keep-subscribed.ts" && /subscribeMessage[\s\S]{0,400}?type: "vi\//.test(t)).map(([f]) => f);
+    const bad = [...src].filter(([f, t]) => f !== "src/core/keep-subscribed.ts" && /subscribeMessage\s*(?:<[^(]*>)?\([\s\S]{0,400}?type: "vi\//.test(t)).map(([f]) => f);
     expect(bad).toEqual([]);
   });
 
@@ -72,6 +72,10 @@ describe("vyřešené věci platí u všech karet", () => {
 
   it("zámek má tlačítka v pořadí Odemknout, Zamknout ze sdíleného LOCK_BUTTONS (O322)", () => {
     expect(found(/\["lock", "unlock"[,\]]/, ["src/core/entity-actions.ts"])).toEqual([]);
+  });
+
+  it("lišty telefonu jen přes core/safe-area.ts, samotné env() v aplikaci HA nestačí (O366)", () => {
+    expect(found(/env\(safe-area/, ["src/core/safe-area.ts"])).toEqual([]);
   });
 
   it("pořadí se mění úchytem ⠿, ne tažením prohlížeče", () => {

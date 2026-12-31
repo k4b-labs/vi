@@ -58,9 +58,9 @@ export class ViNotifyCardEditor extends ViModeCardEditor {
                 open: this.openAlert,
                 onOpen: (i) => (this.openAlert = i),
                 extra: (x, put) => html`
-                  ${textField({ label: t("notify.ed_alert_state"), value: x.state as string | undefined, placeholder: "on", hint: t("notify.ed_alert_state_hint"), onChange: (v) => put({ state: v || undefined }) })}
-                  ${numberField({ label: t("notify.ed_alert_above"), value: x.above as number | undefined, onChange: (v) => put({ above: v }) })}
-                  ${numberField({ label: t("notify.ed_alert_below"), value: x.below as number | undefined, onChange: (v) => put({ below: v }) })}
+                  ${textField({ label: t("notify.ed_alert_state"), value: x.state as string | undefined, example: "on", hint: t("notify.ed_alert_state_hint"), onChange: (v) => put({ state: v || undefined }) })}
+                  ${numberField({ label: t("notify.ed_alert_above"), value: x.above as number | undefined, placeholder: null, onChange: (v) => put({ above: v }) })}
+                  ${numberField({ label: t("notify.ed_alert_below"), value: x.below as number | undefined, placeholder: null, onChange: (v) => put({ below: v }) })}
                   ${textField({ label: t("notify.ed_alert_message"), value: x.message as string | undefined, onChange: (v) => put({ message: v || undefined }) })}
                   ${iconField({ hass: this.hass, label: t("editor.icon"), value: x.icon as string | undefined, placeholder: "mdi:alert-circle-outline", onChange: (v) => put({ icon: v || undefined }) })}
                 `,

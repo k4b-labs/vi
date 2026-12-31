@@ -76,7 +76,7 @@ export class ViRoomCardEditor extends ViModeCardEditor {
           ${textField({
             label: t("battery.ed_exclude"),
             value: Array.isArray(c.exclude) ? c.exclude.join(", ") : undefined,
-            placeholder: t("room.ed_exclude_ph"),
+            note: t("room.ed_exclude_ph"),
             hint: t("room.ed_exclude_hint"),
             onChange: (v) => {
               const list = String(v ?? "").split(/[,;]+/).map((x) => x.trim()).filter(Boolean);

@@ -1,0 +1,41 @@
+# Karta Mapa sítě: strom sítě z integrace UniFi Network Map. Bez nastavení, síť si najde sama.
+type: custom:vi-network-card
+---
+# Vějíř s vlastním názvem poskytovatele internetu.
+type: custom:vi-network-card
+view: fan
+internet:
+  name: Můj poskytovatel
+  image: /local/poskytovatel.png
+---
+# Celá síť na šířku karty (zařízení do více řad), bez rychlostí a bez historie.
+type: custom:vi-network-card
+wrap: true
+traffic: false
+replay:
+  show: false
+---
+# Jen vybrané sítě a hlídané zařízení: když vypadne, karta ho ukáže červeně.
+type: custom:vi-network-card
+name: Dětské pokoje
+vlans: [4]
+devices:
+  - id: "02:00:00:00:00:1b"
+    name: Televize v pokoji
+    kind: tv
+    watch: true
+---
+# Zjednodušená podoba: router, switche a vysílače jako dlaždice.
+type: custom:vi-network-card
+layout: compact
+---
+# Štítky na čarách jako v UniFi: název Wi-Fi, signál, port a rychlost kabelu.
+type: custom:vi-network-card
+labels: [ssid, signal, wired]
+---
+# Ovládání v podrobnostech (bez vypínání Wi-Fi) a pět nejvytíženějších zařízení pod mapou.
+type: custom:vi-network-card
+top: 5
+controls:
+  show: true
+  wifi: false

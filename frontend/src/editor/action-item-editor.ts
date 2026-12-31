@@ -72,6 +72,9 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
   const set = (patch: Partial<ActionItem>) => o.onChange({ ...item, ...patch });
   const st = item.entity ? hass?.states?.[item.entity] : undefined;
   const r = resolveItem(item, hass, kind === "slider" ? o.sliderEntity : kind === "dial" ? o.dialEntity : kind === "light" ? o.lightEntity : undefined);
+  // Aktualizace ukazuje ikonu sama od sebe.
+  const isUpdate = kind === "entity" && domainOf(item.entity) === "update";
+  const withIcon = item.show_icon === true || (isUpdate && item.show_icon === undefined);
   const kinds: { value: ItemKind; label: string }[] = [
     ...(o.sliderEntity ? [{ value: "slider" as ItemKind, label: t("editor.item_kind_slider") }] : []),
     ...(o.dialEntity ? [{ value: "dial" as ItemKind, label: t("editor.item_kind_dial") }] : []),
@@ -105,7 +108,7 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
   let body: TemplateResult;
   if (kind === "slider" || kind === "dial") {
     const range = kind === "slider" ? o.slider : o.dial;
-    body = html`${numberField({
+    body = html`${numberField({ placeholder: null,
       label: t("editor.item_value"),
       value: item.value,
       min: range?.min,
@@ -118,14 +121,14 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
     const lst = o.lightEntity ? hass?.states?.[o.lightEntity] : undefined;
     const effects = Array.isArray(lst?.attributes?.effect_list) ? (lst!.attributes.effect_list as unknown[]).map(String) : [];
     body = html`
-      ${numberField({ label: t("light.ed_brightness"), value: item.brightness, min: 1, max: 100, step: 1, onChange: (v) => set({ brightness: v }) })}
-      ${numberField({ label: t("light.ed_kelvin"), value: item.kelvin, min: 1500, max: 9000, step: 50, hint: t("light.ed_kelvin_hint"), onChange: (v) => set({ kelvin: v }) })}
+      ${numberField({ label: t("light.ed_brightness"), value: item.brightness, min: 1, max: 100, step: 1, placeholder: null, onChange: (v) => set({ brightness: v }) })}
+      ${numberField({ label: t("light.ed_kelvin"), value: item.kelvin, min: 1500, max: 9000, step: 50, hint: t("light.ed_kelvin_hint"), placeholder: null, onChange: (v) => set({ kelvin: v }) })}
       ${tokenField({ name: "glow-aura-color", label: t("light.ed_color"), value: item.color, inherited: "", color: true, t, onChange: (v) => set({ color: v }) })}
       <span class="hint">${t("light.ed_color_hint")}</span>
       ${effects.length
         ? selectField({ label: t("light.ed_effect"), value: item.effect ?? "", options: [{ value: "", label: "—" }, ...effects.map((x) => ({ value: x, label: x }))], onChange: (v) => set({ effect: v || undefined }) })
         : nothing}
-      ${numberField({ label: t("light.ed_transition"), value: item.transition, min: 0, max: 60, step: 0.5, onChange: (v) => set({ transition: v }) })}
+      ${numberField({ label: t("light.ed_transition"), value: item.transition, min: 0, max: 60, step: 0.5, placeholder: null, onChange: (v) => set({ transition: v }) })}
     `;
   } else if (kind === "state") {
     const numeric = st !== undefined && st.state !== "" && !isNaN(Number(st.state));
@@ -133,7 +136,7 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
       ${entityField({ hass, label: t("editor.item_entity"), value: item.entity, onChange: (v) => set({ entity: v || undefined }) })}
       ${iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) })}
       ${numeric
-        ? numberField({ label: t("editor.item_decimals"), value: item.decimals, min: 0, max: 4, step: 1, onChange: (v) => set({ decimals: v }) })
+        ? numberField({ label: t("editor.item_decimals"), value: item.decimals, min: 0, max: 4, step: 1, placeholder: t("graph.auto"), onChange: (v) => set({ decimals: v }) })
         : nothing}
       <span class="hint">${t("editor.item_state_hint")}</span>
     `;
@@ -155,7 +158,7 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
                 })
               : nothing}
             ${action === "set_value" && range
-              ? numberField({
+              ? numberField({ placeholder: null,
                   label: `${t("editor.item_value")}${range.unit ? ` (${range.unit})` : ""}`,
                   value: item.value,
                   min: range.min,
@@ -181,6 +184,7 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
             ${r.display === "icon"
               ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) })
               : nothing}
+            ${isUpdate ? html`<span class="hint">${t("update.ed_hint")}</span>` : nothing}
             ${domainOf(item.entity) === "light"
               ? switchField({ label: t("editor.item_tint"), checked: item.tint === true, onChange: (v) => set({ tint: v || undefined }) })
               : nothing}
@@ -255,8 +259,8 @@ export function renderActionItemEditor(o: ActionItemEditorOptions): TemplateResu
       </div>
       ${switchField({ label: t("editor.item_show_name"), checked: item.show_name !== false, onChange: (v) => set({ show_name: v ? undefined : false }) })}
       ${item.show_name === false ? nothing : textField({ label: t("editor.item_name"), value: item.name, placeholder: r.name, onChange: (v) => set({ name: v || undefined }) })}
-      ${switchField({ label: t("editor.item_show_icon"), checked: item.show_icon === true, hint: t("editor.item_show_icon_hint"), onChange: (v) => set({ show_icon: v || undefined }) })}
-      ${item.show_icon === true ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) }) : nothing}
+      ${switchField({ label: t("editor.item_show_icon"), checked: withIcon, hint: t("editor.item_show_icon_hint"), onChange: (v) => set({ show_icon: isUpdate ? (v ? undefined : false) : v || undefined }) })}
+      ${withIcon ? iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon, onChange: (v) => set({ icon: v || undefined }) }) : nothing}
       ${segmentedField<ItemKind>({ label: t("editor.item_kind"), value: kind, options: kinds, onChange: changeKind })}
       ${body}
       ${byState ? nothing : offLook}
@@ -291,5 +295,5 @@ export function presetHasText(item: ActionItem): boolean {
   const k = item.type;
   if (k === "slider" || k === "dial" || k === "light" || k === "state") return true;
   if (item.display === "icon") return false;
-  return item.display === "value" || item.display === "state" || item.value !== undefined;
+  return domainOf(item.entity) === "update" || item.display === "value" || item.display === "state" || item.value !== undefined;
 }

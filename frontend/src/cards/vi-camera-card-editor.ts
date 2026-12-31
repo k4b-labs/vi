@@ -341,6 +341,13 @@ export class ViCameraCardEditor extends ViModeCardEditor {
     </details>`;
   }
 
+  /** Přihlášení k UniFi Protect potřebuje jen časová osa záznamů. */
+  protected loginEntities(): (string | undefined)[] {
+    const c = this.cc;
+    if (c.recordings_view !== "timeline" || c.elements?.recordings === false || c.layout === "compact" || c.layout === "minimal") return [];
+    return [c.entity, ...(Array.isArray(c.cameras) ? c.cameras : []).map((x) => (typeof x === "string" ? x : x?.entity))];
+  }
+
   /** Záznamy pod obrazem: vše, co k nim patří, v jednom bloku (koment O117). */
   private recordingsFields(): TemplateResult {
     const c = this.cc;

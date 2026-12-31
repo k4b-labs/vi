@@ -9,7 +9,7 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { property, state } from "lit/decorators.js";
 import type { HomeAssistant } from "../core/types";
 import { localize } from "../core/localize";
-import { tv } from "../tokens/tokens";
+import { TOKEN_DEFAULTS, tv } from "../tokens/tokens";
 import { shareHass } from "../parts/popup";
 import { registerPopup, showPopupDef, unregisterPopup } from "../parts/popup-router";
 import { normalizeHash, type HaAction } from "../core/actions";
@@ -301,7 +301,7 @@ export class ViPopupCardEditor extends LitElement {
           title: t("editor.section_content"),
           icon: S.content,
           body: html`
-            ${textField({ label: t("popup.ed_hash"), value: c.hash, placeholder: "#kuchyn", hint: t("popup.ed_hash_hint"), onChange: (v) => this.set("hash", v ? normalizeHash(v) : undefined) })}
+            ${textField({ label: t("popup.ed_hash"), value: c.hash, example: "#kuchyn", hint: t("popup.ed_hash_hint"), onChange: (v) => this.set("hash", v ? normalizeHash(v) : undefined) })}
             <div class="text-item">
               ${switchField({ label: t("editor.text_name"), checked: c.show_name !== false, onChange: (v) => this.set("show_name", v ? undefined : false) })}
               ${c.show_name === false ? nothing : textField({ ess: true, label: t("editor.text_custom"), value: c.name, placeholder: t("popup.name"), onChange: (v) => this.set("name", v) })}
@@ -321,7 +321,7 @@ export class ViPopupCardEditor extends LitElement {
           body: html`
             ${switchField({ label: t("popup.ed_close_outside"), checked: c.close_outside !== false, onChange: (v) => this.set("close_outside", v ? undefined : false) })}
             ${switchField({ label: t("popup.ed_close_on_action"), checked: c.close_on_action === true, hint: t("popup.ed_close_on_action_hint"), onChange: (v) => this.set("close_on_action", v || undefined) })}
-            ${numberField({ label: t("popup.ed_auto_close"), value: c.auto_close, min: 0, max: 3600, step: 1, hint: t("popup.ed_auto_close_hint"), onChange: (v) => this.set("auto_close", v || undefined) })}
+            ${numberField({ label: t("popup.ed_auto_close"), value: c.auto_close, min: 0, max: 3600, step: 1, hint: t("popup.ed_auto_close_hint"), placeholder: 0, onChange: (v) => this.set("auto_close", v || undefined) })}
             <p class="group-title">${t("popup.ed_actions")}</p>
             ${actionField({ t: tt, hass: this.hass, label: t("popup.ed_open_action"), value: c.open_action, defaultLabel: t("popup.ed_no_action"), onChange: (v) => this.set("open_action", v) })}
             ${actionField({ t: tt, hass: this.hass, label: t("popup.ed_close_action"), value: c.close_action, defaultLabel: t("popup.ed_no_action"), onChange: (v) => this.set("close_action", v) })}
@@ -360,7 +360,7 @@ export class ViPopupCardEditor extends LitElement {
           id: "layout",
           title: t("editor.section_layout"),
           icon: S.layout,
-          body: numberField({ label: t("popup.ed_width"), value: Number.isFinite(w) ? w : undefined, min: 260, max: 1200, step: 10, hint: t("popup.ed_width_hint"), onChange: (v) => this.set("width", v) }),
+          body: numberField({ label: t("popup.ed_width"), value: Number.isFinite(w) ? w : undefined, min: 260, max: 1200, step: 10, hint: t("popup.ed_width_hint"), placeholder: parseInt(TOKEN_DEFAULTS["size-popup-width"], 10), onChange: (v) => this.set("width", v) }),
         },
         {
           id: "advanced",

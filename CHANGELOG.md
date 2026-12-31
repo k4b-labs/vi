@@ -2,6 +2,54 @@
 
 All notable changes to Vi are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.6.0
+
+**After the update: if you use Kodi or the UniFi Protect timeline, fill in their logins again** in *Settings → Devices & services → Vi* (the **+ Add** buttons). Vi no longer uses the logins of other integrations.
+
+### Added
+- **New card: Network map** (`custom:vi-network-card`). Router, switches, access points and all devices from the UniFi Network Map integration as a Tree or a Fan, with traffic (five animations, their speed follows the data flow), labels as in UniFi, renaming on the card, outages, VLAN and Wi-Fi buttons, device details, full screen and playback of the last 24 hours. Guide: `docs/cards/network.md`.
+- Network map, details: Wi-Fi networks and clients of an access point, a map of switch ports, internet latency and traffic, a 24-hour graph. Search above the map (`search`), list of the busiest devices (`top`) and optional controls that always ask first (collapsed until tapped, `controls`: restart, port and its power, reconnect, Wi-Fi on and off, block). Zoom with the buttons or by pinching.
+- Network map and Port Manager: **full screen after turning the phone** (*Layout → Auto fullscreen*, `auto_fullscreen`). On a low screen the map takes the whole height and the list of the busiest devices is left out.
+- **System updates in presets**: a preset can hold an update entity (`update.*`). It shows the number of waiting packages or the new version; a tap installs it, always after a question. With nothing to install it opens the details. The text is bold; waiting packages and a needed restart use the warning color.
+- **One UniFi login** in *Settings → Devices & services → Vi* for the camera timeline, the Network map and Port Manager. The Network map can read the console by itself, without another integration or sensors. If the account may also view Network, Vi adds the network and its sensor.
+- **New card: Port Manager UniFi** (`custom:vi-ports-card`). Ports of a UniFi switch, router or access point as on the device: what is plugged in, speed, power, network and traffic, warnings about slow links and loops, filters, a sortable table, details with a 24-hour graph, playback and optional controls that always ask first. Guide: `docs/cards/ports.md`.
+- **New card: Zigbee topology** (`custom:vi-zigbee-card`). The Zigbee2MQTT network as a Tree or a Fan: coordinator, routers and end devices, who connects through whom, link quality (LQI), low batteries, unavailable devices, other links in the mesh, filters, search, details and full screen. The map is loaded by an administrator's tap or automatically at a time chosen in the editor (off by default). Guide: `docs/cards/zigbee.md`.
+- New Vi icons: phone, tablet, game console, Raspberry Pi, Zigbee gateway, ESP board, network device.
+- Settings window: **expandable group** (*Rows → group → Expandable*, `collapsible`). The card first shows only the title, a tap shows the rows.
+- Editors of Camera, Media player and TV: **a notice with a Sign in button** when the chosen camera (timeline) or Kodi still needs its login in Vi. Only administrators see it.
+- Calendar, month: upcoming events below the selected day (*Content → Card elements → Upcoming events*, `upcoming`).
+- Calendar: own colour for events by title (*Entity → Event colours*, `event_colors`).
+- Energy: **several power entities for one device** (`power.add`), e.g. two heating elements and a pump or three phases. They are added up on the tile, in the flows, in *Today* and in the graph. *Energy today* can have several meters too (`energy.add`). Apparent power (VA, kVA) is accepted.
+- Energy, battery tile: **State of charge** (`soc`) can come from its own entity. The big number can then be the power and the icon segments, colour and time still follow the charge. Without it Vi uses the value or line in percent. *Runs when* decides when the next segment blinks (by default while charging).
+- The address of the UniFi console is filled in by itself.
+- An empty Kodi device left on the Vi page after the Kodi entities are turned off is removed by itself.
+
+### Changed
+- Editor fields hold the default value as text you can edit straight away: grey while it is the default, white once you change it.
+- Energy, Heating, Pool, schema: tiles keep room for power and energy values, so a change from 32 W to 1.2 kW **no longer stretches the tile**.
+- Schema: pills and buttons move in **5 px steps** (was 10). Turn off *Snap* for free placement.
+- **Vi no longer uses the logins of other integrations.** After the update fill in the logins you need in *Settings → Devices & services → Vi* (the **+ Add** buttons). Saved logins are listed on that page:
+  - **Kodi login** for the picture, programme, progress of live TV, channel list and the optional Kodi entities. Without it the cards show only what Home Assistant knows about Kodi.
+  - **UniFi login** (a local console account that may view Protect) for the whole day on the camera timeline and people's names. Without it the timeline reads Home Assistant Media.
+- LED strip: Vi asks WLED directly at its own address. Nothing to set.
+- Calendar: events are added the standard Home Assistant way, and calendars have the colour set in Home Assistant or on the card.
+
+### Removed
+- Calendar: colours read from the Google account (calendars and single events, `event_colors`) and the choice of a reminder and colour for a new Google event. Home Assistant offers no public way to do this. An old `event_colors: false` in the card is ignored; the option now holds colours by title (see Added).
+
+### Fixed
+- Camera: a recording **always starts on the first tap**, also on phones and in the Home Assistant app (timeline and Recordings). If the phone forbids sound, it plays muted. A finger that slips a little is still a tap.
+- Graph and Sensor: a preset in a preset block that asks first did nothing, the question was never shown.
+- TV: when Home Assistant loses its connection to Kodi (port 9090) and shows it as off while it is on the screen, Vi **asks Kodi directly** over its web port. The picture, programme, progress, channels and playback buttons keep working. Needs the Kodi login in Vi, nothing to set.
+- Camera in a **Panel (single card)** view keeps the same distance from the edges as other cards.
+- Schema tiles: the space between icon and value also applies when the value is hidden and only the lines are shown.
+- **Phone status bar**: cards in full screen (Heating, Energy, Pool, Ventilation, Picture, Photo frame), pop-ups and drop-down lists now stay clear of the status bar, the camera cutout and the bottom bar in the Home Assistant app. *Live* and the history button were hidden under the status bar.
+- *Whole Home Assistant in the Vi look*: the notification at the bottom (e.g. "Home Assistant is starting") had dark text on a dark background with dark palettes. Text, second line and buttons are now readable in every palette.
+- Support links (README, card guides, monthly reminder, Sponsor button) now lead to the right GitHub Sponsors account instead of a page that does not exist.
+- Heating, Energy, Pool and Ventilation, **automatic full screen inside a stack**: with the Glass surface the card had no background of its own in full screen, so the next card (e.g. a graph) showed through.
+- Heating, Energy, Pool and Ventilation, schema: **flows no longer shift between day and night**. The height of a tile depended on whether its icon was lit when the page opened (solar panel, floor heating, radiator, air vents and valves). It is now always the same.
+- Heating, Energy, Pool and Ventilation, schema: an automatic flow or pipe no longer has a **small step right at the tile**; two connection points at the same height are joined by a straight line.
+
 ## 1.5.0
 
 ### Added

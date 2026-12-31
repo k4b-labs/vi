@@ -4,12 +4,13 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ViMediaCard, hasFeature, MP, type MediaCardConfig } from "./vi-media-card";
 import type { CardSection } from "./vi-mode-card";
-import type { HomeAssistant } from "../core/types";
+import type { HassEntity, HomeAssistant } from "../core/types";
 import type { EntityStatus } from "../core/card-base";
 import { autoColumns, textPx, withWidth } from "../core/card-base";
 import { press } from "../parts/press";
 import { inputLabel, isWatchTv, screenLabel, screenPassive, tvPlatform, type TvApp } from "../parts/tv-remote";
 import { findSources, findTvParts, firstTv, pickScreen, platformOf, type TvParts } from "../parts/tv-screen";
+import { DIRECT_ACTIONS, directState, lostKodi } from "../parts/kodi";
 import { appColor, appLogo, installedApps, isKnownApp } from "../parts/tv-apps";
 import { tv } from "../tokens/tokens";
 
@@ -132,7 +133,42 @@ export class ViTvCard extends ViMediaCard {
 
   /** Televize zůstává hlavní entitou; přehrávání se bere z toho, co je na obrazovce. */
   protected playId(): string | undefined {
-    return pickScreen(this.hass, this.own.entity, this.parts.players, this.parts.remote) ?? this.own.entity;
+    return this.kodi.directId() ?? pickScreen(this.hass, this.own.entity, this.parts.players, this.parts.remote) ?? this.own.entity;
+  }
+
+  /** Kodi na obrazovce, ke kterému HA nemá spojení: Vi se ho zeptá samo a karta funguje dál (O381). */
+  protected syncKodi(): void {
+    const st = this.hass?.states?.[this.own.entity ?? ""];
+    const app = st?.attributes?.app_id || (this.parts.remote ? this.hass?.states?.[this.parts.remote]?.attributes?.current_activity : undefined);
+    const lost = st && !["off", "standby", "unavailable", "unknown"].includes(st.state) ? lostKodi(this.hass, this.parts.players, app) : undefined;
+    if (lost) this.kodi.sync(this.hass, lost, true);
+    else {
+      // Nejdřív konec přímého režimu, playId() se podle něj řídí.
+      if (this.kodi.directId()) this.kodi.stop();
+      super.syncKodi();
+    }
+  }
+
+  protected stateOf(entityId: string | undefined): HassEntity | undefined {
+    const st = super.stateOf(entityId);
+    const now = st && entityId === this.kodi.directId() ? this.kodi.now() : undefined;
+    return st && now ? directState(st, now) : st;
+  }
+
+  /** Povel přímo do Kodi; stejná práva a hláška při chybě jako u akcí HA. */
+  private async kodiControl(action: string, data: Record<string, unknown>): Promise<boolean> {
+    if (this.controlDenied()) return false;
+    try {
+      this.serviceError = "";
+      const position = Number(data.seek_position);
+      const r = (await this.hass?.callWS?.({ type: "vi/kodi/control", entity_id: data.entity_id, action, ...(action === "media_seek" ? { position } : {}) })) as { ok?: boolean } | undefined;
+      if (r?.ok) return true;
+    } catch (err) {
+      console.error("Vi:", err);
+    }
+    this.serviceError = this.t("card.error_service");
+    this.requestUpdate();
+    return false;
   }
 
   protected sourceEntity(): string | undefined {
@@ -153,6 +189,7 @@ export class ViTvCard extends ViMediaCard {
 
   /** Philips povel „Watch TV“ bez známého kanálu neprovede (O344): pustí se rovnou první naladěný kanál. */
   protected async callService(domain: string, service: string, data: Record<string, unknown>, heldKeys: string[] = []): Promise<boolean> {
+    if (domain === "media_player" && DIRECT_ACTIONS.has(service) && data.entity_id && data.entity_id === this.kodi.directId()) return this.kodiControl(service, data);
     const id = this.inputs;
     if (id && service === "select_source" && data.entity_id === id && isWatchTv(data.source) && platformOf(this.hass, id) === "philips_js") {
       const channel = await this.firstChannel(id);
@@ -251,7 +288,7 @@ export class ViTvCard extends ViMediaCard {
   }
 
   protected playbackShown(): boolean {
-    if (this.own.playback?.show !== "always" && pickScreen(this.hass, this.own.entity, this.parts.players, this.parts.remote) === undefined) return false;
+    if (this.own.playback?.show !== "always" && !this.kodi.directId() && pickScreen(this.hass, this.own.entity, this.parts.players, this.parts.remote) === undefined) return false;
     return super.playbackShown();
   }
 

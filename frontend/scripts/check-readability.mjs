@@ -5,7 +5,7 @@
 // Volitelně jen některé stránky: node scripts/check-readability.mjs termostat senzor
 import { chromium } from "playwright-core";
 
-const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "graf", "entity", "sceny", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "termostat", "audio", "televize", "topeni", "topeni-podoby", "porovnani", "energie"];
+const PAGES = ["snimky", "svetlo", "tlacitko", "prepinac", "senzor", "graf", "entity", "sceny", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mapa-site", "porty", "zigbee", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "termostat", "audio", "televize", "topeni", "topeni-podoby", "porovnani", "energie"];
 const only = process.argv.slice(2);
 const pages = only.length ? PAGES.filter((p) => only.includes(p)) : PAGES;
 const browser = await chromium.launch({ channel: "chrome" });
@@ -72,6 +72,8 @@ try {
                 for (let p = el.parentElement ?? el.getRootNode().host; p && p !== card; p = p.parentElement ?? (p.getRootNode() instanceof ShadowRoot ? p.getRootNode().host : null)) {
                   const o = getComputedStyle(p).overflowX;
                   if (o === "auto" || o === "scroll") return p;
+                  // Mapa sítě: plocha, která se posouvá prstem jako mapa (okraj výřezu nemá prolnutí).
+                  if (p.classList?.contains("nm-stage") && !p.classList.contains("list")) return p;
                 }
                 return null;
               })();
@@ -83,7 +85,7 @@ try {
                 const cut = r.left < sr.right - 1 && r.right > sr.right + 1;
                 const scs = getComputedStyle(scroller);
                 const mask = scs.maskImage || scs.webkitMaskImage || "none";
-                if (cut && mask === "none") out.push(`${label}: text uříznutý okrajem posuvného řádku bez prolnutí „${own.slice(0, 30)}“`);
+                if (cut && mask === "none" && !scroller.classList.contains("nm-stage")) out.push(`${label}: text uříznutý okrajem posuvného řádku bez prolnutí „${own.slice(0, 30)}“`);
               }
               if (!inScroller && (r.right > cr.right + 1 || r.left < cr.left - 1)) out.push(`${label}: text mimo kartu „${own.slice(0, 30)}“`);
               // Technický název.
@@ -169,7 +171,15 @@ try {
               // Hodnoty a ikony na obrázku schématu: polohu určuje uživatel (jako tlačítka pro klávesnici se hlásí od 1.1.1).
               if (el.classList.contains("imark")) continue;
               if (cs.visibility === "hidden" || cs.display === "none" || cs.pointerEvents === "none" || el.disabled) continue;
-              const r = el.getBoundingClientRect();
+              let r = el.getBoundingClientRect();
+              // Co je odrolované za okraj posuvného řádku, dotyk nebere.
+              const sc = el.closest(".nm-filters, .nm-stage");
+              if (sc) {
+                const c = sc.getBoundingClientRect();
+                r = { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) };
+                r.width = r.right - r.left;
+                r.height = r.bottom - r.top;
+              }
               if (r.width > 1 && r.height > 1) hits.push({ el, r, g: grow(el, r) });
             }
             for (const el of n.querySelectorAll("*")) if (el.shadowRoot && el.tagName !== "VI-ICON") tap(el.shadowRoot);
@@ -299,7 +309,7 @@ try {
   // Editory na telefonu (1. 12. 2026, komentáře 325–330: „hlídej sám“): editor zúžený na 300 px, všechny
   // sekce, rozbalovací bloky a první položky seznamů (⠿ … ×) otevřené; nic nesmí přesahovat rozbalenou položku
   // ani sekci editoru.
-  for (const name of ["sceny", "graf", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "televize"].filter((p) => !only.length || only.includes(p))) {
+  for (const name of ["sceny", "graf", "rolety", "zamek", "zabezpeceni", "robot", "auto", "rekuperace", "ventilator", "casovac", "spotrebic", "baterie", "upozorneni", "nabijecka", "domaci-baterie", "led-pasek", "kalendar", "mapa-site", "porty", "zigbee", "mistnost", "osoba", "zavlazovani", "univerzalni", "hodiny", "tiskarna", "kamera", "foto", "obrazek", "pocasi", "bazen", "televize"].filter((p) => !only.length || only.includes(p))) {
     const page = await browser.newPage({ viewport: { width: 900, height: 1000 } });
     await page.goto(`http://localhost:5173/demo/${name}.html?editor=1`);
     await page.waitForTimeout(1500);

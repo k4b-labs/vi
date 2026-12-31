@@ -146,6 +146,53 @@ class Refresh(unittest.TestCase):
         self.assertEqual((p.info, p.image_key), ({}, None))
         p._call.assert_not_awaited()
 
+    def test_direct_asks_kodi_that_ha_lost(self):
+        # O381: HA se ke Kodi nepřipojilo a hlásí ho vypnuté, karta ví, že je na obrazovce.
+        for state, wanted, asked in (("off", 1, True), ("unavailable", 1, True), ("off", 0, False), ("idle", 1, False)):
+            p = player(state)
+            p.direct_wanted = wanted
+            p._call = answers()
+            p._fetch = AsyncMock(return_value=(b"x", "image/png"))
+            self.run_refresh(p)
+            self.assertEqual((bool(p.info), kodi.message(p, None)["direct"]), (asked, asked), (state, wanted))
+
+    def test_direct_error_clears(self):
+        p = player("off")
+        p.direct_wanted = 1
+        p.info, p.image_key = {"title": "x"}, "k"
+        p._call = AsyncMock(side_effect=_Err())
+        self.run_refresh(p)
+        self.assertEqual((p.info, p.image_key), ({}, None))
+
+    def test_direct_only_while_card_open(self):
+        hass = MagicMock()
+        hass.async_create_task = lambda c: c.close()
+        m = kodi.KodiManager(hass, {})
+        stops = []
+        keep, kodi.async_track_time_interval = kodi.async_track_time_interval, lambda _h, _f, every: lambda: stops.append(every)
+        self.addCleanup(setattr, kodi, "async_track_time_interval", keep)
+        p = m.players["media_player.kodi"] = player("off")
+        sensor, card = m.listen(p, lambda: None), m.listen(p, lambda: 1, True)
+        self.assertTrue(p.direct)
+        card()
+        card()
+        self.assertEqual((p.direct_wanted, p.direct, stops), (0, False, [kodi.POLL_DIRECT]))
+        sensor()
+        self.assertEqual(stops, [kodi.POLL_DIRECT, kodi.POLL])
+
+    def test_control(self):
+        p = player("off")
+        p.hass.async_create_task = lambda c: c.close()
+        p._call = AsyncMock(side_effect=lambda m, params=None: [{"playerid": 1}] if m == "Player.GetActivePlayers" else "OK")
+        self.assertTrue(asyncio.run(p.control("media_seek", 3725.6)))
+        p._call.assert_awaited_with("Player.Seek", {"playerid": 1, "value": {"time": {"hours": 1, "minutes": 2, "seconds": 5, "milliseconds": 0}}})
+        self.assertTrue(asyncio.run(p.control("media_pause")))
+        p._call.assert_awaited_with("Player.PlayPause", {"playerid": 1, "play": False})
+        p._call = AsyncMock(return_value=[])
+        self.assertFalse(asyncio.run(p.control("media_stop")))
+        p._call = AsyncMock(side_effect=_Err())
+        self.assertFalse(asyncio.run(p.control("media_stop")))
+
     def test_old_kodi_without_epg(self):
         p = player()
         p._call = answers({"PVR.GetChannelDetails": None, "PVR.GetClients": None})
@@ -220,6 +267,7 @@ class Guide(unittest.TestCase):
         asyncio.run(p.guide())
         m = kodi.KodiManager.__new__(kodi.KodiManager)
         m.players = {p.entity_id: p}
+        m.player = m.players.get
         m.all_ids = lambda: [p.entity_id]
         m.hass = MagicMock()
         m.hass.states.get.return_value = MagicMock(state="off")
@@ -267,6 +315,58 @@ class Guide(unittest.TestCase):
         p._call = AsyncMock(side_effect=_Err())
         self.assertFalse(asyncio.run(p.play("ČT1")))
 
+
+class Logins(unittest.TestCase):
+    """Přihlášení ke Kodi jen z nastavení Vi, nikdy z integrace Kodi."""
+
+    LOGIN = {"host": "10.0.0.5", "port": 8080, "username": "u", "password": "p"}
+
+    def manager(self, logins):
+        ents = {
+            "media_player.tv": SimpleNamespace(platform="kodi", id="r1", entity_id="media_player.tv", domain="media_player", disabled_by=None),
+            "media_player.loznice": SimpleNamespace(platform="kodi", id="r2", entity_id="media_player.loznice", domain="media_player", disabled_by=None),
+            "media_player.jiny": SimpleNamespace(platform="cast", id="r3", entity_id="media_player.jiny", domain="media_player", disabled_by=None),
+        }
+        reg = SimpleNamespace(async_get=ents.get, entities=ents)
+        keep, kodi.er = kodi.er, SimpleNamespace(async_get=lambda _h: reg)
+        self.addCleanup(setattr, kodi, "er", keep)
+        return kodi.KodiManager(MagicMock(), logins)
+
+    def test_only_with_login(self):
+        m = self.manager({"r1": self.LOGIN, "r3": self.LOGIN})
+        self.assertEqual(m.player("media_player.tv").base, "http://10.0.0.5:8080")
+        for other in ("media_player.loznice", "media_player.jiny", "media_player.neni"):
+            self.assertIsNone(m.player(other))
+        self.assertEqual([m.reachable(f"media_player.{i}") for i in ("tv", "loznice", "jiny")], [True, False, True])
+        self.assertFalse(self.manager({}).reachable("media_player.jiny"))
+
+    def test_change_keeps_open_cards(self):
+        m = self.manager({"r1": self.LOGIN})
+        p = m.player("media_player.tv")
+        p.listeners.append(lambda: None)
+        m.set_logins({"r1": {**self.LOGIN, "host": "10.0.0.6", "ssl": True}})
+        self.assertIs(m.player("media_player.tv"), p)
+        self.assertEqual(p.base, "https://10.0.0.6:8080")
+        m.set_logins({})
+        self.assertIsNone(m.player("media_player.tv"))
+        self.assertIsNone(p.base)
+        p.info = {"title": "x"}
+        asyncio.run(p.refresh())
+        self.assertEqual(p.info, {})
+
+
+
+class EmptyDevices(unittest.TestCase):
+    def test_only_devices_without_entities_go(self):
+        removed = []
+        old = kodi.dr, kodi.er
+        kodi.dr = SimpleNamespace(async_get=lambda _h: SimpleNamespace(async_remove_device=removed.append), async_entries_for_config_entry=lambda _r, _e: [SimpleNamespace(id="a"), SimpleNamespace(id="b")])
+        kodi.er = SimpleNamespace(async_get=lambda _h: None, async_entries_for_device=lambda _r, i, include_disabled_entities: ["x"] if i == "a" else [])
+        try:
+            kodi.remove_empty_devices(None, "e")
+        finally:
+            kodi.dr, kodi.er = old
+        self.assertEqual(removed, ["b"])
 
 if __name__ == "__main__":
     unittest.main()

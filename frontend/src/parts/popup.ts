@@ -5,6 +5,7 @@
 // klepnutí mimo (jde vypnout), stažení záhlaví dolů, tlačítko Zpět, automaticky po čase.
 // Uvnitř jsou libovolné karty (HA, Vi i cizí) vytvořené přes core/create-card.ts.
 // Části pro vlastní CSS: popup, popup-header, popup-title, popup-close, popup-body.
+import { safeArea } from "../core/safe-area";
 import { applyCardTokens, applyCustomCss, cardTokens, sanitizeCss } from "../core/card-custom";
 import { textDeclarations, type TextStyle } from "../core/text-styles";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
@@ -303,7 +304,9 @@ export class ViPopupWindow extends LitElement {
       box-sizing: border-box;
       width: min(calc(100vw - 2 * var(--_edge)), var(--_w));
       max-width: none;
-      max-height: calc(100vh - 2 * var(--_edge));
+      /* Vysoké okno nesmí pod stavovou lištu telefonu (koment O366). */
+      inset-block: ${safeArea("top")} ${safeArea("bottom")};
+      max-height: calc(100vh - 2 * var(--_edge) - ${safeArea("top")} - ${safeArea("bottom")});
       padding: 0;
       border: ${tv("border-width")} solid ${tv("color-border")};
       border-radius: ${tv("radius-card")};
@@ -324,6 +327,7 @@ export class ViPopupWindow extends LitElement {
       animation: vi-pop-in ${tv("motion-base")} ${tv("motion-ease")};
     }
     dialog.sheet {
+      inset-block: 0;
       width: 100vw;
       max-height: ${tv("size-popup-sheet-max")};
       margin: auto 0 0;

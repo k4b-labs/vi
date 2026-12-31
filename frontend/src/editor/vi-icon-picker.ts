@@ -2,6 +2,7 @@
 // Vyvolá "value-changed" s { value: "mdi:…" | "" }.
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
+import { ownValue, prefill, prefillBlur, prefillStyles, prefillTyped } from "./prefill";
 import { localize } from "../core/localize";
 import { ICON_GROUPS, iconDefs, viIconFor, type IconDef } from "../icons/catalog";
 import type { HomeAssistant } from "../core/types";
@@ -85,7 +86,7 @@ export class ViIconPicker extends LitElement {
   }
 
   private onChange(e: Event): void {
-    this.emit((e.target as HTMLInputElement).value.trim());
+    this.emit(ownValue((e.target as HTMLInputElement).value.trim(), this.placeholder));
   }
 
   private emit(value: string): void {
@@ -219,18 +220,19 @@ export class ViIconPicker extends LitElement {
           type="text"
           autocomplete="off"
           spellcheck="false"
-          placeholder=${this.placeholder || localize(this.hass, "editor.icon_placeholder")}
-          .value=${this.value}
+          placeholder=${`${localize(this.hass, "editor.example")} ${localize(this.hass, "editor.icon_placeholder")}`}
+          .value=${prefill(this.value, this.placeholder)}
           @input=${(e: Event) => {
+            prefillTyped(e, this.placeholder);
             // Náhled hned při psaní, jakmile je zápis úplný (předpona:název).
-            const v = (e.target as HTMLInputElement).value.trim();
+            const v = ownValue((e.target as HTMLInputElement).value.trim(), this.placeholder);
             this.typed = v;
             this.suggOpen = true;
             if (/^[a-z][\w-]*:[\w-]+$/i.test(v) || v === "") this.emit(v);
           }}
           @change=${this.onChange}
           @focus=${() => (this.suggOpen = true)}
-          @blur=${() => (this.suggOpen = false)}
+          @blur=${(e: Event) => ((this.suggOpen = false), prefillBlur(e, this.placeholder))}
           @keydown=${(e: KeyboardEvent) => e.key === "Escape" && (this.suggOpen = false)}
         />
         <button type="button" class="clear" aria-label=${this.t("editor.clear")} ?disabled=${!this.value} @click=${() => this.emit("")}>×</button>
@@ -240,7 +242,7 @@ export class ViIconPicker extends LitElement {
     `;
   }
 
-  static styles = css`
+  static styles = [prefillStyles, css`
     :host {
       display: block;
       /* V úzkém řádku seznamu (Blok 2) se pole smí zúžit, jinak by roztáhlo řádek přes okraj (Bazén, 3. 12.). */
@@ -362,5 +364,5 @@ export class ViIconPicker extends LitElement {
       outline: var(--vi-focus-width, 2px) solid var(--vi-color-accent-1, #35c6ff);
       outline-offset: var(--vi-focus-offset, 2px);
     }
-  `;
+  `];
 }

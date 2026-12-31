@@ -1,5 +1,6 @@
 // Sdílený díl (Fotorámeček): zobrazení fotek z PhotoPlayer – přechody, výplň okrajů rozmazanou kopií,
 // hodiny, popisek, tažení prstem (další / předchozí) a rámeček přes celou obrazovku (i jako spořič).
+import { safeArea } from "../core/safe-area";
 import { fromSystemEdge } from "./press";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { property, state } from "lit/decorators.js";
@@ -692,6 +693,22 @@ export class ViPhotoView extends LitElement {
         position: absolute;
         top: ${tv("space-gap-small")};
         right: ${tv("space-gap-small")};
+      }
+      /* Přes celou obrazovku: fotka do krajů, prvky mimo lišty telefonu (koment O366). */
+      :host([full]) .top,
+      :host([full]) .tags,
+      :host([full]) .state {
+        margin-top: ${safeArea("top")};
+      }
+      :host([full]) .top,
+      :host([full]) .state {
+        margin-right: ${safeArea("right")};
+      }
+      :host([full]) .tags {
+        margin-left: ${safeArea("left")};
+      }
+      :host([full]) .dock {
+        margin: 0 ${safeArea("right")} ${safeArea("bottom")} ${safeArea("left")};
       }
       /* Noc: ztmavená fotka, jen hodiny, nebo černá obrazovka. */
       .mood-dim {

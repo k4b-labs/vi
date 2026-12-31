@@ -129,8 +129,8 @@ export function colorRangesField(o: {
                 name: html`<i class="crs-sw" style=${`background: ${color}`}></i>${name}`,
                 remove: n > 1 ? { label: `${t("graph.ed_rc_remove")}: ${name}`, onRemove: () => remove(i) } : undefined,
                 body: html`<div class="crs-pair">
-                    ${i ? numberField({ label: t("graph.ed_rc_from"), value: a, step, onChange: (v) => typed(i - 1, v) }) : nothing}
-                    ${i < raw.bounds.length ? numberField({ label: t("graph.ed_rc_to"), value: b, step, onChange: (v) => typed(i, v) }) : nothing}
+                    ${i ? numberField({ label: t("graph.ed_rc_from"), value: a, step, placeholder: null, onChange: (v) => typed(i - 1, v) }) : nothing}
+                    ${i < raw.bounds.length ? numberField({ label: t("graph.ed_rc_to"), value: b, step, placeholder: null, onChange: (v) => typed(i, v) }) : nothing}
                   </div>
                   ${colorField({ label: t("sensor.th_color"), value: color, inherited: RANGE_COLORS[i % RANGE_COLORS.length], clearLabel: t("editor.use_default"), onChange: (v) => save({ ...raw, colors: raw.colors.map((c, j) => (j === i ? v || RANGE_COLORS[i % RANGE_COLORS.length] : c)) }) })}`,
               });

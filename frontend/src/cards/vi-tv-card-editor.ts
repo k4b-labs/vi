@@ -376,7 +376,7 @@ export class ViTvCardEditor extends ViMediaCardEditor {
         `;
       }
       case "behavior":
-        return html`${numberField({ label: t("audio.vol_step"), value: c.volume?.step, min: 1, max: 20, step: 1, hint: t("audio.vol_step_hint"), onChange: (v) => this.set("volume.step", v) })}
+        return html`${numberField({ label: t("audio.vol_step"), value: c.volume?.step, min: 1, max: 20, step: 1, hint: t("audio.vol_step_hint"), placeholder: 2, onChange: (v) => this.set("volume.step", v) })}
           ${this.baseSection(id)}`;
       case "parts": {
         const row = (k: string, label: string, def = true) => {

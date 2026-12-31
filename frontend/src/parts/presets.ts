@@ -29,6 +29,8 @@ export interface PresetItem {
   ranim?: { cls: string; style: string };
   /** Ikona bez barvy stavu (vybraná položka bez entity, např. místnost u Robota; koment 581). */
   plain?: boolean;
+  /** Výrazná hodnota (aktualizace, O397): plný tučný text; warn = barvou upozornění. */
+  tone?: "strong" | "warn";
   /** Velikost ikony položky (už ověřená, např. „24px“). */
   iconSize?: string;
 }
@@ -81,7 +83,7 @@ export function renderPresets(o: PresetsOptions): TemplateResult {
           <button
             type="button"
             data-i=${`${o.key ?? ""}${i}`}
-            class="preset ${own && own[i].n > 2 ? "tight" : ""} ${i === o.activeIndex ? "active" : ""} ${p.on ? "on" : ""} ${p.plain ? "plain" : ""} ${p.off ? "noact" : ""} ${p.ranim?.cls ?? ""}"
+            class="preset ${own && own[i].n > 2 ? "tight" : ""} ${i === o.activeIndex ? "active" : ""} ${p.on ? "on" : ""} ${p.plain ? "plain" : ""} ${p.off ? "noact" : ""} ${p.tone ? `tone tone-${p.tone}` : ""} ${p.ranim?.cls ?? ""}"
             style=${`${own ? `--_n: ${own[i].n}; ` : ""}${p.ranim?.style ?? ""}${p.iconSize ? ` --_pi-size: ${p.iconSize};` : ""}`}
             part="preset"
             role="radio"

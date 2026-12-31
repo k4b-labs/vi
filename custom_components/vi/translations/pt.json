@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Acesso ao Kodi",
+      "initiate_flow": {
+        "user": "Adicionar: Acesso ao Kodi",
+        "reconfigure": "Editar: Acesso ao Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Acesso ao Kodi",
+          "data": {
+            "entity": "Qual Kodi"
+          }
+        },
+        "login": {
+          "title": "Acesso ao Kodi",
+          "description": "Utilizador e palavra-passe da interface web do Kodi (no Kodi: Definições → Serviços → Controlo → Permitir controlo remoto via HTTP). O Vi inicia sessão sozinho e não usa a integração Kodi. Sem acesso, os cartões mostram apenas o que o Home Assistant sabe do Kodi.",
+          "data": {
+            "host": "Endereço",
+            "port": "Porta",
+            "ssl": "Ligação segura (HTTPS)",
+            "username": "Utilizador",
+            "password": "Palavra-passe",
+            "save_anyway": "Guardar mesmo que o Kodi não responda agora"
+          },
+          "data_description": {
+            "password": "Vazio = a palavra-passe mantém-se. Escreva-a de novo se mudar o endereço ou o utilizador."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Escreva apenas um nome ou endereço IP, sem nada antes ou depois.",
+        "invalid_auth": "O utilizador ou a palavra-passe está errado.",
+        "cannot_connect": "O dispositivo neste endereço não responde.",
+        "not_kodi": "Escolha um leitor da integração Kodi.",
+        "already_configured": "Este início de sessão já está guardado. Edite-o na lista."
+      },
+      "abort": {
+        "already_configured": "Este início de sessão já está guardado. Edite-o na lista."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Acesso ao UniFi",
+      "initiate_flow": {
+        "user": "Adicionar: Acesso ao UniFi",
+        "reconfigure": "Editar: Acesso ao UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Acesso ao UniFi",
+          "description": "Um só acesso para as câmaras (linha do tempo do dia inteiro, nomes das pessoas) e a rede (mapa da rede, Port Manager). Use uma conta local da consola UniFi que possa ver Protect e Network, sem verificação em dois passos; o melhor é uma conta separada só de leitura. Basta a permissão para um deles.",
+          "data": {
+            "host": "Endereço",
+            "port": "Porta",
+            "username": "Utilizador",
+            "password": "Palavra-passe",
+            "verify_ssl": "Verificar o certificado"
+          },
+          "data_description": {
+            "host": "Endereço da consola UniFi (por exemplo, UDM), não do Home Assistant.",
+            "password": "Vazio = a palavra-passe mantém-se. Escreva-a de novo se mudar o endereço ou o utilizador."
+          }
+        },
+        "only_cameras": {
+          "title": "A conta só vê as câmaras",
+          "description": "Esta conta não vê a rede (aplicação Network), por isso o mapa da rede e o Port Manager não usarão o acesso. Pode guardá-lo mesmo assim. Se quiser a rede, feche a janela, dê à conta permissão para ver Network no UniFi e inicie sessão de novo."
+        },
+        "only_network": {
+          "title": "A conta só vê a rede",
+          "description": "Esta conta não vê as câmaras (aplicação Protect), por isso a linha do tempo das câmaras não usará o acesso. Pode guardá-lo mesmo assim. Se quiser as câmaras, feche a janela, dê à conta permissão para ver Protect no UniFi e inicie sessão de novo."
+        }
+      },
+      "error": {
+        "invalid_host": "Escreva apenas um nome ou endereço IP, sem nada antes ou depois.",
+        "invalid_auth": "O utilizador ou a palavra-passe está errado.",
+        "cannot_connect": "O dispositivo neste endereço não responde.",
+        "no_access": "O acesso funciona, mas a conta não vê as câmaras (Protect) nem a rede (Network)."
+      },
+      "abort": {
+        "already_configured": "Este início de sessão já está guardado. Edite-o na lista."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Legendas"
+      },
+      "network_clients": {
+        "name": "{name}: dispositivos na rede"
       }
     }
   }

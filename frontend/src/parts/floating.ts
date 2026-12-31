@@ -4,6 +4,7 @@
 // seznam samy. Poloha se počítá v JS (anchor positioning v Chrome 119 není): pod tlačítkem,
 // když se nevejde, tak nad ním; šířka podle nejdelší položky; na úzkém okně se dlouhý seznam vysune zespodu.
 // Části pro vlastní CSS: float.
+import { safeInsets } from "../core/safe-area";
 import { html, type TemplateResult } from "lit";
 
 /** Prohlížeč umí Popover API; jinak karta ukáže seznam postaru přímo v kartě. */
@@ -44,6 +45,7 @@ export function placeFloat(anchor: HTMLElement, el: HTMLElement): void {
   const vh = window.innerHeight;
   const gap = px(el, "--_gap", 6);
   const edge = px(el, "--_edge", 8);
+  const safe = safeInsets();
   const minW = px(el, "--_min", 120);
   const sheetBelow = px(el, "--_sheet-below", 600);
   el.classList.remove("up", "sheet");
@@ -59,8 +61,8 @@ export function placeFloat(anchor: HTMLElement, el: HTMLElement): void {
   el.style.top = "0px";
   el.style.bottom = "auto";
   const h = el.offsetHeight;
-  const below = vh - r.bottom - gap - edge;
-  const above = r.top - gap - edge;
+  const below = vh - r.bottom - gap - edge - safe.bottom;
+  const above = r.top - gap - edge - safe.top;
   if (h <= below) {
     el.style.top = `${r.bottom + gap}px`;
   } else if (h <= above) {
@@ -80,13 +82,26 @@ export function placeFloat(anchor: HTMLElement, el: HTMLElement): void {
   } else {
     el.classList.add("up");
     el.style.maxHeight = `${Math.max(above, 0)}px`;
-    el.style.top = `${edge}px`;
+    el.style.top = `${edge + safe.top}px`;
   }
   // Aktivní položka vidět (posun jen uvnitř seznamu, stránka se nehne).
   const act = el.querySelector<HTMLElement>(".active");
   if (act && el.scrollHeight > el.clientHeight) {
     el.scrollTop = Math.max(act.offsetTop - (el.clientHeight - act.offsetHeight) / 2, 0);
   }
+}
+
+/** Obsah otevřené vrstvy narostl: zůstane na místě a posune se jen tolik, aby byla celá v okně. */
+export function fitFloat(el: HTMLElement): void {
+  if (el.classList.contains("sheet") || !el.style.top) return;
+  const edge = px(el, "--_edge", 8);
+  const safe = safeInsets();
+  const top = parseFloat(el.style.top) || 0;
+  const room = window.innerHeight - 2 * edge - safe.top - safe.bottom;
+  const scroll = el.scrollTop;
+  el.style.maxHeight = `${Math.max(room, 0)}px`;
+  el.style.top = `${Math.max(edge + safe.top, Math.min(top, window.innerHeight - edge - safe.bottom - el.offsetHeight))}px`;
+  el.scrollTop = scroll;
 }
 
 function findFloat(anchor: HTMLElement, id: string): FloatEl | null {
@@ -113,6 +128,12 @@ export function toggleFloat(anchor: HTMLElement, id: string): void {
   } catch {
     /* bez Popover API nic */
   }
+}
+
+/** Zavřelo vrstvu právě toto klepnutí (klepnutí mimo)? Pak už nemá nic otevírat. */
+export function justClosed(host: HTMLElement, id: string): boolean {
+  const at = (host.shadowRoot ?? host).querySelector<FloatEl>(`#${id}`)?._viClosedAt;
+  return !!at && Date.now() - at < 300;
 }
 
 /** Zavře vrstvu a vrátí fokus na tlačítko. */

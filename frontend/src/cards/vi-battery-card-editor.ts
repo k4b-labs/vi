@@ -40,12 +40,12 @@ export class ViBatteryCardEditor extends ViEntitiesCardEditor {
           ],
           onChange: (v) => this.set("sort", v === "name" ? v : undefined),
         })}
-        ${numberField({ label: t("battery.ed_max"), value: c.max_rows, min: 1, max: 100, step: 1, hint: t("battery.ed_max_hint"), onChange: (v) => this.set("max_rows", v) })}
+        ${numberField({ label: t("battery.ed_max"), value: c.max_rows, min: 1, max: 100, step: 1, hint: t("battery.ed_max_hint"), placeholder: null, onChange: (v) => this.set("max_rows", v) })}
         ${switchField({ label: t("battery.ed_find"), checked: c.auto_find !== false, hint: t("battery.ed_find_hint"), onChange: (v) => this.set("auto_find", v ? undefined : false) })}
         ${textField({
           label: t("battery.ed_exclude"),
           value: Array.isArray(c.exclude) ? c.exclude.join(", ") : undefined,
-          placeholder: t("battery.ed_exclude_ph"),
+          note: t("battery.ed_exclude_ph"),
           hint: t("battery.ed_exclude_hint"),
           onChange: (v) => {
             const list = String(v ?? "").split(/[,;]+/).map((x) => x.trim()).filter(Boolean);

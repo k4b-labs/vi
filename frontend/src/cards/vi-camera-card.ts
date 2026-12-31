@@ -5,6 +5,7 @@
 // okno s velkým živým obrazem (Vi Popup), v okně celá obrazovka; PTZ šipky přes obraz (`ptz:`, akce HA);
 // čidlo pohybu = štítek a obrys obrazu. Zjednodušená a minimalistická podoba: náhled snímku místo ikony.
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { ViModeCard, type CardPart, type CardSection, type ModeCardConfig } from "./vi-mode-card";
 import type { HomeAssistant } from "../core/types";
 import type { HaAction } from "../core/actions";
@@ -22,6 +23,7 @@ import { CAMERA_RECORDINGS, ViCameraRecordings } from "../parts/camera-recording
 import { CAMERA_TIMELINE, SEGMENT, ViCameraTimeline, type TimelineCam, type TimelinePlay } from "../parts/camera-timeline";
 import { protectVideoUrl } from "../parts/camera-events";
 import { define } from "../core/define";
+import { startVideo, unlockVideo } from "../core/video-start";
 import { CAMERA_VIEW, ViCameraView, snapshotUrl, type CameraStream } from "../parts/camera-view";
 import { overlayStyles, presetsOnImageStyles, thumbStyles } from "../parts/overlay-styles";
 import { CAMERA_BAR_PATHS, cameraBarStyles, downloadSnapshot, renderCameraBar, toggleFullscreen } from "../parts/camera-bar";
@@ -355,10 +357,6 @@ export function cameraMinWidth(c: Pick<CameraCardConfig, "layout"> | undefined):
 }
 
 export class ViCameraCard extends ViModeCard {
-  protected fillsPanel(): boolean {
-    return true;
-  }
-
   static getConfigElement(): HTMLElement {
     return document.createElement(CAMERA_CARD_EDITOR);
   }
@@ -405,7 +403,8 @@ export class ViCameraCard extends ViModeCard {
   private hasRec = false;
   private tick?: number;
   /** Přehrávaný záznam z časové osy (místo živého obrazu); undefined = živě. */
-  private playback?: TimelinePlay & { failed?: boolean };
+  private playback?: TimelinePlay & { failed?: boolean; retried?: boolean };
+  private unlocked?: TimelinePlay;
   private playAt?: number;
   /** Časová osa neumí zdroj záznamů (není UniFi Protect): místo ní tlačítko Záznamy. */
   private tlOff = false;
@@ -452,6 +451,10 @@ export class ViCameraCard extends ViModeCard {
 
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (this.playback?.pending && this.unlocked !== this.playback) {
+      this.unlocked = this.playback;
+      unlockVideo(this.renderRoot.querySelector<HTMLVideoElement>(".pb video"));
+    }
     const c = this.cc;
     this.watchUnder();
     if (!changed.has("hass") || !this.hass) return;
@@ -726,7 +729,7 @@ export class ViCameraCard extends ViModeCard {
   }
 
   private onTimelinePlay(p: TimelinePlay): void {
-    this.playback = p.entity ? { ...p, failed: !p.url } : undefined;
+    this.playback = p.entity ? { ...p, failed: !p.url && !p.pending, retried: false } : undefined;
     this.playAt = p.entity ? p.at : undefined;
     this.requestUpdate();
   }
@@ -748,6 +751,7 @@ export class ViCameraCard extends ViModeCard {
       this.onTimelinePlay({ ...pb, url, at, label });
     };
     const tu = (e: Event) => {
+      if (pb.pending) return;
       const v = e.target as HTMLVideoElement;
       const at = (pb.at ?? 0) + v.currentTime * 1000;
       if (Math.abs(at - (this.playAt ?? 0)) >= 1000) {
@@ -756,16 +760,23 @@ export class ViCameraCard extends ViModeCard {
       }
     };
     return html`<div class="cam pb" style=${`aspect-ratio:${ratio}`}>
-      ${pb.url && !pb.failed
+      ${!pb.failed
         ? html`<video
-            src=${pb.url}
+            src=${ifDefined(pb.url)}
             autoplay
             controls
             playsinline
             @timeupdate=${tu}
+            @loadeddata=${(e: Event) => !pb.pending && void startVideo(e.target as HTMLVideoElement)}
             @ended=${() => void next()}
-            @error=${() => {
-              if (this.playback === pb) {
+            @error=${(e: Event) => {
+              if (this.playback !== pb || pb.pending) return;
+              if (!pb.retried) {
+                // Záznam čerstvé události nebývá hned hotový: jednou to zkusit znovu.
+                pb.retried = true;
+                const v = e.target as HTMLVideoElement;
+                setTimeout(() => this.playback === pb && v.load(), 1500);
+              } else {
                 this.playback = { ...pb, failed: true };
                 this.requestUpdate();
               }

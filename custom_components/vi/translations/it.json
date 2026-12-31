@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Accesso a Kodi",
+      "initiate_flow": {
+        "user": "Aggiungi: Accesso a Kodi",
+        "reconfigure": "Modifica: Accesso a Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Accesso a Kodi",
+          "data": {
+            "entity": "Quale Kodi"
+          }
+        },
+        "login": {
+          "title": "Accesso a Kodi",
+          "description": "Nome e password dell’interfaccia web di Kodi (in Kodi: Impostazioni → Servizi → Controllo → Consenti il controllo remoto via HTTP). Vi accede da sé e non usa l’integrazione Kodi. Senza accesso le schede mostrano solo ciò che Home Assistant sa di Kodi.",
+          "data": {
+            "host": "Indirizzo",
+            "port": "Porta",
+            "ssl": "Connessione sicura (HTTPS)",
+            "username": "Nome utente",
+            "password": "Password",
+            "save_anyway": "Salva anche se Kodi ora non risponde"
+          },
+          "data_description": {
+            "password": "Vuoto = la password resta. Inseriscila di nuovo se cambiano indirizzo o nome."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Inserisci solo un nome o un indirizzo IP, senza altro prima o dopo.",
+        "invalid_auth": "Nome o password non corretti.",
+        "cannot_connect": "Il dispositivo a questo indirizzo non risponde.",
+        "not_kodi": "Scegli un lettore dell’integrazione Kodi.",
+        "already_configured": "Questo accesso è già salvato. Modificalo nell'elenco."
+      },
+      "abort": {
+        "already_configured": "Questo accesso è già salvato. Modificalo nell'elenco."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Accesso a UniFi",
+      "initiate_flow": {
+        "user": "Aggiungi: Accesso a UniFi",
+        "reconfigure": "Modifica: Accesso a UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Accesso a UniFi",
+          "description": "Un solo accesso per le telecamere (linea temporale di tutta la giornata, nomi delle persone) e la rete (mappa della rete, Port Manager). Usa un account locale della console UniFi che può vedere Protect e Network, senza verifica in due passaggi; meglio un account separato di sola lettura. Basta il permesso per uno dei due.",
+          "data": {
+            "host": "Indirizzo",
+            "port": "Porta",
+            "username": "Nome utente",
+            "password": "Password",
+            "verify_ssl": "Verifica il certificato"
+          },
+          "data_description": {
+            "host": "Indirizzo della console UniFi (ad esempio UDM), non di Home Assistant.",
+            "password": "Vuoto = la password resta. Inseriscila di nuovo se cambiano indirizzo o nome."
+          }
+        },
+        "only_cameras": {
+          "title": "L’account vede solo le telecamere",
+          "description": "Questo account non vede la rete (applicazione Network), quindi la mappa della rete e Port Manager non useranno l’accesso. Puoi salvarlo comunque. Se vuoi la rete, chiudi la finestra, consenti all’account di vedere Network in UniFi e accedi di nuovo."
+        },
+        "only_network": {
+          "title": "L’account vede solo la rete",
+          "description": "Questo account non vede le telecamere (applicazione Protect), quindi la linea temporale delle telecamere non userà l’accesso. Puoi salvarlo comunque. Se vuoi le telecamere, chiudi la finestra, consenti all’account di vedere Protect in UniFi e accedi di nuovo."
+        }
+      },
+      "error": {
+        "invalid_host": "Inserisci solo un nome o un indirizzo IP, senza altro prima o dopo.",
+        "invalid_auth": "Nome o password non corretti.",
+        "cannot_connect": "Il dispositivo a questo indirizzo non risponde.",
+        "no_access": "L’accesso funziona, ma l’account non vede né le telecamere (Protect) né la rete (Network)."
+      },
+      "abort": {
+        "already_configured": "Questo accesso è già salvato. Modificalo nell'elenco."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Sottotitoli"
+      },
+      "network_clients": {
+        "name": "{name}: dispositivi in rete"
       }
     }
   }

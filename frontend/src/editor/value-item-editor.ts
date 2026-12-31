@@ -62,8 +62,8 @@ export function renderValueItemEditor(o: {
     ${item.hide_icon ? nothing : iconField({ hass, label: t("editor.icon"), value: item.icon, placeholder: r.icon ?? "mdi:information-outline", onChange: (v) => set({ icon: v || undefined }) })}
     ${["last_changed", "last_full"].includes(item.attribute ?? "")
       ? nothing
-      : html`${numberField({ label: t("editor.value_decimals"), value: item.decimals, min: 0, max: 4, step: 1, onChange: (v) => set({ decimals: v }) })}
-          ${textField({ label: t("editor.value_unit"), value: item.unit, placeholder: "W", hint: t("editor.value_unit_hint"), onChange: (v) => set({ unit: v || undefined }) })}`}
+      : html`${numberField({ label: t("editor.value_decimals"), value: item.decimals, min: 0, max: 4, step: 1, placeholder: t("graph.auto"), onChange: (v) => set({ decimals: v }) })}
+          ${textField({ label: t("editor.value_unit"), value: item.unit, placeholder: String(hass?.states?.[item.entity ?? ""]?.attributes?.unit_of_measurement ?? ""), hint: t("editor.value_unit_hint"), onChange: (v) => set({ unit: v || undefined }) })}`}
     ${actionField({ t, hass, label: t("editor.tap_action"), value: item.tap_action, defaultLabel: t("tap.more-info"), onChange: (v) => set({ tap_action: v }) })}
     ${actionField({ t, hass, label: t("editor.hold_action"), value: item.hold_action, defaultLabel: t("tap.more-info"), onChange: (v) => set({ hold_action: v }) })}
     ${renderTextStyle({ t, label: t("editor.font_value_name"), value: item.fonts?.name, sizeToken: "font-size-small", weightToken: "font-weight-label", onChange: (v) => setF("name", v) })}

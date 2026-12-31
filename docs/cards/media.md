@@ -40,7 +40,7 @@ The pencil on the card → the section → the field:
 - **Behaviour:** Highest volume (%), − / + step (%), Add volume preset, Sleep timer.
 - **Presets and values:** Show sources, Sources display, Sources to show.
 - **Playback:** Show playback, Album art, Track progress, Next track from queue, + Add item.
-- **Playback, Kodi only:** Next programme, Programme description, Where it plays from (`playback: { next: true, plot: true, source: true }`). Picture, channel, progress and seeking of live TV work by themselves. Entities for Kodi: Settings → Devices & services → Vi → Configure.
+- **Playback, Kodi only:** Next programme, Programme description, Where it plays from (`playback: { next: true, plot: true, source: true }`). Picture, channel, progress and seeking of live TV need the [Kodi login](#questions-and-answers) in Vi. Entities for Kodi: Settings → Devices & services → Vi → Configure.
 - **Playback → Channel list (Kodi):** what is on every channel and how far it is; a tap switches, a hold shows the description. Where: in a window (default), expand on the card, always on the card. Look: rows, narrow rows, tiles. Also visible rows, next programme, first group and the TV remote that starts Kodi (Android TV). `channels: { show: true, display: popup | expand | card, view: list | compact | tiles, rows: 5, next: true, group: Movies, remote: remote.tv }`. Not in the compact and minimal layouts.
 - **TV:** when it is on and reports no title, the card shows TV or HDMI, the home screen or the running app.
 - **Everything on the TV in one place:** main player Kodi, `players: [YouTube, TV]`, `elements: { players: false }`; the card always shows what is playing, otherwise the running app.
@@ -85,6 +85,9 @@ sleep: true                                   # sleep timer
 
 ## Questions and answers
 
+**Kodi login**<br>
+Picture, programme, progress of live TV and the channel list come straight from Kodi, so Vi needs its own login: **Settings → Devices & services → Vi → + Add: Kodi login**, choose the Kodi and fill in its address, port, user name and password (in Kodi: Settings → Services → Control → *Allow remote control via HTTP*). Vi does not use the login of the Kodi integration. The password stays in Home Assistant. Saved logins are listed on the Vi integration page, where you can edit or remove them. Without a login the card shows only what Home Assistant knows about Kodi and there are no channels.
+
 **There is no volume dial, only − / +.**<br>
 The player does not report its volume level, only steps.
 
@@ -93,7 +96,7 @@ Choose the remote entity (`tv: { remote: … }`) and the platform by hand instea
 
 <p align="center">
   Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
 </p>
 
 ---
@@ -140,7 +143,7 @@ Tužka na kartě → sekce → pole:
 - **Chování:** Nejvyšší hlasitost (%), Krok − / + (%), Přidat předvolbu hlasitosti, Časovač vypnutí.
 - **Předvolby a hodnoty:** Zobrazit zdroje, Zobrazení zdrojů, Kolik zdrojů ukázat.
 - **Přehrávání:** Přehrávání ukázat, Obal alba, Průběh skladby, Další skladba z fronty, + Přidat položku.
-- **Přehrávání, jen Kodi:** Další pořad, Popis pořadu, Odkud se hraje (`playback: { next: true, plot: true, source: true }`). Obrázek, kanál, průběh a posun živého vysílání fungují samy. Entity pro Kodi: Nastavení → Zařízení a služby → Vi → Nastavit.
+- **Přehrávání, jen Kodi:** Další pořad, Popis pořadu, Odkud se hraje (`playback: { next: true, plot: true, source: true }`). Obrázek, kanál, průběh a posun živého vysílání potřebují [přihlášení ke Kodi](#časté-otázky) ve Vi. Entity pro Kodi: Nastavení → Zařízení a služby → Vi → Nastavit.
 - **Přehrávání → Seznam kanálů (Kodi):** co na kterém kanálu běží a jak daleko pořad je; ťuknutí přepne, podržení ukáže popis. Kde: v okně (výchozí), rozbalit na kartě, stále na kartě. Podoba: řádky, úzké řádky, dlaždice. Dále počet řádků, další pořad, první skupina a ovladač TV, který Kodi spustí (Android TV). `channels: { show: true, display: popup | expand | card, view: list | compact | tiles, rows: 5, next: true, group: Filmové, remote: remote.tv }`. Ve zjednodušené a minimalistické podobě není.
 - **Televize:** když je zapnutá a nehlásí název, karta ukáže Televize nebo HDMI, domovskou obrazovku nebo spuštěnou aplikaci.
 - **Vše z televize na jednom místě:** hlavní přehrávač Kodi, `players: [YouTube, TV]`, `elements: { players: false }`; karta ukáže vždy to, co hraje, jinak spuštěnou aplikaci.
@@ -185,6 +188,9 @@ sleep: true                                   # časovač vypnutí
 
 ## Časté otázky
 
+**Přihlášení ke Kodi**<br>
+Obrázek, pořad, průběh živého vysílání a seznam kanálů jsou přímo z Kodi, proto Vi potřebuje vlastní přihlášení: **Nastavení → Zařízení a služby → Vi → + Přidat: Přihlášení ke Kodi**, vyber Kodi a vyplň jeho adresu, port, jméno a heslo (v Kodi: Nastavení → Služby → Ovládání → *Povolit vzdálené ovládání přes HTTP*). Přihlášení integrace Kodi Vi nepoužívá. Heslo zůstává v Home Assistantu. Uložená přihlášení jsou vypsaná na stránce integrace Vi, tam je upravíš i odebereš. Bez přihlášení karta ukáže jen to, co o Kodi ví Home Assistant, a kanály chybí.
+
 **Chybí ovladač hlasitosti, jen − / +.**<br>
 Přehrávač nehlásí úroveň hlasitosti, umí jen kroky.
 
@@ -193,5 +199,5 @@ Vyber entitu ovladače (`tv: { remote: … }`) a platformu ručně místo *auto*
 
 <p align="center">
   Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
 </p>

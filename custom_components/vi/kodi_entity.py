@@ -28,8 +28,8 @@ class KodiEntity(Entity):
         self.entity_id = f"{domain}.{player.entity_id.split('.', 1)[1]}_{key}"
         # Vlastní zařízení se jménem Kodi: novější HA cizí zařízení nesdílí a všechna Kodi by se jmenovala „Vi“.
         device = dr.async_get(hass).async_get(ent.device_id) if ent and ent.device_id else None
-        entry = hass.config_entries.async_get_entry(ent.config_entry_id) if ent and ent.config_entry_id else None
-        name = (ent and ent.name) or (device and (device.name_by_user or device.name)) or (entry and entry.title) or "Kodi"
+        state = hass.states.get(player.entity_id)
+        name = (ent and ent.name) or (device and (device.name_by_user or device.name)) or (state and state.name) or "Kodi"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"kodi_{ent.id if ent else player.entity_id}")}, name=name, manufacturer="Kodi", model="Vi")
 
     async def async_added_to_hass(self) -> None:

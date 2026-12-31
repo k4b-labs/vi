@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Přihlášení ke Kodi",
+      "initiate_flow": {
+        "user": "Přidat: Přihlášení ke Kodi",
+        "reconfigure": "Upravit: Přihlášení ke Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Přihlášení ke Kodi",
+          "data": {
+            "entity": "Které Kodi"
+          }
+        },
+        "login": {
+          "title": "Přihlášení ke Kodi",
+          "description": "Jméno a heslo k webovému rozhraní Kodi (v Kodi: Nastavení → Služby → Ovládání → Povolit vzdálené ovládání přes HTTP). Vi se přihlašuje samo, integraci Kodi nepoužívá. Bez přihlášení karty ukážou jen to, co o Kodi ví Home Assistant.",
+          "data": {
+            "host": "Adresa",
+            "port": "Port",
+            "ssl": "Zabezpečené spojení (HTTPS)",
+            "username": "Uživatelské jméno",
+            "password": "Heslo",
+            "save_anyway": "Uložit, i když Kodi teď neodpovídá"
+          },
+          "data_description": {
+            "password": "Prázdné = heslo se nezmění. Při jiné adrese nebo jméně ho zadej znovu."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Zadej jen název nebo IP adresu, nic před ní ani za ní.",
+        "invalid_auth": "Jméno nebo heslo nesouhlasí.",
+        "cannot_connect": "Zařízení na této adrese neodpovídá.",
+        "not_kodi": "Vyber přehrávač z integrace Kodi.",
+        "already_configured": "Toto přihlášení už je uložené. Uprav ho v seznamu."
+      },
+      "abort": {
+        "already_configured": "Toto přihlášení už je uložené. Uprav ho v seznamu."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Přihlášení k UniFi",
+      "initiate_flow": {
+        "user": "Přidat: Přihlášení k UniFi",
+        "reconfigure": "Upravit: Přihlášení k UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Přihlášení k UniFi",
+          "description": "Jedno přihlášení pro kamery (časová osa celého dne, jména osob) i síť (Mapa sítě, Port Manager). Použij místní účet konzole UniFi s právem prohlížet Protect a Network, bez dvoufázového ověření; nejlepší je samostatný účet jen pro čtení. Stačí i právo jen k jednomu z nich.",
+          "data": {
+            "host": "Adresa",
+            "port": "Port",
+            "username": "Uživatelské jméno",
+            "password": "Heslo",
+            "verify_ssl": "Ověřovat certifikát"
+          },
+          "data_description": {
+            "host": "Adresa konzole UniFi (třeba UDM), ne Home Assistantu.",
+            "password": "Prázdné = heslo se nezmění. Při jiné adrese nebo jméně ho zadej znovu."
+          }
+        },
+        "only_cameras": {
+          "title": "Účet vidí jen kamery",
+          "description": "Síť (aplikaci Network) tento účet nevidí, takže Mapa sítě a Port Manager přihlášení nevyužijí. Uložit ho můžeš i tak. Pokud síť chceš, zavři okno, přidej účtu v UniFi právo prohlížet Network a přihlas se znovu."
+        },
+        "only_network": {
+          "title": "Účet vidí jen síť",
+          "description": "Kamery (aplikaci Protect) tento účet nevidí, takže ho časová osa kamer nevyužije. Uložit ho můžeš i tak. Pokud kamery chceš, zavři okno, přidej účtu v UniFi právo prohlížet Protect a přihlas se znovu."
+        }
+      },
+      "error": {
+        "invalid_host": "Zadej jen název nebo IP adresu, nic před ní ani za ní.",
+        "invalid_auth": "Jméno nebo heslo nesouhlasí.",
+        "cannot_connect": "Zařízení na této adrese neodpovídá.",
+        "no_access": "Přihlášení funguje, ale účet nevidí kamery (Protect) ani síť (Network)."
+      },
+      "abort": {
+        "already_configured": "Toto přihlášení už je uložené. Uprav ho v seznamu."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Titulky"
+      },
+      "network_clients": {
+        "name": "{name}: zařízení v síti"
       }
     }
   }

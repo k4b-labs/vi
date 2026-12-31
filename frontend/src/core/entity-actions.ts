@@ -28,6 +28,7 @@ export type ActionKind =
   | "reset"
   | "more_info"
   | "light"
+  | "install"
   | "oscillate"
   | "direction"
   | "none";
@@ -70,6 +71,7 @@ const DEFAULTS: Record<string, DomainDefaults> = {
   siren: { action: "toggle", actions: ["toggle", "turn_on", "turn_off"], display: "icon", icon: "mdi:alarm-light", animation: "pulse" },
   timer: { action: "start", actions: ["start", "pause", "reset"], display: "icon", icon: "mdi:timer-outline", animation: "pulse" },
   counter: { action: "increment", actions: ["increment", "reset"], display: "icon", icon: "mdi:counter", animation: "pulse" },
+  update: { action: "install", actions: ["install"], display: "state", icon: "mdi:package-up", animation: "none" },
   sensor: { action: "more_info", actions: ["more_info"], display: "state", icon: "mdi:eye", animation: "none" },
   binary_sensor: { action: "more_info", actions: ["more_info"], display: "state", icon: "mdi:checkbox-blank-circle-outline", animation: "none" },
   weather: { action: "more_info", actions: ["more_info"], display: "state", icon: "mdi:weather-partly-cloudy", animation: "none" },
@@ -209,7 +211,7 @@ export function resolveItem(raw: ActionItem, hass: HomeAssistant | undefined, fa
   const stIcon = typeof st?.attributes?.icon === "string" ? (st.attributes.icon as string) : undefined;
   // Položka jen s hodnotou (bez entity) je stará předvolba posuvníku: nastaví hodnotu.
   const isState = item.display === "state" || item.type === "state";
-  const leadIcon = item.show_icon === true ? (item.icon ?? stIcon ?? d.icon) : isState && item.icon ? item.icon : undefined;
+  const leadIcon = item.show_icon === true || (item.show_icon === undefined && !isState && domainOf(entity) === "update") ? (item.icon ?? stIcon ?? d.icon) : isState && item.icon ? item.icon : undefined;
   const action = valueKind
     ? "set_value"
     : lightKind
@@ -334,7 +336,7 @@ export function isItemActive(r: ResolvedItem, st: HassEntity | undefined, step =
   if (r.action === "start") return ["cleaning", "mowing", "active"].includes(st.state);
   if (r.action === "return_home") return ["docked", "returning"].includes(st.state);
   if (r.action === "pause") return st.state === "paused";
-  if (["activate", "run", "press", "stop", "increment", "reset", "more_info", "none"].includes(r.action)) return false;
+  if (["activate", "run", "press", "install", "stop", "increment", "reset", "more_info", "none"].includes(r.action)) return false;
   return isOnState(st.state);
 }
 
@@ -435,6 +437,8 @@ export function serviceFor(r: ResolvedItem): [string, string, Record<string, unk
       return domain === "automation" ? ["automation", "trigger", base] : ["script", "turn_on", base];
     case "press":
       return [domain, "press", base];
+    case "install":
+      return ["update", "install", base];
   }
   return undefined;
 }
@@ -471,7 +475,8 @@ export function confirmKey(action: ActionKind, st: HassEntity | undefined): "tur
 
 /** Potvrzení, která dávají smysl pro akci (nabídka v editoru). */
 export function confirmKeysFor(action: ActionKind): ("turn_on" | "turn_off" | "change")[] {
-  if (action === "more_info" || action === "none") return [];
+  // Instalace se ptá vždy, není co vypínat.
+  if (action === "install" || action === "more_info" || action === "none") return [];
   if (action === "toggle") return ["turn_on", "turn_off"];
   if (action === "turn_on" || action === "turn_off") return [action];
   return ["change"];

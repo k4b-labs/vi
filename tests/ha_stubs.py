@@ -26,6 +26,8 @@ def load(*names: str) -> list[ModuleType]:
         "homeassistant.components.http",
         "homeassistant.components.http.auth",
         "homeassistant.helpers",
+        "homeassistant.helpers.device_registry",
+        "homeassistant.helpers.entity_registry",
         "homeassistant.helpers.event",
         "homeassistant.helpers.start",
         "homeassistant.helpers.storage",

@@ -103,8 +103,8 @@ export function confirmHoursField(o: {
     <summary><span>${t("editor.confirm_hours")}</span></summary>
     <span class="hint">${t("editor.confirm_hours_hint")}</span>
     <div class="pair">
-      ${textField({ label: t("editor.confirm_hours_from"), value: h.from, placeholder: "22:00", onChange: (v) => put({ from: v || undefined }) })}
-      ${textField({ label: t("editor.confirm_hours_to"), value: h.to, placeholder: "07:00", onChange: (v) => put({ to: v || undefined }) })}
+      ${textField({ label: t("editor.confirm_hours_from"), value: h.from, example: "22:00", onChange: (v) => put({ from: v || undefined }) })}
+      ${textField({ label: t("editor.confirm_hours_to"), value: h.to, example: "07:00", onChange: (v) => put({ to: v || undefined }) })}
     </div>
     ${on
       ? html`${textField({ label: t("editor.confirm_hours_text"), value: h.text, placeholder: o.textPlaceholder ?? t("confirm.hours", { from: h.from ?? "", to: h.to ?? "" }), hint: t("editor.confirm_hours_text_hint"), onChange: (v) => put({ text: v || undefined }) })}

@@ -89,6 +89,9 @@ export function consumableKey(id: string, tk?: string | null): string | undefine
   return CONSUMABLE_KEYS.find((k) => s.includes(k));
 }
 
+/** Životnost dílu v hodinách, když ji karta nemá nastavenou. */
+export const consumableMax = (hass: HomeAssistant | undefined, id: string): number => CONSUMABLE_MAX[consumableKey(id, hass?.entities?.[id]?.translation_key) ?? ""] ?? 300;
+
 /** Zbývající životnost dílu 0–1 (% nebo zbývající čas proti životnosti), nebo undefined. */
 export function consumableLeft(st: HassEntity | undefined, max?: number, key?: string): number | undefined {
   const v = Number(st?.state);

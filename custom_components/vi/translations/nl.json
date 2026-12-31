@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Kodi-aanmelding",
+      "initiate_flow": {
+        "user": "Kodi-aanmelding toevoegen",
+        "reconfigure": "Kodi-aanmelding bewerken"
+      },
+      "step": {
+        "user": {
+          "title": "Kodi-aanmelding",
+          "data": {
+            "entity": "Welke Kodi"
+          }
+        },
+        "login": {
+          "title": "Kodi-aanmelding",
+          "description": "Naam en wachtwoord van de webinterface van Kodi (in Kodi: Instellingen → Diensten → Bediening → Bediening op afstand via HTTP toestaan). Vi meldt zichzelf aan en gebruikt de Kodi-integratie niet. Zonder aanmelding tonen de kaarten alleen wat Home Assistant over Kodi weet.",
+          "data": {
+            "host": "Adres",
+            "port": "Poort",
+            "ssl": "Beveiligde verbinding (HTTPS)",
+            "username": "Gebruikersnaam",
+            "password": "Wachtwoord",
+            "save_anyway": "Opslaan, ook als Kodi nu niet antwoordt"
+          },
+          "data_description": {
+            "password": "Leeg = wachtwoord blijft. Voer het opnieuw in bij een ander adres of andere naam."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Voer alleen een naam of IP-adres in, niets ervoor of erachter.",
+        "invalid_auth": "De naam of het wachtwoord klopt niet.",
+        "cannot_connect": "Het apparaat op dit adres antwoordt niet.",
+        "not_kodi": "Kies een speler van de Kodi-integratie.",
+        "already_configured": "Deze aanmelding is al opgeslagen. Bewerk hem in de lijst."
+      },
+      "abort": {
+        "already_configured": "Deze aanmelding is al opgeslagen. Bewerk hem in de lijst."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "UniFi-aanmelding",
+      "initiate_flow": {
+        "user": "UniFi-aanmelding toevoegen",
+        "reconfigure": "UniFi-aanmelding bewerken"
+      },
+      "step": {
+        "login": {
+          "title": "UniFi-aanmelding",
+          "description": "Eén aanmelding voor camera’s (tijdlijn van de hele dag, namen van personen) en het netwerk (netwerkkaart, Port Manager). Gebruik een lokaal account van de UniFi-console dat Protect en Network mag bekijken, zonder tweestapsverificatie; het best een apart account met alleen leesrechten. Recht op een van beide is genoeg.",
+          "data": {
+            "host": "Adres",
+            "port": "Poort",
+            "username": "Gebruikersnaam",
+            "password": "Wachtwoord",
+            "verify_ssl": "Certificaat controleren"
+          },
+          "data_description": {
+            "host": "Adres van de UniFi-console (zoals een UDM), niet van Home Assistant.",
+            "password": "Leeg = wachtwoord blijft. Voer het opnieuw in bij een ander adres of andere naam."
+          }
+        },
+        "only_cameras": {
+          "title": "Het account ziet alleen camera’s",
+          "description": "Dit account ziet het netwerk (de toepassing Network) niet, dus de netwerkkaart en Port Manager gebruiken de aanmelding niet. Je kunt hem toch opslaan. Wil je het netwerk, sluit dan dit venster, geef het account in UniFi leesrecht voor Network en meld je opnieuw aan."
+        },
+        "only_network": {
+          "title": "Het account ziet alleen het netwerk",
+          "description": "Dit account ziet de camera’s (de toepassing Protect) niet, dus de tijdlijn van de camera’s gebruikt de aanmelding niet. Je kunt hem toch opslaan. Wil je de camera’s, sluit dan dit venster, geef het account in UniFi leesrecht voor Protect en meld je opnieuw aan."
+        }
+      },
+      "error": {
+        "invalid_host": "Voer alleen een naam of IP-adres in, niets ervoor of erachter.",
+        "invalid_auth": "De naam of het wachtwoord klopt niet.",
+        "cannot_connect": "Het apparaat op dit adres antwoordt niet.",
+        "no_access": "De aanmelding werkt, maar het account ziet de camera’s (Protect) en het netwerk (Network) niet."
+      },
+      "abort": {
+        "already_configured": "Deze aanmelding is al opgeslagen. Bewerk hem in de lijst."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Ondertiteling"
+      },
+      "network_clients": {
+        "name": "{name}: apparaten in het netwerk"
       }
     }
   }

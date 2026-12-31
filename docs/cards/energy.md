@@ -74,6 +74,8 @@ schema_marks:       # value pills in the schema
 
 **Battery time in a pill** (*Edit schema* → Pills → Value from: a device → Battery → *Show: Time to full and empty*): while charging it shows the time when the battery will be full, while discharging how long until the reserve. It needs the battery's power entity and its capacity (`capacity: 11.6` in the battery part, kWh or an entity); `battery_reserve` is a number or an entity.
 
+**Battery tile with power on top:** choose the power as *Value* and the charge in percent as *Line 1*. The icon segments, colour and time keep following the charge. If no line is in percent, pick *State of charge* in *What to show* (`soc: sensor.battery_soc`). The next segment blinks while charging; *Runs when* can set your own condition.
+
 **Whole numbers** are shown without decimals (0 W, 5 kW); other numbers use the decimals you set (2.50 kW).
 
 Without any configuration, the card finds the usual power entities by itself (PV, grid, battery, house).
@@ -83,12 +85,18 @@ Without any configuration, the card finds the usual power entities by itself (PV
 **The flow goes the wrong way.**<br>
 Your sensor has the opposite sign. Change *A positive value means* for that device (`invert: true` in YAML).
 
+**One appliance has several meters (two heating elements and a pump, three phases).**<br>
+In *Edit schema → the device → Power* choose the first entity and then *Add another entity*. The powers are added up on the tile, in the flows, in Today and in the graph; leave the value entity empty so the tile shows the sum. In YAML: `power: { entity: sensor.heater_1, add: [sensor.heater_2, sensor.pump] }`. *Energy today* works the same way.
+
+**A clamp meter shows the wrong power (half or negative).**<br>
+It measures a wire on a different phase than the one it is powered from. For a heating element use its *Apparent power* entity (VA) instead of *Power*: for a pure heater the two are practically the same, and it does not depend on the phase.
+
 **Today shows a different number than my inverter.**<br>
 Without an energy entity the card computes it from the power history. Add the daily kWh sensor to the part (`energy`).
 
 <p align="center">
   Do you like Vi? I'll be glad for any support. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Sponsor_on-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
 </p>
 
 ---
@@ -169,6 +177,8 @@ schema_marks:       # pilulky s hodnotou ve schématu
 
 **Čas baterie v pilulce** (*Upravit schéma* → Pilulky → Hodnota ze: zařízení → Baterie → *Ukázat: Čas nabití a vybití*): při nabíjení ukáže, v kolik bude nabito, při vybíjení, za jak dlouho klesne na rezervu. Potřebuje entitu výkonu baterie a kapacitu (`capacity: 11.6` u části baterie, kWh nebo entita); `battery_reserve` je číslo nebo entita.
 
+**Baterie s výkonem nahoře:** jako *Hodnotu* zvol výkon a do *Řádku 1* nabití v procentech. Dílky ikony, barva a čas se dál řídí nabitím. Když žádný řádek v procentech není, vyber v *Co zobrazit* *Nabití baterie* (`soc: sensor.baterie_soc`). Další dílek bliká při nabíjení; vlastní podmínku nastaví *Běží, když*.
+
 **Celá čísla** se ukazují bez desetinných míst (0 W, 5 kW), ostatní s nastaveným počtem (2,50 kW).
 
 Bez nastavení karta sama najde obvyklé entity výkonu (FVE, síť, baterie, dům).
@@ -178,10 +188,16 @@ Bez nastavení karta sama najde obvyklé entity výkonu (FVE, síť, baterie, d�
 **Tok jde obráceně.**<br>
 Tvoje čidlo má opačné znaménko. U zařízení změň, co znamená kladná hodnota (v YAML `invert: true`).
 
+**Jeden spotřebič má víc měřičů (dvě topné spirály a čerpadlo, tři fáze).**<br>
+V *Upravit schéma → zařízení → Výkon* vyber první entitu a pak *Přidat další entitu*. Výkony se sečtou na dlaždici, v tocích, v zobrazení Dnes i v grafu; entitu hodnoty nech prázdnou, ať dlaždice ukazuje součet. V YAML: `power: { entity: sensor.spirala_1, add: [sensor.spirala_2, sensor.cerpadlo] }`. *Energie dnes* funguje stejně.
+
+**Měřicí cívka ukazuje špatný výkon (polovinu nebo záporný).**<br>
+Měří vodič na jiné fázi, než ze které je měřič napájený. U topné spirály vyber místo *Výkon* entitu *Zdánlivý výkon* (VA): u čistého topení je prakticky stejný a na fázi nezávisí.
+
 **Dnes ukazuje jiné číslo než střídač.**<br>
 Bez entity energie ho karta počítá z historie výkonu. Doplň k části denní čidlo v kWh (`energy`).
 
 <p align="center">
   Líbí se vám Vi? Budu rád za jakoukoli podporu. ❤️<br>
-  <a href="https://github.com/sponsors/k4b-labs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
+  <a href="https://github.com/sponsors/K4BlOs"><img src="https://img.shields.io/badge/Podpořit_na-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Podpořit na GitHub Sponsors"></a>
 </p>

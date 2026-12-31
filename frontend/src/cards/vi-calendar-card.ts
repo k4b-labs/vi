@@ -12,7 +12,7 @@ import { autoColumns, withWidth, type EntityStatus } from "../core/card-base";
 import { press } from "../parts/press";
 import { FieldsController, renderFieldsDialog, type ScriptField } from "../parts/fields-dialog";
 import { recall, remember } from "../core/last-data";
-import { CAN_CREATE, CAN_DELETE, GOOGLE_EVENT_COLORS, REMINDERS_DAY, REMINDERS_TIMED, REPEATS, birthdayCalendar, calendarColorOptions, createEvent, fetchEventColors, fetchRawEvents, firstRepeatDay, haCalendarColors, isGoogle, isWeekly, repeatRule, taskLists, ymd, ymdhm, type AddKind, type Repeat } from "../parts/calendar-events";
+import { CAN_CREATE, CAN_DELETE, REPEATS, birthdayCalendar, calendarColorOptions, createEvent, fetchRawEvents, firstRepeatDay, haCalendarColors, isGoogle, isWeekly, repeatRule, taskLists, ymd, ymdhm, type AddKind, type Repeat } from "../parts/calendar-events";
 import { addDays, calendarMonthStyles, firstWeekday, monthGrid, renderMonth, type MonthDay } from "../parts/calendar-month";
 import { stateText, tv } from "../tokens/tokens";
 
@@ -37,6 +37,12 @@ export interface WasteRef {
   match?: string;
 }
 
+/** Vlastní barva událostí, jejichž název obsahuje text (např. Popelnice). */
+export interface EventColor {
+  match: string;
+  color: string;
+}
+
 export interface CalendarCardConfig extends ModeCardConfig {
   entities?: (string | CalendarRef)[];
   /** Kolik dní dopředu (výchozí 7). */
@@ -49,13 +55,15 @@ export interface CalendarCardConfig extends ModeCardConfig {
   add?: boolean;
   /** Tlačítko Smazat v rozbalené události (výchozí ano, jen u kalendářů, které to umí). */
   delete?: boolean;
-  /** Vlastní barvy jednotlivých událostí z Googlu (výchozí ano). */
-  event_colors?: boolean;
   waste?: (string | WasteRef)[];
+  /** Barvy událostí podle názvu; platí první shoda. */
+  event_colors?: EventColor[];
   /** Měsíc: sloupec s čísly týdnů. */
   week_numbers?: boolean;
   /** Měsíc: přepínače kalendářů pod mřížkou (výchozí ano). */
   legend?: boolean;
+  /** Měsíc: pod vybraným dnem nejbližší události (výchozí ne); počet `max_events`, dny `days`. */
+  upcoming?: boolean;
 }
 
 export interface CalEvent {
@@ -69,8 +77,6 @@ export interface CalEvent {
   /** Označení události v kalendáři a jednoho opakování v řadě (kvůli smazání). */
   uid?: string;
   recurrenceId?: string;
-  /** Vlastní barva události ze zdroje (v Googlu jde obarvit jednotlivá událost). */
-  color?: string;
 }
 
 export interface WasteItem {
@@ -93,6 +99,9 @@ const WASTE: { kind: WasteKind; re: RegExp; icon: string; color: string }[] = [
   { kind: "metal", re: /kov|metal|plech|dose/i, icon: "mdi:silverware-fork-knife", color: "var(--vi-waste-metal, #b0bec5)" },
   { kind: "mixed", re: /směs|smes|komun|zbyt|rest|mixed|general|black|černá|cerna|popel|household|landfill/i, icon: "mdi:trash-can-outline", color: "var(--vi-waste-mixed, #9e9e9e)" },
 ];
+
+/** Měsíc: kolik nejbližších událostí, když karta nemá vlastní počet. */
+export const MONTH_NEXT = 3;
 
 const CAL_COLORS = ["var(--vi-color-accent-1, #ff5fa2)", "var(--vi-color-accent-2, #4f8ff7)", "var(--vi-status-ok, #4caf50)", "var(--vi-status-warn, #ffb74d)", "var(--vi-color-accent-3, #b388ff)", "var(--vi-color-cool, #4dd0e1)"];
 
@@ -199,7 +208,7 @@ export class ViCalendarCard extends ViModeCard {
       .map((x, i) => ({ ...x, color: x.color || this.haColors.get(x.entity) || CAL_COLORS[i % CAL_COLORS.length] }));
   }
 
-  /** Barvy kalendářů ze zdroje (Google…) nebo z HA, dočtené při změně registru a s událostmi. */
+  /** Barvy kalendářů z HA, dočtené při změně registru a s událostmi. */
   private updateColors(): void {
     const ids = this.calendars().map((c) => c.entity);
     const key = ids.join();
@@ -262,9 +271,8 @@ export class ViCalendarCard extends ViModeCard {
   }
 
   private async fetchEvents(ids: string[], start: Date, end: Date): Promise<CalEvent[]> {
-    const [raw, colors] = await Promise.all([fetchRawEvents(this.hass!, ids, start, end), fetchEventColors(this.hass!, ids, start, end)]);
+    const raw = await fetchRawEvents(this.hass!, ids, start, end);
     const out = raw.map(([cal, e]) => parseEvent(cal, e)).filter((x): x is CalEvent => !!x);
-    for (const e of out) e.color = colors[e.cal]?.[`${e.uid}|${e.recurrenceId ?? ""}`];
     return out.sort((a, b) => a.start.getTime() - b.start.getTime() || Number(b.allDay) - Number(a.allDay));
   }
 
@@ -352,9 +360,12 @@ export class ViCalendarCard extends ViModeCard {
     return this.calendars().find((c) => c.entity === id);
   }
 
-  /** Barva události: její vlastní ze zdroje, jinak barva kalendáře. */
+  /** Barva události: podle názvu (event_colors), jinak barva jejího kalendáře. */
   private colorOf(e: CalEvent): string {
-    return (this.kc.event_colors !== false && e.color) || this.calOf(e.cal)?.color || CAL_COLORS[0];
+    const title = (e.summary ?? "").toLowerCase();
+    const list = Array.isArray(this.kc.event_colors) ? this.kc.event_colors : [];
+    const own = list.find((x) => x?.color && String(x.match ?? "").trim() && title.includes(String(x.match).trim().toLowerCase()));
+    return own?.color || this.calOf(e.cal)?.color || CAL_COLORS[0];
   }
 
   private hassLang(): string | undefined {
@@ -571,6 +582,10 @@ export class ViCalendarCard extends ViModeCard {
     };
     const list = this.onDay(all, sel).filter(plain);
     const note = this.dayNotes(sel, all);
+    const now = new Date();
+    // Co už je v seznamu vybraného dne, se v nejbližších neopakuje.
+    const same = (a: CalEvent, b: CalEvent) => a.cal === b.cal && a.start.getTime() === b.start.getTime() && a.summary === b.summary;
+    const next = c.upcoming === true ? this.agenda(now).filter((e) => !hidden.has(e.cal) && !list.some((x) => same(x, e))).slice(0, this.maxEvents(MONTH_NEXT)) : [];
     return html`<div class="mo-wrap">
       ${renderMonth({
         month: this.month ?? new Date(),
@@ -598,6 +613,12 @@ export class ViCalendarCard extends ViModeCard {
           ${this.dayHead(sel, note)}
           ${list.length ? list.map((e, i) => this.eventRow(e, i, new Date())) : html`<div class="ag-none" role="status">${this.t("calendar.nothing_day")}</div>`}
         </div>
+        ${c.upcoming === true
+          ? html`<div class="ag mo-next" part="upcoming" role="list" aria-label=${this.t("calendar.upcoming")}>
+              <div class="ag-day mo-next-h" role="presentation">${this.t("calendar.upcoming")}</div>
+              ${next.length ? this.agendaRows(next, now, 1000) : html`<div class="ag-none" role="status">${this.t("calendar.nothing_long", { n: String(this.dayCount()) })}</div>`}
+            </div>`
+          : nothing}
         ${this.canAdd() ? html`<div class="nt-foot"><span></span>${this.addButton()}</div>` : nothing}
       </div>
       ${c.legend === false || cals.length < 2
@@ -644,6 +665,27 @@ export class ViCalendarCard extends ViModeCard {
     </div>`;
   }
 
+  private maxEvents(def: number): number {
+    const n = Number(this.kc.max_events);
+    return Number.isFinite(n) && n > 0 ? n : def;
+  }
+
+  /** Události s nadpisy dnů; `from` odliší řádky dvou seznamů na jedné kartě. */
+  private agendaRows(list: CalEvent[], now: Date, from = 0): TemplateResult[] {
+    const rows: TemplateResult[] = [];
+    let last = "";
+    list.forEach((e, i) => {
+      const d = this.day !== undefined ? addDays(now, this.day) : e.start < now ? now : e.start;
+      const day = this.dayLabel(d, now);
+      if (day !== last) {
+        rows.push(this.dayHead(d, this.dayNotes(d, this.events)));
+        last = day;
+      }
+      rows.push(this.eventRow(e, i + from, now));
+    });
+    return rows;
+  }
+
   private renderAgenda(): TemplateResult | typeof nothing {
     const c = this.kc;
     if (c.layout === "month") return nothing;
@@ -651,20 +693,10 @@ export class ViCalendarCard extends ViModeCard {
     const now = new Date();
     let list = this.agenda(now);
     if (this.day !== undefined) list = list.filter((e) => daysFrom(e.start, now) <= this.day! && daysFrom(new Date(e.end.getTime() - 1), now) >= this.day!);
-    const max = Number.isFinite(c.max_events) && Number(c.max_events) > 0 ? Number(c.max_events) : 8;
+    const max = this.maxEvents(8);
     const shown = this.all ? list : list.slice(0, max);
     const rest = list.length - shown.length;
-    const rows: TemplateResult[] = [];
-    let last = "";
-    shown.forEach((e, i) => {
-      const day = this.day !== undefined ? this.dayLabel(new Date(dayStart(now).getTime() + this.day * 86400000 + 3600000), now) : this.dayLabel(e.start < now ? now : e.start, now);
-      if (day !== last) {
-        const d = this.day !== undefined ? addDays(now, this.day) : e.start < now ? now : e.start;
-        rows.push(this.dayHead(d, this.dayNotes(d, this.events)));
-        last = day;
-      }
-      rows.push(this.eventRow(e, i, now));
-    });
+    const rows = this.agendaRows(shown, now);
     const add = this.canAdd();
     return html`${list.length ? html`<div class="ag" role="list" aria-label=${this.cardTitle()}>${rows}</div>` : html`<div class="nt-empty" role="status">${this.day !== undefined ? this.t("calendar.nothing_day") : this.loading ? "…" : this.t("calendar.nothing_long", { n: String(this.dayCount()) })}</div>`}
       ${rest > 0 || this.all || add
@@ -726,7 +758,6 @@ export class ViCalendarCard extends ViModeCard {
     this.addDlg.setValue("start", conv(v.start, "09:00"), this);
     this.addDlg.setValue("end", conv(v.end, "10:00"), this);
     this.addDlg.setValue("all_day", on, this);
-    this.addDlg.setValue("reminder", "default", this);
   }
 
   private calName(c: CalendarRef): string {
@@ -737,21 +768,7 @@ export class ViCalendarCard extends ViModeCard {
   private setKind(kind: AddKind): void {
     const cals = this.addable();
     this.addDlg.setValue("kind", kind, this);
-    this.addDlg.setValue("reminder", "default", this);
     if (cals.length) this.addDlg.setValue("calendar", kind === "birthday" ? birthdayCalendar(cals.map((c) => ({ entity: c.entity, name: this.calName(c) }))) : cals[0].entity, this);
-  }
-
-  private reminders(v: Record<string, unknown>): string[] {
-    return ["default", "none", ...(v.kind === "birthday" || v.all_day === true ? REMINDERS_DAY : REMINDERS_TIMED)];
-  }
-
-  private renderColors(name: string, v: unknown): TemplateResult {
-    const names = this.t("calendar.google_colors").split("|");
-    const btn = (id: string, label: string, color: string) => html`<button type="button" class=${v === id ? "sel" : ""} style="--_cc: ${color}" title=${label} aria-label=${label} aria-pressed=${v === id ? "true" : "false"} @click=${() => this.addDlg.setValue("color", id, this)}><i></i></button>`;
-    // Výchozí = barva kalendáře, do kterého se právě přidává; změní se s kalendářem i s druhem.
-    const cal = this.calOf(String(this.addDlg.values.calendar || "")) ?? this.addable()[0];
-    const picked = names[Number(v) - 1] ?? `${this.t("calendar.color_default")}: ${cal ? this.calName(cal) : ""}`;
-    return html`<div class="gc-wrap"><span class="gc-name">${picked}</span><div class="gc-cols" role="group" aria-label=${name}>${btn("default", this.t("calendar.color_default"), cal?.color ?? CAL_COLORS[0])}${GOOGLE_EVENT_COLORS.map((c, i) => btn(String(i + 1), names[i] ?? c, c))}</div></div>`;
   }
 
   /** Vybrané dny týdne; dokud je uživatel nezmění, den začátku. */
@@ -781,9 +798,8 @@ export class ViCalendarCard extends ViModeCard {
         (["event", ...(taskLists(this.hass).length ? ["task"] : []), "birthday"] as AddKind[]).map((k) => ({ label: this.t(`calendar.kind_${k}`), active: v === k, pick: () => this.setKind(k) })),
         f.name ?? f.key,
       );
-    if (f.key === "color") return this.renderColors(f.name ?? f.key, v);
-    if (f.key === "reminder" || f.key === "list") {
-      const items = f.key === "list" ? taskLists(this.hass).map((id) => [id, String(this.hass?.states?.[id]?.attributes?.friendly_name ?? id)]) : this.reminders(this.addDlg.values).map((r) => [r, this.t(`calendar.remind_${r}`)]);
+    if (f.key === "list") {
+      const items = taskLists(this.hass).map((id) => [id, String(this.hass?.states?.[id]?.attributes?.friendly_name ?? id)]);
       return html`<select aria-label=${f.name ?? f.key} .value=${String(v)} @change=${(e: Event) => this.addDlg.setValue(f.key, (e.target as HTMLSelectElement).value, this)}>
         ${items.map(([id, label]) => html`<option value=${id} ?selected=${id === v}>${label}</option>`)}
       </select>`;
@@ -833,7 +849,6 @@ export class ViCalendarCard extends ViModeCard {
     const end = new Date(start.getTime() + 3600000);
     const lists = taskLists(this.hass);
     const event = (x: Record<string, unknown>) => x.kind === "event";
-    const google = (x: Record<string, unknown>) => x.kind !== "task" && isGoogle(this.hass, String(x.calendar || cals[0].entity));
     const fields: ScriptField[] = [
       { key: "kind", name: this.t("calendar.f_kind"), wide: true },
       { key: "summary", name: this.t("calendar.f_summary"), required: true },
@@ -846,10 +861,8 @@ export class ViCalendarCard extends ViModeCard {
       { key: "repeat", name: this.t("calendar.f_repeat"), when: event },
       { key: "days", name: this.t("calendar.f_days"), wide: true, when: (x) => event(x) && isWeekly(x.repeat) },
       { key: "until", name: this.t("calendar.f_until"), when: (x) => event(x) && x.repeat !== "none" },
-      { key: "reminder", name: this.t("calendar.f_reminder"), when: google },
-      { key: "color", name: this.t("calendar.f_color"), wide: true, when: google },
     ];
-    const v = await this.addDlg.askFields(this.t("calendar.add"), fields, { kind: "event", calendar: cals[0].entity, list: lists[0], date: ymd(start), reminder: "default", color: "default", start: ymdhm(start), end: ymdhm(end), all_day: false, repeat: "none" });
+    const v = await this.addDlg.askFields(this.t("calendar.add"), fields, { kind: "event", calendar: cals[0].entity, list: lists[0], date: ymd(start), start: ymdhm(start), end: ymdhm(end), all_day: false, repeat: "none" });
     if (!v || !v.summary) return;
     if (v.kind === "task") {
       await this.change(async () => this.hass!.callService!("todo", "add_item", { entity_id: String(v.list ?? lists[0]), item: String(v.summary), due_date: String(v.date) }));
@@ -875,10 +888,7 @@ export class ViCalendarCard extends ViModeCard {
     const rrule = repeatRule(repeat, { start: a, allDay, days, until: v.until ? String(v.until) : undefined });
     // HA: konec celodenní události je výlučný (den po posledním dni).
     const made = { summary: String(v.summary), dtstart: allDay ? ymd(a) : `${ymdhm(a)}:00`, dtend: allDay ? ymd(addDays(b, 1)) : `${ymdhm(b)}:00`, ...(rrule ? { rrule } : {}) };
-    const remind = this.reminders(v).includes(String(v.reminder)) ? String(v.reminder) : "default";
-    const color = Number(v.color);
-    const extra = isGoogle(this.hass, cal) ? { ...(color > 0 ? { color_id: color } : {}), ...(remind !== "default" ? { reminder: remind === "none" ? null : Number(remind) } : {}) } : {};
-    await this.change(() => createEvent(this.hass!, cal, made, extra));
+    await this.change(() => createEvent(this.hass!, cal, made));
   }
 
   protected extraPart(p: CardSection): unknown {
@@ -1018,6 +1028,17 @@ export class ViCalendarCard extends ViModeCard {
         color: ${tv("color-text-muted")};
         text-transform: capitalize;
       }
+      .mo-side .ag.mo-next {
+        margin-top: ${tv("space-section")};
+      }
+      .ag-day.mo-next-h::first-letter {
+        text-transform: none;
+      }
+      .ag-day.mo-next-h {
+        text-transform: none;
+        font-weight: ${tv("font-weight-label")};
+        color: ${tv("color-text")};
+      }
       .ag-ev {
         display: grid;
         grid-template-columns: 3px 6.6em 1fr;
@@ -1104,41 +1125,6 @@ export class ViCalendarCard extends ViModeCard {
       .fctl .lt-seg button {
         flex: 1 1 auto;
         padding: 0 4px;
-      }
-      .gc-wrap {
-        flex: 1 1 auto;
-        min-width: 0;
-      }
-      .gc-name {
-        display: block;
-        font-size: ${tv("font-size-small")};
-        color: ${tv("color-text-muted")};
-        overflow-wrap: anywhere;
-      }
-      .gc-cols {
-        display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-      }
-      .gc-cols button {
-        all: unset;
-        display: grid;
-        place-items: center;
-        min-height: ${tv("size-touch")};
-        cursor: pointer;
-        border-radius: ${tv("radius-preset")};
-      }
-      .gc-cols i {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        background: var(--_cc);
-      }
-      .gc-cols button.sel i {
-        box-shadow: 0 0 0 2px ${tv("color-panel")}, 0 0 0 4px ${tv("color-text")};
-      }
-      .gc-cols button:focus-visible {
-        outline: ${tv("focus-width")} solid ${tv("color-light")};
-        outline-offset: calc(-1 * ${tv("focus-width")});
       }
       .nt-foot {
         display: flex;

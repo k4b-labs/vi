@@ -245,9 +245,9 @@ export class ViPictureCardEditor extends ViHeatingCardEditor {
               ? this.openLayer === i
                 ? this.glowFields(l, (patch) => put(i, patch))
                 : nothing
-              : html`${textField({ label: t("picture.ed_layer_image"), value: l.image, placeholder: "/local/vi/pokoj-lampa.png", onChange: (v) => put(i, { image: v.trim() }) })}
+              : html`${textField({ label: t("picture.ed_layer_image"), value: l.image, placeholder: "/local/", onChange: (v) => put(i, { image: v.trim() }) })}
                 ${this.openLayer === i ? this.pickImage(l.image, (v) => put(i, { image: v })) : nothing}`}
-            ${textField({ label: t("picture.ed_layer_state"), value: l.state, placeholder: "on", hint: t("picture.ed_layer_state_hint"), onChange: (v) => put(i, { state: v }) })}
+            ${textField({ label: t("picture.ed_layer_state"), value: l.state, example: "on", hint: t("picture.ed_layer_state_hint"), onChange: (v) => put(i, { state: v }) })}
             ${l.entity?.startsWith("light.") ? switchField({ label: t("picture.ed_layer_brightness"), checked: l.brightness !== false, onChange: (v) => put(i, { brightness: v ? undefined : false }) }) : nothing}`,
         }),
       )}

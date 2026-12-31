@@ -65,7 +65,7 @@ More examples: [`../priklady/vi-strip-card.yaml`](../priklady/vi-strip-card.yaml
 
 ## Good to know
 
-- The WLED integration in Home Assistant can set only the first colour. The second and third colour go through the Vi integration, using the connection Home Assistant already has.
+- The WLED integration in Home Assistant can set only the first colour. The second and third colour are sent by the Vi integration straight to the strip, at the address from its device page.
 - Some WLED effects ignore the colours or the palette; that depends on the effect.
 - WLED clears the selected preset after a colour or effect change, so the card then shows a dash.
 
@@ -138,6 +138,6 @@ Další příklady: [`../priklady/vi-strip-card.yaml`](../priklady/vi-strip-card
 
 ## Dobré vědět
 
-- Integrace WLED v Home Assistantu umí nastavit jen první barvu. Druhá a třetí barva jdou přes integraci Vi spojením, které už Home Assistant má.
+- Integrace WLED v Home Assistantu umí nastavit jen první barvu. Druhá a třetí barva posílá integrace Vi přímo pásku na adresu z jeho stránky zařízení.
 - Některé efekty WLED barvy nebo paletu nepoužívají; záleží na efektu.
 - Po změně barvy nebo efektu WLED předvolbu odznačí, karta pak ukáže pomlčku.

@@ -25,6 +25,89 @@
       }
     }
   },
+  "config_subentries": {
+    "kodi_login": {
+      "entry_type": "Prihlásenie do Kodi",
+      "initiate_flow": {
+        "user": "Pridať: Prihlásenie do Kodi",
+        "reconfigure": "Upraviť: Prihlásenie do Kodi"
+      },
+      "step": {
+        "user": {
+          "title": "Prihlásenie do Kodi",
+          "data": {
+            "entity": "Ktoré Kodi"
+          }
+        },
+        "login": {
+          "title": "Prihlásenie do Kodi",
+          "description": "Meno a heslo k webovému rozhraniu Kodi (v Kodi: Nastavenia → Služby → Ovládanie → Povoliť vzdialené ovládanie cez HTTP). Vi sa prihlasuje samo, integráciu Kodi nepoužíva. Bez prihlásenia karty ukážu len to, čo o Kodi vie Home Assistant.",
+          "data": {
+            "host": "Adresa",
+            "port": "Port",
+            "ssl": "Zabezpečené spojenie (HTTPS)",
+            "username": "Používateľské meno",
+            "password": "Heslo",
+            "save_anyway": "Uložiť, aj keď Kodi teraz neodpovedá"
+          },
+          "data_description": {
+            "password": "Prázdne = heslo sa nezmení. Pri inej adrese alebo mene ho zadaj znova."
+          }
+        }
+      },
+      "error": {
+        "invalid_host": "Zadaj len názov alebo IP adresu, nič pred ňou ani za ňou.",
+        "invalid_auth": "Meno alebo heslo nesúhlasí.",
+        "cannot_connect": "Zariadenie na tejto adrese neodpovedá.",
+        "not_kodi": "Vyber prehrávač z integrácie Kodi.",
+        "already_configured": "Toto prihlásenie je už uložené. Uprav ho v zozname."
+      },
+      "abort": {
+        "already_configured": "Toto prihlásenie je už uložené. Uprav ho v zozname."
+      }
+    },
+    "unifi_login": {
+      "entry_type": "Prihlásenie do UniFi",
+      "initiate_flow": {
+        "user": "Pridať: Prihlásenie do UniFi",
+        "reconfigure": "Upraviť: Prihlásenie do UniFi"
+      },
+      "step": {
+        "login": {
+          "title": "Prihlásenie do UniFi",
+          "description": "Jedno prihlásenie pre kamery (časová os celého dňa, mená osôb) aj sieť (Mapa siete, Port Manager). Použi miestny účet konzoly UniFi s právom prezerať Protect a Network, bez dvojfázového overenia; najlepší je samostatný účet len na čítanie. Stačí aj právo len k jednému z nich.",
+          "data": {
+            "host": "Adresa",
+            "port": "Port",
+            "username": "Používateľské meno",
+            "password": "Heslo",
+            "verify_ssl": "Overovať certifikát"
+          },
+          "data_description": {
+            "host": "Adresa konzoly UniFi (napríklad UDM), nie Home Assistanta.",
+            "password": "Prázdne = heslo sa nezmení. Pri inej adrese alebo mene ho zadaj znova."
+          }
+        },
+        "only_cameras": {
+          "title": "Účet vidí len kamery",
+          "description": "Sieť (aplikáciu Network) tento účet nevidí, takže Mapa siete a Port Manager prihlásenie nevyužijú. Uložiť ho môžeš aj tak. Ak sieť chceš, zavri okno, pridaj účtu v UniFi právo prezerať Network a prihlás sa znova."
+        },
+        "only_network": {
+          "title": "Účet vidí len sieť",
+          "description": "Kamery (aplikáciu Protect) tento účet nevidí, takže ho časová os kamier nevyužije. Uložiť ho môžeš aj tak. Ak kamery chceš, zavri okno, pridaj účtu v UniFi právo prezerať Protect a prihlás sa znova."
+        }
+      },
+      "error": {
+        "invalid_host": "Zadaj len názov alebo IP adresu, nič pred ňou ani za ňou.",
+        "invalid_auth": "Meno alebo heslo nesúhlasí.",
+        "cannot_connect": "Zariadenie na tejto adrese neodpovedá.",
+        "no_access": "Prihlásenie funguje, ale účet nevidí kamery (Protect) ani sieť (Network)."
+      },
+      "abort": {
+        "already_configured": "Toto prihlásenie je už uložené. Uprav ho v zozname."
+      }
+    }
+  },
   "entity": {
     "image": {
       "kodi_picture": {
@@ -73,6 +156,9 @@
       },
       "kodi_subtitle": {
         "name": "Titulky"
+      },
+      "network_clients": {
+        "name": "{name}: zariadenia v sieti"
       }
     }
   }
